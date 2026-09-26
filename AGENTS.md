@@ -37,6 +37,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Monaco Editor Theme Sync: Monaco editor tokens must sync with `globals.css` and `DESIGN.md`.
 - Anti-AI Slop: High contrast typography, calibrated Lucide icons (`strokeWidth={1.5}`), clean spacing.
 - Handle loading, empty and error states for every async call.
+- Specialist library skills (`C:\Users\kwakh\.agents\docs\SKILL-CATALOG.md`): `library/stack/` (`vercel-react-best-practices`, `supabase-postgres-best-practices`), `library/ui-and-polish/` (`frontend-ui-engineering`, `accessibility-engineering`), and `library/verify-and-audit/security-audit`.
 
 ## 5. Surfaces and verification
 - Screen or endpoint map: `/#features`, `/#workflow`, `/#about`, `/#faq`, `/about`, `/contact`, `/privacy`, `/dashboard`, `/prompts`, `/api/prompts`.
@@ -44,7 +45,6 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Done check: 150/150 passing unit, integration & security tests (`pnpm test`), `pnpm lint`, and successful build (`pnpm build`).
 
 ## 6. Project-specific stops
-- The phase checklist (Plan -> Scout -> Build -> Review -> Fix -> Verify -> Close) lives in TASKS.md, not here.
 - Never bypass `validateDestinationUrl()` for external prompt test dispatches. Never alter live Clerk production keys without explicit permission.
 
 ## 7. Folder map
