@@ -64,3 +64,5 @@ next-env.d.ts
 .gfp/
 .gitforprompts/
 /scratch/
+.neon
+.qoder/worktrees/
