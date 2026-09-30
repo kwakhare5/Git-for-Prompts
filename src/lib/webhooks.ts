@@ -21,7 +21,7 @@ import { eq, or, isNull, and } from 'drizzle-orm';
 import { validateWebhookUrl } from './security/ssrf';
 
 export interface WebhookPayload {
-  event: 'version.created';
+  event: 'version.created' | 'tests.failed';
   promptId: string;
   promptName: string;
   versionId: string;

@@ -6,7 +6,6 @@ import { restoreVersion } from '@/lib/actions/versions';
 import { RelativeTime } from '@/components/layout/relative-time';
 import type { InferSelectModel } from 'drizzle-orm';
 import type { versions } from '@/db/schema';
-import type { PromptBundle } from '@gfp/core';
 
 type Version = InferSelectModel<typeof versions>;
 
@@ -92,8 +91,7 @@ export function VersionHistory({
                 {v.commitMessage || <span className="text-zinc-500 italic font-normal">No commit message</span>}
               </p>
               {v.bundle && (() => {
-                const bundle = v.bundle as unknown as PromptBundle;
-                const label = `${bundle.modelConfig?.provider ?? ''}/${bundle.modelConfig?.model ?? ''}`;
+                const label = `${v.bundle.modelConfig?.provider ?? ''}/${v.bundle.modelConfig?.model ?? ''}`;
                 return label !== '/' ? (
                   <span className="text-[10px] font-mono text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded inline-block">
                     {label}

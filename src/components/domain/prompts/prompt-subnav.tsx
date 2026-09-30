@@ -7,7 +7,6 @@ import { Eye, Edit3, GitCompare, Split, CheckSquare } from 'lucide-react';
 interface PromptSubnavProps {
   promptId: string;
   testCount?: number;
-  versionCount?: number;
 }
 
 export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {

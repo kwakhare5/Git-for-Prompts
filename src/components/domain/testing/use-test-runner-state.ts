@@ -55,12 +55,11 @@ export function useTestRunnerState(initialTestCases: TestCase[], versions: Versi
 
       for (const r of testResults) {
         const testCaseId = r.testCaseId;
-        const isPersisted = (r as Record<string, unknown>).persisted !== false;
-        newStatuses[testCaseId] = r.passed ? 'pass' : !isPersisted ? 'ai-error' : 'fail';
+        newStatuses[testCaseId] = r.passed ? 'pass' : r.persisted ? 'fail' : 'ai-error';
         newResults[testCaseId] = {
           passed: r.passed,
           actualOutput: r.actualOutput,
-          reason: (r as Record<string, unknown>).reason as string | undefined,
+          reason: r.reason,
         };
       }
 

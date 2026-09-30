@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { promptBundleSchema } from '@gfp/core';
 
-// ─── Prompts ────────────────────────────────────────────────────────────────
 export const createPromptSchema = z.object({
   name: z.string().min(1, 'Name is required').max(255),
   description: z.string().max(1000).optional(),
@@ -18,11 +17,10 @@ export const deletePromptSchema = z.object({
   promptId: z.string().uuid('Invalid prompt ID'),
 });
 
-// ─── Versions ───────────────────────────────────────────────────────────────
 export const createVersionSchema = z
   .object({
     promptId: z.string().uuid('Invalid prompt ID'),
-    content: z.string().optional(),
+    content: z.string().max(100_000).optional(),
     bundle: promptBundleSchema.optional(),
     commitMessage: z.string().max(500).optional(),
   })
@@ -35,7 +33,8 @@ export const restoreVersionSchema = z.object({
   promptId: z.string().uuid('Invalid prompt ID'),
 });
 
-// ─── Test Cases ─────────────────────────────────────────────────────────────
+export type CreateVersionInput = z.infer<typeof createVersionSchema>;
+
 export const createTestCaseSchema = z.object({
   promptId: z.string().uuid('Invalid prompt ID'),
   name: z.string().min(1, 'Test case name is required').max(255),
@@ -56,7 +55,6 @@ export const deleteTestCaseSchema = z.object({
   testCaseId: z.string().uuid('Invalid test case ID'),
 });
 
-// ─── API Keys ───────────────────────────────────────────────────────────────
 export const createApiKeySchema = z.object({
   name: z.string().min(1, 'Key name is required').max(255),
   expiresAt: z.string().datetime().optional().nullable(),
@@ -67,7 +65,6 @@ export const deleteApiKeySchema = z.object({
   id: z.string().uuid(),
 });
 
-// ─── Webhooks ───────────────────────────────────────────────────────────────
 export const createWebhookSchema = z.object({
   url: z.string().url('Must be a valid URL').max(2048),
   promptId: z.string().uuid().optional(),

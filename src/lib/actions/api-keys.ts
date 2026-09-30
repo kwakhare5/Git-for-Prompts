@@ -6,7 +6,8 @@ import { apiKeys } from '@/db/schema';
 import { eq, and, isNull } from 'drizzle-orm';
 import { randomBytes, createHash } from 'crypto';
 import { revalidatePath } from 'next/cache';
-import { createApiKeySchema, deleteApiKeySchema } from '@/lib/validations/api-key';
+import { createApiKeySchema, deleteApiKeySchema } from '@/lib/validations';
+import { handleActionError } from '@/lib/action-error';
 
 const MAX_ACTIVE_KEYS_PER_USER = 10;
 
@@ -67,9 +68,7 @@ export async function generateApiKey(input: unknown) {
       createdAt: created.createdAt.toISOString(),
     };
   } catch (err) {
-    if (err instanceof Error && err.message === 'Unauthorized') throw err;
-    if (err instanceof Error) throw err;
-    throw new Error('Failed to generate API key');
+    handleActionError(err, 'Failed to generate API key');
   }
 }
 

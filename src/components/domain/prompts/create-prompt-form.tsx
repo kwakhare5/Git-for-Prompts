@@ -5,8 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import Link from "next/link";
-import { createPromptSchema, type CreatePromptInput } from "@/lib/validations/prompt";
+import { createPromptSchema, type CreatePromptInput } from "@/lib/validations";
 import { createPrompt } from "@/lib/actions/prompts";
+import { DEFAULT_GROQ_EXECUTION_MODEL } from "@gfp/core";
 
 export function CreatePromptForm() {
   const router = useRouter();
@@ -75,7 +76,7 @@ export function CreatePromptForm() {
       <div className="rounded-xl border border-zinc-800 bg-bg-page p-3 text-xs text-zinc-300 flex items-center justify-between font-mono">
         <span>Initial Engine Preset:</span>
         <span className="font-bold bg-emerald-500/10 text-emerald-300 px-2.5 py-0.5 rounded border border-emerald-500/20">
-          groq/llama-3.3-70b-versatile
+          groq/{DEFAULT_GROQ_EXECUTION_MODEL}
         </span>
       </div>
 

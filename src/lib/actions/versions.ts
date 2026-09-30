@@ -3,7 +3,7 @@
 import { getAuthUserId } from '@/lib/auth';
 import { db } from '@/db';
 import { versions, prompts } from '@/db/schema';
-import { createVersionSchema, restoreVersionSchema } from '@/lib/validations/version';
+import { createVersionSchema, restoreVersionSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
 import { eq, desc, and, sql } from 'drizzle-orm';
 import { handleActionError } from '@/lib/action-error';
@@ -179,7 +179,7 @@ export async function restoreVersion(input: unknown) {
       insertNextVersion(tx, {
         promptId: validated.promptId,
         content: versionToRestore.content,
-        bundle: (versionToRestore.bundle as PromptBundle) ?? undefined,
+        bundle: versionToRestore.bundle ?? undefined,
         commitMessage: `Restored from v${versionToRestore.versionNumber}`,
         createdBy: userId,
       })

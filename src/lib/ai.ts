@@ -75,10 +75,8 @@ async function callAI(
     }
   }
 
-  // 2. Try OpenRouter with model fallback chain (or test-mode mock dispatch)
-  const openrouterKey =
-    process.env.OPENROUTER_API_KEY ||
-    (process.env.NODE_ENV === 'test' ? 'test-mock-openrouter-key' : undefined);
+  // 2. Try OpenRouter with model fallback chain
+  const openrouterKey = process.env.OPENROUTER_API_KEY;
 
   if (openrouterKey) {
     const fallbackList =
@@ -154,7 +152,7 @@ async function fetchWithTimeout(
       throw new Error(errorData.error?.message || `API error: ${response.status}`);
     }
 
-    const data = await response.json() as AIResponse;
+    const data: AIResponse = await response.json();
     return data.choices[0].message.content;
   } catch (error: unknown) {
     clearTimeout(id);

@@ -1,122 +1,121 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as authModule from '@/lib/auth';
-import { restoreVersion } from '@/lib/actions/versions';
-import { db } from '@/db';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import dotenv from 'dotenv';
+import { eq } from 'drizzle-orm';
 
-vi.mock('next/cache', () => ({
-  revalidatePath: vi.fn(),
-}));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }));
 
-vi.mock('@/lib/rate-limit', () => ({
-  checkRateLimit: vi.fn().mockResolvedValue({ success: true, remaining: 59 }),
-}));
+dotenv.config({ path: '.env.local' });
 
-vi.mock('@/db', () => ({
-  db: {
-    select: vi.fn(),
-    insert: vi.fn(),
-    update: vi.fn(() => ({
-      set: vi.fn(() => ({
-        where: vi.fn(() => Promise.resolve([])),
-      })),
-    })),
-    delete: vi.fn(),
-    transaction: vi.fn(),
-  },
-}));
+import { auth } from '@clerk/nextjs/server';
+import type { db as dbInstance } from '@/db';
+import type * as schemaTypes from '@/db/schema';
+import type { restoreVersion as restoreVersionFn } from '@/lib/actions/versions';
+import type { PromptBundle } from '@gfp/core';
 
-describe('Stage 2B — Database Correctness & Invariants', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
+let db: typeof dbInstance;
+let schema: typeof schemaTypes;
+let restoreVersion: typeof restoreVersionFn;
+
+describe('Database Correctness & Invariants (Real DB)', () => {
+  const TEST_USER_ID = `user_db_invariants_${Date.now()}`;
+  const createdPromptIds: string[] = [];
+  const createdVersionIds: string[] = [];
+
+  beforeAll(async () => {
+    const dbModule = await import('@/db');
+    const schemaModule = await import('@/db/schema');
+    const versionsModule = await import('@/lib/actions/versions');
+
+    db = dbModule.db;
+    schema = schemaModule;
+    restoreVersion = versionsModule.restoreVersion;
+
+    vi.mocked(auth).mockResolvedValue({
+      userId: TEST_USER_ID,
+    } as ReturnType<typeof auth> extends Promise<infer T> ? T : never);
   });
 
-  it('preserves V2 PromptBundle when restoring a version', async () => {
-    vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue('user_owner_1');
+  afterAll(async () => {
+    if (!db || !schema) return;
+    for (const id of createdVersionIds) {
+      await db.delete(schema.versions).where(eq(schema.versions.id, id));
+    }
+    for (const id of createdPromptIds) {
+      await db.delete(schema.prompts).where(eq(schema.prompts.id, id));
+    }
+  });
 
-    const sampleBundle = {
-      version: '2.0.0' as const,
-      model: 'llama-3.3-70b-versatile',
-      temperature: 0.7,
-      userTemplate: 'Hello {{name}}',
+  it('restores a version as a new immutable row and preserves the V2 PromptBundle', async () => {
+    const bundle: PromptBundle = {
       systemPrompt: 'You are helpful',
+      userTemplate: 'Hello {{name}}',
+      modelConfig: {
+        provider: 'groq',
+        model: 'llama-3.3-70b-versatile',
+        temperature: 0.7,
+      },
     };
 
-    const validPromptUuid = '11111111-1111-4111-a111-111111111111';
-    const validVersionUuid = '22222222-2222-4222-a222-222222222222';
+    const [prompt] = await db
+      .insert(schema.prompts)
+      .values({ name: `Restore Invariants ${Date.now()}`, ownerId: TEST_USER_ID })
+      .returning();
+    createdPromptIds.push(prompt.id);
 
-    const versionToRestore = {
-      id: validVersionUuid,
-      promptId: validPromptUuid,
-      versionNumber: 1,
-      content: 'Hello {{name}}',
-      bundle: sampleBundle,
-      commitMessage: 'v1 save',
-      createdBy: 'user_owner_1',
-      createdAt: new Date(),
-    };
+    const [v1] = await db
+      .insert(schema.versions)
+      .values({
+        promptId: prompt.id,
+        versionNumber: 1,
+        content: 'Hello {{name}}',
+        bundle,
+        commitMessage: 'v1 save',
+        createdBy: TEST_USER_ID,
+      })
+      .returning();
+    createdVersionIds.push(v1.id);
 
-    const promptRow = {
-      id: validPromptUuid,
-      name: 'Customer Bot',
-      ownerId: 'user_owner_1',
-      isPublic: false,
-    };
+    const [v2] = await db
+      .insert(schema.versions)
+      .values({
+        promptId: prompt.id,
+        versionNumber: 2,
+        content: 'Different content',
+        commitMessage: 'v2 save',
+        createdBy: TEST_USER_ID,
+      })
+      .returning();
+    createdVersionIds.push(v2.id);
 
-    let queryCount = 0;
-    vi.mocked(db.select).mockImplementation(() => {
-      return {
-        from: () => ({
-          where: () => {
-            queryCount++;
-            if (queryCount === 1) return [versionToRestore];
-            return [promptRow];
-          },
-        }),
-      } as unknown as ReturnType<typeof db.select>;
-    });
+    await db
+      .update(schema.prompts)
+      .set({ currentVersionId: v2.id })
+      .where(eq(schema.prompts.id, prompt.id));
 
-    let transactionArg: Record<string, unknown> | undefined;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    vi.mocked(db.transaction).mockImplementation(async (cb: any) => {
-      const mockTx = {
-        execute: vi.fn().mockResolvedValue([]),
-        select: vi.fn().mockReturnValue({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              orderBy: vi.fn().mockReturnValue({
-                limit: vi.fn().mockResolvedValue([{ versionNumber: 1 }]),
-              }),
-            }),
-          }),
-        }),
-        insert: vi.fn().mockReturnValue({
-          values: vi.fn().mockImplementation((vals: Record<string, unknown>) => {
-            transactionArg = vals;
-            return {
-              returning: vi.fn().mockResolvedValue([
-                { id: '33333333-3333-4333-a333-333333333333', versionNumber: 2, ...vals },
-              ]),
-            };
-          }),
-        }),
-        update: vi.fn().mockReturnValue({
-          set: vi.fn().mockReturnValue({
-            where: vi.fn().mockImplementation(() => {
-              const res = Promise.resolve([]);
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              (res as any).returning = vi.fn().mockResolvedValue([]);
-              return res;
-            }),
-          }),
-        }),
-      };
-      return cb(mockTx);
-    });
+    const restored = await restoreVersion({ promptId: prompt.id, versionId: v1.id });
+    createdVersionIds.push(restored.id);
 
-    const result = await restoreVersion({ promptId: validPromptUuid, versionId: validVersionUuid });
+    expect(restored.versionNumber).toBe(3);
+    expect(restored.content).toBe('Hello {{name}}');
+    expect(restored.bundle).toEqual(bundle);
+    expect(restored.commitMessage).toBe('Restored from v1');
+    expect(restored.promptId).toBe(prompt.id);
 
-    expect(result).toBeDefined();
-    expect(transactionArg).toBeDefined();
-    expect(transactionArg?.bundle).toEqual(sampleBundle);
-  });
+    const rows = await db
+      .select()
+      .from(schema.versions)
+      .where(eq(schema.versions.promptId, prompt.id));
+    expect(rows).toHaveLength(3);
+
+    const originalV1 = rows.find((row) => row.id === v1.id);
+    expect(originalV1?.content).toBe('Hello {{name}}');
+    expect(originalV1?.bundle).toEqual(bundle);
+
+    const [promptRow] = await db
+      .select()
+      .from(schema.prompts)
+      .where(eq(schema.prompts.id, prompt.id));
+    expect(promptRow.currentVersionId).toBe(restored.id);
+  }, 30_000);
 });
