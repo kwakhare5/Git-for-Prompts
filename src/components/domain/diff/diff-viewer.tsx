@@ -3,7 +3,6 @@
 import { useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { GFP_THEME_NAME, GFP_LINE_NUMBER_OPTIONS, registerGfpTheme } from '@/lib/monaco-theme';
-import type { PromptBundle } from '@gfp/core';
 
 // Monaco DiffEditor must be dynamically imported — relies on browser APIs not available during SSR.
 // Extracting the named export via .then() is required because next/dynamic expects a default export.
@@ -43,9 +42,6 @@ export interface DiffViewerProps {
   modifiedContent: string;  // right panel — "to" version
   originalLabel: string;    // e.g. "v1 · Initial draft"
   modifiedLabel: string;    // e.g. "v3 · Made tone friendlier"
-  /** When both versions have bundles, show structural comparison header */
-  originalBundle?: PromptBundle | null;
-  modifiedBundle?: PromptBundle | null;
   height?: string;
 }
 
@@ -54,21 +50,9 @@ export function DiffViewer({
   modifiedContent,
   originalLabel,
   modifiedLabel,
-  originalBundle = null,
-  modifiedBundle = null,
   height = '600px',
 }: DiffViewerProps) {
   const [stats, setStats] = useState<DiffStats | null>(null);
-
-  // Show bundle comparison when both versions have bundles
-  const showBundleHeader = originalBundle && modifiedBundle;
-  const modelChanged =
-    showBundleHeader &&
-    (originalBundle.modelConfig.provider !== modifiedBundle.modelConfig.provider ||
-      originalBundle.modelConfig.model !== modifiedBundle.modelConfig.model);
-  const tempChanged =
-    showBundleHeader &&
-    originalBundle.modelConfig.temperature !== modifiedBundle.modelConfig.temperature;
 
   // Called once Monaco DiffEditor is mounted.
   // Registers an onDidUpdateDiff listener that uses Monaco's own diff engine
@@ -105,33 +89,6 @@ export function DiffViewer({
 
   return (
     <div className="flex flex-col font-sans border border-zinc-800/90 rounded-2xl overflow-hidden bg-bg-card shadow-xl">
-      {/* Bundle structural diff header — only when both versions have bundles */}
-      {showBundleHeader && (
-        <div className="flex items-start gap-4 border-b border-zinc-800/90 bg-bg-page px-4 py-2.5">
-          <span className="text-xs font-mono uppercase tracking-wider text-zinc-400 font-semibold shrink-0 mt-0.5">Bundle</span>
-          <div className="flex flex-wrap gap-3 text-xs font-mono">
-            {modelChanged ? (
-              <span>
-                <span className="text-rose-400">{originalBundle.modelConfig.provider}/{originalBundle.modelConfig.model}</span>
-                <span className="text-zinc-500 mx-1.5">→</span>
-                <span className="text-emerald-400">{modifiedBundle.modelConfig.provider}/{modifiedBundle.modelConfig.model}</span>
-              </span>
-            ) : (
-              <span className="text-zinc-400">{originalBundle.modelConfig.provider}/{originalBundle.modelConfig.model}</span>
-            )}
-            {tempChanged && (
-              <span className="text-zinc-400">
-                temp <span className="text-rose-400">{originalBundle.modelConfig.temperature}</span>
-                <span className="text-zinc-500 mx-1">→</span>
-                <span className="text-emerald-400">{modifiedBundle.modelConfig.temperature}</span>
-              </span>
-            )}
-            {!modelChanged && !tempChanged && (
-              <span className="text-zinc-500">Model config unchanged</span>
-            )}
-          </div>
-        </div>
-      )}
       {/* Stats bar — only shown once Monaco has computed the diff */}
       <div className="flex items-center gap-4 border-b border-zinc-800/90 bg-bg-page px-4 py-2 min-h-[36px]">
         {stats === null ? (
@@ -174,7 +131,7 @@ export function DiffViewer({
           beforeMount={registerGfpTheme}
           original={originalContent}
           modified={modifiedContent}
-          onMount={(editor) => handleMount(editor as unknown as StandaloneDiffEditor)}
+          onMount={handleMount}
           options={{
             readOnly: true,
             renderSideBySide: true,

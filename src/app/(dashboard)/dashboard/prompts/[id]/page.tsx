@@ -1,27 +1,25 @@
-import { getAuthUserId } from '@/lib/auth';
-import { db } from '@/db';
-import { prompts, versions, testCases } from '@/db/schema';
-import { and, eq, desc, count } from 'drizzle-orm';
-import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { PromptDetailClient, PromptSubnav } from '@/components/domain/prompts';
-import { RECENT_VERSIONS_LIMIT } from '@/lib/constants';
-import type { Metadata } from 'next';
+import { PromptDetailClient } from '@/components/domain/prompts/prompt-detail-client';
+import { PromptSubnav } from '@/components/domain/prompts/prompt-subnav';
+import {
+  loadPromptPage,
+  getRecentVersions,
+  getVersionCount,
+  getTestCaseCount,
+  promptPageMetadata,
+} from '@/lib/prompt-page';
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
-}): Promise<Metadata> {
+}) {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return { title: 'Prompt · Git for Prompts' };
-
-  const [prompt] = await db
-    .select({ name: prompts.name })
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
-  return { title: `${prompt?.name ?? 'Prompt'} · Git for Prompts` };
+  return promptPageMetadata(
+    id,
+    (name) => `${name ?? 'Prompt'} · Git for Prompts`,
+    'Prompt · Git for Prompts'
+  );
 }
 
 export default async function PromptDetailPage({
@@ -30,34 +28,17 @@ export default async function PromptDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return null;
+  const page = await loadPromptPage(id);
+  if (!page) return null;
 
-  const [prompt] = await db
-    .select()
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
+  const { prompt } = page;
 
-  if (!prompt) notFound();
-
-  const [allVersions, [versionCountRow], [testCaseCount]] = await Promise.all([
-    db
-      .select()
-      .from(versions)
-      .where(eq(versions.promptId, id))
-      .orderBy(desc(versions.versionNumber))
-      .limit(RECENT_VERSIONS_LIMIT),
-    db
-      .select({ count: count() })
-      .from(versions)
-      .where(eq(versions.promptId, id)),
-    db
-      .select({ count: count() })
-      .from(testCases)
-      .where(eq(testCases.promptId, id)),
+  const [allVersions, totalVersionCount, testCaseCount] = await Promise.all([
+    getRecentVersions(id),
+    getVersionCount(id),
+    getTestCaseCount(id),
   ]);
 
-  const totalVersionCount = versionCountRow?.count ?? 0;
   const activeVersion = allVersions[0];
   const hasVersions = allVersions.length > 0;
 
@@ -88,11 +69,7 @@ export default async function PromptDetailPage({
       </div>
 
       {/* Navigation tabs */}
-      <PromptSubnav
-        promptId={id}
-        testCount={testCaseCount.count}
-        versionCount={totalVersionCount}
-      />
+      <PromptSubnav promptId={id} testCount={testCaseCount} />
 
       {/* Main content */}
       {hasVersions ? (

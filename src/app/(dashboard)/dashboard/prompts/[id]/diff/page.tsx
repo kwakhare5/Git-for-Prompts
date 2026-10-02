@@ -1,32 +1,22 @@
-import { getAuthUserId } from '@/lib/auth';
 import { db } from '@/db';
-import { prompts, versions } from '@/db/schema';
-import { and, eq, desc } from 'drizzle-orm';
-import { notFound } from 'next/navigation';
+import { versions } from '@/db/schema';
+import { and, eq } from 'drizzle-orm';
 import Link from 'next/link';
-import { DiffViewer, DiffVersionSelector } from '@/components/domain/diff';
-import { RECENT_VERSIONS_LIMIT } from '@/lib/constants';
-import type { Metadata } from 'next';
-import type { InferSelectModel } from 'drizzle-orm';
+import { DiffViewer } from '@/components/domain/diff/diff-viewer';
+import { DiffVersionSelector } from '@/components/domain/diff/diff-version-selector';
+import { formatVersionLabel } from '@/lib/format-version-label';
+import { loadPromptPage, getRecentVersions, promptPageMetadata } from '@/lib/prompt-page';
+import type { VersionRecord } from '@/lib/prompt-page';
 
 export const dynamic = 'force-dynamic';
-
-type Version = InferSelectModel<typeof versions>;
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
-}): Promise<Metadata> {
+}) {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return { title: 'Diff · Git for Prompts' };
-
-  const [prompt] = await db
-    .select({ name: prompts.name })
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
-  return { title: prompt ? `Diff — ${prompt.name}` : 'Diff' };
+  return promptPageMetadata(id, (name) => (name ? `Diff — ${name}` : 'Diff'), 'Diff · Git for Prompts');
 }
 
 export default async function DiffPage({
@@ -38,23 +28,12 @@ export default async function DiffPage({
 }) {
   const { id } = await params;
   const { from, to } = await searchParams;
-  const userId = await getAuthUserId();
-  if (!userId) return null;
+  const page = await loadPromptPage(id);
+  if (!page) return null;
 
-  // Ownership check — never serve another user's data
-  const [prompt] = await db
-    .select()
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
+  const { prompt } = page;
 
-  if (!prompt) notFound();
-
-  const recentVersions = await db
-    .select()
-    .from(versions)
-    .where(eq(versions.promptId, id))
-    .orderBy(desc(versions.versionNumber))
-    .limit(RECENT_VERSIONS_LIMIT);
+  const recentVersions = await getRecentVersions(id);
 
   const hasEnoughVersions = recentVersions.length >= 2;
 
@@ -88,7 +67,7 @@ export default async function DiffPage({
   async function resolveVersion(
     requestedId: string | undefined,
     fallback: 'oldest' | 'newest'
-  ): Promise<Version> {
+  ): Promise<VersionRecord> {
     if (requestedId) {
       const inWindow = recentVersions.find((v) => v.id === requestedId);
       if (inWindow) return inWindow;
@@ -116,17 +95,13 @@ export default async function DiffPage({
   const fromVersion = await resolveVersion(from, 'oldest');
   const toVersion = await resolveVersion(to, 'newest');
 
-  const selectorVersions = [fromVersion, toVersion].reduce<Version[]>(
+  const selectorVersions = [fromVersion, toVersion].reduce<VersionRecord[]>(
     (acc, v) => (acc.some((x) => x.id === v.id) ? acc : [...acc, v]),
     recentVersions
   );
 
-  const fromLabel = `v${fromVersion.versionNumber}${
-    fromVersion.commitMessage ? ` · ${fromVersion.commitMessage}` : ''
-  }`;
-  const toLabel = `v${toVersion.versionNumber}${
-    toVersion.commitMessage ? ` · ${toVersion.commitMessage}` : ''
-  }`;
+  const fromLabel = formatVersionLabel(fromVersion, '·');
+  const toLabel = formatVersionLabel(toVersion, '·');
 
   return (
     <div className="space-y-6 font-sans">

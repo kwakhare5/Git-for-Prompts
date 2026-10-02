@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { prompts } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
-import { checkRateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { authenticateApiKey } from '@/lib/api-auth';
-import { createPromptSchema } from '@/lib/validations/prompt';
+import { createPromptSchema } from '@/lib/validations';
+import {
+  enforceApiRateLimit,
+  internalServerErrorResponse,
+  withRateLimitHeaders,
+} from '@/lib/api-request';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/v1/prompts?name=<name>
@@ -23,29 +27,13 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const ip =
-      req.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-      req.headers.get('x-real-ip') ??
-      '127.0.0.1';
-
-    const rl = await checkRateLimit(`api:${ip}`);
-    const headers = typeof getRateLimitHeaders === 'function' ? getRateLimitHeaders(rl) : {};
-
-    if (!rl.success) {
-      return NextResponse.json(
-        {
-          error: 'Rate limit exceeded. Max 60 requests per minute.',
-          code: 'RATE_LIMIT_EXCEEDED',
-          hint: 'Throttle requests according to RateLimit-Reset and Retry-After headers.',
-        },
-        { status: 429, headers }
-      );
-    }
+    const rateLimit = await enforceApiRateLimit(req);
+    if (!rateLimit.allowed) return rateLimit.response;
+    const { headers } = rateLimit;
 
     const authResult = await authenticateApiKey(req, 'prompts:read');
     if (authResult instanceof NextResponse) {
-      Object.entries(headers).forEach(([k, v]) => authResult.headers.set(k, v));
-      return authResult;
+      return withRateLimitHeaders(authResult, headers);
     }
     const { ownerId } = authResult;
 
@@ -82,14 +70,7 @@ export async function GET(req: NextRequest) {
       { headers }
     );
   } catch {
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        code: 'INTERNAL_SERVER_ERROR',
-        hint: 'An unexpected server error occurred. Please try again later or open an issue on GitHub.',
-      },
-      { status: 500 }
-    );
+    return internalServerErrorResponse();
   }
 }
 
@@ -112,29 +93,13 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const ip =
-      req.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-      req.headers.get('x-real-ip') ??
-      '127.0.0.1';
-
-    const rl = await checkRateLimit(`api:${ip}`);
-    const headers = typeof getRateLimitHeaders === 'function' ? getRateLimitHeaders(rl) : {};
-
-    if (!rl.success) {
-      return NextResponse.json(
-        {
-          error: 'Rate limit exceeded. Max 60 requests per minute.',
-          code: 'RATE_LIMIT_EXCEEDED',
-          hint: 'Throttle requests according to RateLimit-Reset and Retry-After headers.',
-        },
-        { status: 429, headers }
-      );
-    }
+    const rateLimit = await enforceApiRateLimit(req);
+    if (!rateLimit.allowed) return rateLimit.response;
+    const { headers } = rateLimit;
 
     const authResult = await authenticateApiKey(req, 'prompts:write');
     if (authResult instanceof NextResponse) {
-      Object.entries(headers).forEach(([k, v]) => authResult.headers.set(k, v));
-      return authResult;
+      return withRateLimitHeaders(authResult, headers);
     }
     const { ownerId } = authResult;
 
@@ -152,7 +117,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check for name collision (same owner)
     const [existing] = await db
       .select({ id: prompts.id })
       .from(prompts)
@@ -184,14 +148,6 @@ export async function POST(req: NextRequest) {
       { status: 201, headers }
     );
   } catch {
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        code: 'INTERNAL_SERVER_ERROR',
-        hint: 'An unexpected server error occurred. Please try again later or open an issue on GitHub.',
-      },
-      { status: 500 }
-    );
+    return internalServerErrorResponse();
   }
 }
-

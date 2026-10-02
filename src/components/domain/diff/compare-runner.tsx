@@ -19,7 +19,7 @@ export type Version = {
   commitMessage: string | null;
 };
 
-export type CellStatus = 'idle' | 'running' | 'pass' | 'fail' | 'ai-error';
+export type CellStatus = 'idle' | 'pass' | 'fail' | 'ai-error';
 
 type CompareRunnerProps = {
   promptId: string;
@@ -59,12 +59,10 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
       const newStatusB: Record<string, CellStatus> = {};
 
       for (const r of comparison.resultsA) {
-        const isPersisted = (r as Record<string, unknown>).persisted !== false;
-        newStatusA[r.testCaseId] = r.passed ? 'pass' : !isPersisted ? 'ai-error' : 'fail';
+        newStatusA[r.testCaseId] = r.passed ? 'pass' : r.persisted ? 'fail' : 'ai-error';
       }
       for (const r of comparison.resultsB) {
-        const isPersisted = (r as Record<string, unknown>).persisted !== false;
-        newStatusB[r.testCaseId] = r.passed ? 'pass' : !isPersisted ? 'ai-error' : 'fail';
+        newStatusB[r.testCaseId] = r.passed ? 'pass' : r.persisted ? 'fail' : 'ai-error';
       }
 
       setTestCases(comparison.testCases);
@@ -258,9 +256,6 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
 function ResultBadge({ status }: { status: CellStatus | undefined }) {
   if (!status || status === 'idle') {
     return <span className="text-zinc-500 text-xs font-mono">—</span>;
-  }
-  if (status === 'running') {
-    return <span className="text-xs font-mono text-blue-400 animate-pulse">Running…</span>;
   }
   if (status === 'ai-error') {
     return <span className="text-xs font-mono bg-amber-500/10 border border-amber-500/20 text-amber-300 px-2 py-0.5 rounded-lg font-bold tracking-wider">ERR</span>;

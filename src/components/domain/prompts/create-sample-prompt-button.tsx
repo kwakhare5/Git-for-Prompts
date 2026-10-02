@@ -6,6 +6,7 @@ import { createPrompt } from '@/lib/actions/prompts';
 import { createVersion } from '@/lib/actions/versions';
 import { createTestCase } from '@/lib/actions/tests';
 import { Zap } from 'lucide-react';
+import { DEFAULT_GROQ_EXECUTION_MODEL } from '@gfp/core';
 
 export function CreateSamplePromptButton() {
   const router = useRouter();
@@ -33,7 +34,7 @@ export function CreateSamplePromptButton() {
               'Review the following {{language}} submission:\n\n```\n{{codeSnippet}}\n```\n\nReturn JSON with fields: securityScore, issues (array of strings), and recommendations.',
             modelConfig: {
               provider: 'groq',
-              model: 'llama-3.3-70b-versatile',
+              model: DEFAULT_GROQ_EXECUTION_MODEL,
               temperature: 0.2,
               maxTokens: 2048,
             },

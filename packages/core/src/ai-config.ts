@@ -12,7 +12,6 @@ export const DEFAULT_GROQ_EVALUATION_MODEL = DEFAULT_GROQ_EXECUTION_MODEL;
 
 export const DEFAULT_OPENROUTER_EXECUTION_MODEL = 'meta-llama/llama-3.3-70b-instruct';
 export const DEFAULT_OPENROUTER_EVALUATION_MODEL = 'meta-llama/llama-3.3-70b-instruct';
-export const FRONTIER_OPENROUTER_EVALUATION_MODEL = 'anthropic/claude-3.5-sonnet';
 
 /**
  * Resilient fallback model chains for OpenRouter.
