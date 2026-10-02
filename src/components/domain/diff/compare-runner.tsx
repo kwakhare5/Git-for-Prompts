@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { formatVersionLabel } from '@/lib/format-version-label';
+import { toTestResultStatus } from '@/lib/test-result-status';
 import { ChevronDown } from 'lucide-react';
 import { runComparisonForVersions } from '@/lib/actions/tests';
 
@@ -59,10 +60,10 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
       const newStatusB: Record<string, CellStatus> = {};
 
       for (const r of comparison.resultsA) {
-        newStatusA[r.testCaseId] = r.passed ? 'pass' : r.persisted ? 'fail' : 'ai-error';
+        newStatusA[r.testCaseId] = toTestResultStatus(r);
       }
       for (const r of comparison.resultsB) {
-        newStatusB[r.testCaseId] = r.passed ? 'pass' : r.persisted ? 'fail' : 'ai-error';
+        newStatusB[r.testCaseId] = toTestResultStatus(r);
       }
 
       setTestCases(comparison.testCases);

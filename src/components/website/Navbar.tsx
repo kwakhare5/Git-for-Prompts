@@ -103,7 +103,7 @@ export function Navbar() {
           />
 
           {/* Drawer Box */}
-          <div className="relative bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col gap-4 font-mono text-sm z-10 animate-in fade-in zoom-in-95 duration-150">
+          <div className="relative bg-bg-card border border-zinc-800 rounded-2xl p-5 flex flex-col gap-4 font-mono text-sm z-10 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
               <span className="text-xs uppercase tracking-wider text-zinc-500 font-semibold">Navigation Menu</span>
               <button

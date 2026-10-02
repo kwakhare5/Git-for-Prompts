@@ -8,9 +8,9 @@ Git for Prompts (GFP) is an open-source, local-first platform for version contro
 
 Use Git for Prompts when:
 - **Managing Prompt Iterations**: You need immutable version history (v1, v2, v3) for LLM prompts with semantic diffs and rollback capabilities.
-- **Evaluating Prompt Performance**: You want to run automated regression evals and benchmark dual models (e.g. Groq Llama 3.3 vs Claude 3.5) before merging prompt changes.
+- **Evaluating Prompt Performance**: You want to run automated regression evals against your configured provider (Groq or OpenRouter) before merging prompt changes.
 - **Validating Structured Outputs**: You are using strict JSON schemas or Zod validation and need to ensure prompt modifications never break downstream parser contracts.
-- **Local-First / CI Integration**: You want terminal-based evaluations (`npx gitforprompts run`) that execute 100% offline using local SQLite and environment API keys, or integrate into GitHub Actions CI/CD pipelines.
+- **Local-First / CI Integration**: You want terminal-based evaluations (`npx gitforprompts run`) backed by local SQLite and your environment API keys, or integration into GitHub Actions CI/CD pipelines.
 - **Cloud API Delivery**: You need to serve approved production prompts to backend services via authenticated REST APIs (`/api/v1/prompts/:id/latest`) using SHA-256 API key credentials.
 
 Do NOT use Git for Prompts as a general-purpose git wrapper for code or binary assets; it is specialized specifically for AI prompts, templates, model hyperparameter bundles, and eval test cases.
@@ -18,7 +18,7 @@ Do NOT use Git for Prompts as a general-purpose git wrapper for code or binary a
 ## Core Capabilities
 
 - **Atomic Prompt Bundles**: Versions encapsulate the system prompt, user template with variable interpolation (`{{var}}`), model hyperparameters (provider, model, temperature, top_p, max_tokens), tools, and structured output schemas.
-- **Local-First Architecture**: Powered by local SQLite in your workspace folder (`.gitforprompts/`). Save snapshots offline with zero network latency.
+- **Local-First Architecture**: Powered by local SQLite in your workspace folder (`.gitforprompts/`). Snapshots and history work offline; evaluations call the provider you configure.
 - **Transactional Concurrency**: Cloud synchronization uses database transaction locks ensuring concurrent team pushes never cause version collisions or race conditions.
 - **Zero API Key Storage**: Local evaluations execute directly in your terminal using your local environment variables. Server-side API key credentials are stored as non-reversible SHA-256 hashes.
 - **Agent-Ready APIs & MCP**: Machine-readable endpoints and Model Context Protocol (MCP) server integration allowing autonomous coding agents (Claude Desktop, Cursor, Devin) to create, fetch, and evaluate prompts programmatically.

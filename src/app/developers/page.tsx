@@ -50,7 +50,7 @@ export default function DevelopersPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
               >
-                <Cpu className="w-4 h-4 text-blue-400" strokeWidth={1.5} />
+                <Cpu className="w-4 h-4 text-blue-300" strokeWidth={1.5} />
                 <span>MCP Manifest (JSON)</span>
                 <ExternalLink className="w-3 h-3 text-zinc-500" strokeWidth={1.5} />
               </Link>
@@ -60,7 +60,7 @@ export default function DevelopersPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
               >
-                <Shield className="w-4 h-4 text-blue-400" strokeWidth={1.5} />
+                <Shield className="w-4 h-4 text-blue-300" strokeWidth={1.5} />
                 <span>llms.txt for Agents</span>
                 <ExternalLink className="w-3 h-3 text-zinc-500" strokeWidth={1.5} />
               </Link>
@@ -74,7 +74,7 @@ export default function DevelopersPage() {
               <span>1. Command Line Interface (CLI)</span>
             </h2>
             <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-              The official CLI works completely offline with a local SQLite database in your repository (<code className="text-emerald-400 font-mono text-xs">.gitforprompts/</code>) and syncs securely to Git for Prompts cloud when authenticated.
+              The official CLI keeps prompt history in a local SQLite database in your repository (<code className="text-emerald-400 font-mono text-xs">.gitforprompts/</code>), calls your configured provider for evaluations, and syncs to Git for Prompts cloud when authenticated.
             </p>
             <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-5 font-mono text-xs text-zinc-300 space-y-3 overflow-x-auto">
               <div className="text-zinc-500"># 1. Initialize local repository in your current directory</div>
@@ -108,11 +108,11 @@ export default function DevelopersPage() {
                 <p className="text-xs text-zinc-400">Fetch prompt repositories, version history, and active bundles.</p>
               </div>
               <div className="p-4 rounded-xl bg-bg-card border border-zinc-800/90 space-y-1">
-                <span className="font-mono text-xs font-bold text-blue-400">prompts:write</span>
+                <span className="font-mono text-xs font-bold text-blue-300">prompts:write</span>
                 <p className="text-xs text-zinc-400">Create new prompt repositories and configure evaluation settings.</p>
               </div>
               <div className="p-4 rounded-xl bg-bg-card border border-zinc-800/90 space-y-1">
-                <span className="font-mono text-xs font-bold text-blue-400">versions:write</span>
+                <span className="font-mono text-xs font-bold text-blue-300">versions:write</span>
                 <p className="text-xs text-zinc-400">Push new immutable prompt version snapshots from CLI or CI runners.</p>
               </div>
             </div>
@@ -159,7 +159,7 @@ export default function DevelopersPage() {
           {/* Error Handling & Agent Self-Healing */}
           <section className="space-y-4">
             <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono flex items-center gap-2">
-              <Shield className="w-5 h-5 text-blue-400" strokeWidth={1.5} />
+              <Shield className="w-5 h-5 text-blue-300" strokeWidth={1.5} />
               <span>5. Structured Errors &amp; Agent Self-Healing</span>
             </h2>
             <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">

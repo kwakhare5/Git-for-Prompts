@@ -36,7 +36,7 @@ export default async function WebhooksPage() {
 {`POST /your-webhook-endpoint
 Content-Type: application/json
 X-GFP-Signature: sha256=<hmac>
-X-GFP-Event: version.created | tests.failed
+X-GFP-Event: version.created
 
 {
   "event": "version.created",
@@ -44,10 +44,6 @@ X-GFP-Event: version.created | tests.failed
   "versionNumber": 3
 }`}
             </pre>
-            <p className="text-[11px] text-zinc-400 leading-relaxed">
-              Scheduled regression runs that find failures send the same payload with event{' '}
-              <span className="text-zinc-200">tests.failed</span>.
-            </p>
           </div>
         </aside>
       </div>

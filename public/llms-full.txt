@@ -23,7 +23,7 @@ Git for Prompts is a developer toolkit and cloud platform providing version cont
   - When prompt regressions occur silently and need automated evaluation benchmarks (accuracy, latency, schema conformance).
   - When multiple developers or agents modify prompts concurrently and need conflict-free synchronization.
   - When code requires validated Zod output schemas tied directly to prompt versions.
-  - When offline, local-first development is essential without cloud network dependencies.
+  - When local-first storage is essential: snapshots and history stay in local SQLite, while evaluations call the provider you configure.
 
 - **When NOT to Use It**:
   - Do not use for generic git code repositories or binary file versioning.
@@ -35,7 +35,7 @@ Git for Prompts is a developer toolkit and cloud platform providing version cont
 
 1. **Local-First SQLite Engine**:
    - The CLI (`gitforprompts`) initializes a `.gitforprompts/` repository containing a local SQLite database compiled to WebAssembly (`sql.js`).
-   - All mutations, snapshots, and evaluations run locally with zero network calls required.
+   - Snapshots, history, and diffs are stored locally in SQLite. Evaluations call the provider you configure.
 
 2. **PostgreSQL Advisory Locking**:
    - The cloud service uses PostgreSQL transaction-level advisory locking (`pg_advisory_xact_lock(hashtext(prompt_id))`) within `insertNextVersion`.

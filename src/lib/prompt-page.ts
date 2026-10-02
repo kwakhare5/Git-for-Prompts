@@ -15,9 +15,7 @@ export type VersionSummary = {
   commitMessage: string | null;
 };
 
-export async function loadPromptPage(
-  id: string
-): Promise<{ userId: string; prompt: PromptRecord } | null> {
+export async function loadPromptPage(id: string): Promise<PromptRecord | null> {
   const userId = await getAuthUserId();
   if (!userId) return null;
 
@@ -28,7 +26,7 @@ export async function loadPromptPage(
 
   if (!prompt) notFound();
 
-  return { userId, prompt };
+  return prompt;
 }
 
 export async function getRecentVersions(promptId: string): Promise<VersionRecord[]> {

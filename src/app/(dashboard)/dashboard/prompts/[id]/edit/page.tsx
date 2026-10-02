@@ -1,10 +1,9 @@
-import { getAuthUserId } from '@/lib/auth';
 import { db } from '@/db';
-import { prompts, versions } from '@/db/schema';
-import { and, eq, desc } from 'drizzle-orm';
-import { notFound } from 'next/navigation';
+import { versions } from '@/db/schema';
+import { desc, eq } from 'drizzle-orm';
 import Link from 'next/link';
 import { PromptEditor } from '@/components/domain/prompts/prompt-editor';
+import { loadPromptPage, promptPageMetadata } from '@/lib/prompt-page';
 import type { Metadata } from 'next';
 import type { PromptBundle } from '@gfp/core';
 
@@ -16,14 +15,11 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return { title: 'Edit Prompt · Git for Prompts' };
-
-  const [prompt] = await db
-    .select({ name: prompts.name })
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
-  return { title: prompt ? `Edit — ${prompt.name}` : 'Edit Prompt' };
+  return promptPageMetadata(
+    id,
+    (name) => (name ? `Edit — ${name}` : 'Edit Prompt'),
+    'Edit Prompt · Git for Prompts'
+  );
 }
 
 export default async function EditPromptPage({
@@ -32,16 +28,8 @@ export default async function EditPromptPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return null;
-
-  // Ownership check — never serve another user's data
-  const [prompt] = await db
-    .select()
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
-
-  if (!prompt) notFound();
+  const prompt = await loadPromptPage(id);
+  if (!prompt) return null;
 
   // Pre-populate editor with latest version content (if any)
   const [latestVersion] = await db

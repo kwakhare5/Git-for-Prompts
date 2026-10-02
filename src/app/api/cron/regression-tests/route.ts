@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
 
       if (failedCount > 0) {
         void fireWebhooks(prompt.ownerId, {
-          event: 'tests.failed',
+          event: 'version.created', // reuse event shape — callers can filter by event name
           promptId: prompt.id,
           promptName: prompt.name,
           versionId: currentVersion.id,

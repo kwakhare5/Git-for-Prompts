@@ -6,7 +6,7 @@ import { checkRateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { fireWebhooks } from '@/lib/webhooks';
 import { authenticateApiKey } from '@/lib/api-auth';
 import { insertNextVersion } from '@/lib/actions/versions';
-import { createVersionSchema, type CreateVersionInput } from '@/lib/validations';
+import { createVersionApiSchema, type CreateVersionInput } from '@/lib/validations';
 import {
   enforceApiRateLimit,
   internalServerErrorResponse,
@@ -69,7 +69,7 @@ export async function POST(
     let validated: CreateVersionInput;
     try {
       const raw: unknown = await req.json();
-      validated = createVersionSchema.parse({
+      validated = createVersionApiSchema.parse({
         ...(raw !== null && typeof raw === 'object' ? raw : {}),
         promptId,
       });
