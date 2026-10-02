@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     ".vercel/**",
     ".agents/**",
+    ".qoder/**",
     "launch-video/**",
     "coverage/**",
     "out/**",
