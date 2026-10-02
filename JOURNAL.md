@@ -348,3 +348,10 @@ At the end of a session with meaningful changes:
 - **Change:** Eliminated internal DB mocks from BOLA and API key test suites, added strict row-ownership assertions in deleteApiKey/revokeApiKey, rewrote README.md via the readme skill, corrected llms.txt and openapi.json, added /api/v1/mcp endpoint, inlined single-caller useCompareRunner, relocated feedback-modal and route.test.ts, consolidated validations into validations.ts, and decomposed DashboardHeroReplica into focused subcomponents.
 - **Proof:** `pnpm test` passed with 19/19 test files, 150/150 tests passing (0 skips, 0 internal DB mocks); `pnpm lint` passed with 0 errors and 0 warnings; `pnpm build` pre-rendered 16/16 static routes with 0 errors; AST knowledge graph rebuilt with 738 nodes.
 - **Still broken:** None. All 150 integration, security, and unit tests pass with zero skips against PostgreSQL.
+
+### [Git for Prompts - Neon cutover, code untangle & anti-slop pass] 2026-12-06
+
+- **Problem:** The hosted database still referenced a dead Supabase project, the code carried dead modules and duplicated API/page logic, and marketing copy claimed offline and dual-model behavior the app does not have.
+- **Change:** Wired Neon production with a pooled app URL and direct migration URL, pushed the Drizzle schema, merged the code-untangle and website-unslop branches, removed dead validations/barrels and duplicated request logic, removed fake demo metrics, deleted Supabase env/workflow/docs traces, `launch-video/`, and `skills-lock.json`.
+- **Proof:** `pnpm test` 150/150, `pnpm lint` clean, `pnpm build` passed; Neon pooled smoke proved prepared statements, transactions, advisory locks and rollback; live production API returned a seeded prompt and version with HTTP 200.
+- **Still broken:** The old Supabase host no longer resolves, so no source data could be copied from it. The old project ref has nothing left to delete.
