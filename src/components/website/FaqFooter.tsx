@@ -14,11 +14,11 @@ export function FaqFooter() {
   const faqs = [
     {
       q: 'Does Git for Prompts store my LLM API keys?',
-      a: 'No. Local evaluations run in your terminal using your local environment variables. On the cloud platform, API credentials are stored as non-reversible SHA-256 hashes.'
+      a: 'No. Local evaluations use your local environment variables. The cloud platform stores only hashed Git for Prompts API keys, never LLM provider keys.'
     },
     {
       q: 'How does local-first SQLite versioning work?',
-      a: 'The CLI uses a lightweight SQLite database stored directly inside your project folder (.gitforprompts/). Every prompt change creates a local snapshot without touching the internet.'
+      a: 'The CLI uses a lightweight SQLite database stored directly inside your project folder (.gitforprompts/). Saving a version never touches the internet.'
     },
     {
       q: 'What is a Prompt Bundle?',
@@ -30,7 +30,7 @@ export function FaqFooter() {
     },
     {
       q: 'Can I migrate my existing raw prompt strings to Git for Prompts?',
-      a: 'Yes. Running `gitforprompts init` detects your existing prompt templates and wraps them into valid versioned prompt bundles.'
+      a: 'Create a local repository with `gitforprompts init`, then add a prompt with `gitforprompts add <name> "<template>"`. Existing prompt text can be pasted into the template.'
     }
   ];
 
@@ -81,16 +81,16 @@ export function FaqFooter() {
             <img src="/icon.svg" alt="Git for Prompts Logo" width={24} height={24} className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg" />
           </div>
           <h3 className="text-2xl sm:text-3xl md:text-4xl font-serif font-semibold tracking-normal mb-3 sm:mb-4 text-zinc-100 [text-wrap:balance]">
-            Start versioning your prompts locally in seconds
+            Start versioning your prompts locally
           </h3>
           <p className="text-zinc-400 text-xs max-w-md mx-auto mb-6 sm:mb-8 font-sans leading-relaxed">
-            Run `$ npx gitforprompts init` in your project folder. Complete history, works offline, zero setup.
+            Run `$ npx gitforprompts init` in your project folder. Full history, local SQLite storage, no server required.
           </p>
           <Link 
             href="/dashboard"
             className="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold font-mono px-6 py-3 rounded-xl btn-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
-            Get started free →
+            Open dashboard →
           </Link>
         </div>
       </section>

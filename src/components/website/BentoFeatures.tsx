@@ -53,8 +53,8 @@ export function BentoFeatures() {
       <section className="border-y border-zinc-800/90 bg-bg-card py-8 sm:py-14 px-4 sm:px-6 mb-16 sm:mb-28">
         <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 text-center">
           <div>
-            <div className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-zinc-100 font-mono mb-1">100%</div>
-            <div className="text-[11px] sm:text-xs font-medium text-zinc-400 font-sans">Offline &amp; Local First</div>
+            <div className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-zinc-100 font-mono mb-1">Local</div>
+            <div className="text-[11px] sm:text-xs font-medium text-zinc-400 font-sans">SQLite storage</div>
           </div>
           <div>
             <div className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-zinc-100 font-mono mb-1">0</div>
@@ -101,7 +101,7 @@ export function BentoFeatures() {
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono font-bold flex items-center justify-center text-xs sm:text-sm mb-3 sm:mb-4">
                 02
               </div>
-              <h3 className="font-bold text-zinc-100 text-base sm:text-lg mb-1.5 sm:mb-2 font-mono">gitforprompts run &amp; eval</h3>
+              <h3 className="font-bold text-zinc-100 text-base sm:text-lg mb-1.5 sm:mb-2 font-mono">gitforprompts run</h3>
               <p className="text-zinc-400 text-xs sm:text-sm mb-4 sm:mb-6 leading-relaxed font-sans">
                 Run local evaluations with your environment API keys against real test cases.
               </p>

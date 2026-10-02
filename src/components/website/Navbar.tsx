@@ -70,7 +70,7 @@ export function Navbar() {
             href="/dashboard"
             className="h-11 px-4 sm:h-9 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-mono font-bold text-xs shadow-xs btn-interactive flex items-center justify-center shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
-            Open Dashboard
+            Open dashboard
           </Link>
 
           {/* Mobile Hamburger Button */}

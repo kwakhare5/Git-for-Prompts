@@ -43,8 +43,8 @@ export const metadata: Metadata = {
     "LLM Prompts",
     "Local-First VCS",
   ],
-  authors: [{ name: "Git for Prompts Team" }],
-  creator: "Git for Prompts",
+  authors: [{ name: "Karan Wakhare" }],
+  creator: "Karan Wakhare",
   publisher: "Git for Prompts",
   icons: {
     icon: [
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
     title: "Git for Prompts · Local-First Prompt Version Control",
     description: "Local-first prompt package manager and version control for AI engineering. Treat your prompts like production code.",
     images: ["/opengraph-image"],
-    creator: "@gitforprompts",
+    creator: "@kwakhare5",
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "XSkLpDVzfOoqfrH0Te2qtiwn9hcFgkre7xwviSaDWKY",

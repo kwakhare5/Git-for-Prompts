@@ -24,18 +24,18 @@ export default function PrivacyPage() {
             <span>PRIVACY &amp; SECURITY POLICY</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-serif font-semibold text-zinc-100 tracking-normal">
-            Security by Architecture, Not Just Policy
+            Security by architecture, not just policy
           </h1>
           <p className="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-2xl font-sans">
-            Git for Prompts is designed so we never hold the keys to your artificial intelligence infrastructure. Last updated: September 2026.
+            Git for Prompts is designed so we never hold the keys to your artificial intelligence infrastructure. Last updated: December 2026.
           </p>
         </div>
 
         {/* Section 1: Zero Key Storage */}
         <section className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono">1. Zero API Key Custody Commitment</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono">1. Zero API key custody commitment</h2>
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-            When you run prompt evaluation suites using our CLI (`gitforprompts run test-suite`), the evaluations execute 100% locally within your workstation process. The CLI communicates directly with LLM inference providers (such as Groq, Anthropic, OpenAI, or OpenRouter) using the API keys configured in your local environment variables.
+            When you run evaluations with the CLI (`gitforprompts run`), the CLI runs on your workstation and calls the provider directly. It uses Groq or OpenRouter, with the API keys configured in your local environment variables.
           </p>
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
             Your third-party LLM API keys are never transmitted to, processed by, or logged on Git for Prompts servers. They remain strictly in your local shell session memory.
@@ -44,20 +44,20 @@ export default function PrivacyPage() {
 
         {/* Section 2: Local SQLite Data Custody */}
         <section className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono">2. Local-First SQLite Repositories</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono">2. Local-first SQLite repositories</h2>
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
             By default, Git for Prompts creates a local `.gitforprompts/` directory containing an embedded SQLite database. All version snapshots, commit logs, test assertions, and prompt templates are written directly to your local file system.
           </p>
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-            You maintain full sovereignty over your local prompt repositories. You can operate completely offline, keep repositories air-gapped, or commit the `.gitforprompts/` bundle into your internal version control systems without interacting with our cloud infrastructure.
+            You maintain full sovereignty over your local prompt repositories. You can create prompts and save versions offline, keep repositories air-gapped, or commit the `.gitforprompts/` bundle into your internal version control systems without interacting with our cloud infrastructure. Evaluations call the provider you configure.
           </p>
         </section>
 
         {/* Section 3: Cloud Synchronization & Cryptographic Hashing */}
         <section className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono">3. Cloud Sync &amp; API Key Storage</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono">3. Cloud sync and API key storage</h2>
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-            If you optionally choose to synchronize your prompt bundles to the Git for Prompts cloud platform (`gitforprompts push`), your prompt templates, version descriptions, and test definitions are stored in an encrypted PostgreSQL database protected by Clerk user authentication and row-level access controls.
+            If you optionally synchronize your prompt bundles to the Git for Prompts cloud platform (`gitforprompts push`), your prompt templates, version descriptions, and test definitions are stored in PostgreSQL and protected by Clerk authentication. Every read and write is scoped to the signed-in user&apos;s Clerk ID.
           </p>
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
             When you generate a Git for Prompts API key to deliver prompts to production backend systems:
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
 
         {/* Section 4: Analytics & Cookies */}
         <section className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono">4. Analytics &amp; Cookies</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono">4. Analytics and cookies</h2>
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
             We use Vercel Analytics and Speed Insights to track aggregate Core Web Vitals (FCP, LCP, CLS) and improve website performance. These analytics do not use tracking cookies, do not track you across other domains, and are strictly privacy-preserving. Authentication session cookies are managed securely via Clerk with HTTP-only and SameSite flags.
           </p>
@@ -79,16 +79,16 @@ export default function PrivacyPage() {
 
         {/* Section 5: Data Rights & Contact */}
         <section className="space-y-4 border-t border-zinc-800/90 pt-8">
-          <h2 className="text-xl font-bold text-zinc-100 font-mono">5. Data Deletion &amp; Inquiries</h2>
+          <h2 className="text-xl font-bold text-zinc-100 font-mono">5. Data deletion and inquiries</h2>
           <p className="text-sm text-zinc-400 leading-relaxed">
-            You may permanently delete your prompt repositories or account at any time through the dashboard. Upon deletion, all associated versions, test runs, and hashed API credentials are permanently purged from the database.
+            You can delete a prompt repository from its dashboard page, which removes its versions and test results. To delete your account and all associated data, contact us through the contact page and we will remove it.
           </p>
           <div className="pt-2">
             <Link
               href="/contact"
               className="text-xs font-mono font-bold text-zinc-300 hover:text-white underline underline-offset-4"
             >
-              Have questions? Contact our privacy team →
+              Have privacy questions? Contact Karan →
             </Link>
           </div>
         </section>

@@ -67,7 +67,7 @@ export function JsonLd() {
             "name": "Does Git for Prompts store my LLM API keys?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Local evals run directly in your terminal using your environment API keys. On the cloud SaaS, API keys are stored as non-reversible SHA-256 lookup hashes.",
+              "text": "No. Local evals run in your terminal using your environment API keys. The cloud platform stores only hashed Git for Prompts API keys, never LLM provider keys.",
             },
           },
           {
@@ -99,7 +99,7 @@ export function JsonLd() {
             "name": "Can I migrate my existing raw prompt strings to Git for Prompts?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes! Running npx gitforprompts init automatically detects existing prompt templates and wraps them into valid Prompt Bundles.",
+              "text": "Create a local repository with npx gitforprompts init, then add a prompt with gitforprompts add <name> \"<template>\". Existing prompt text can be pasted into the template.",
             },
           },
         ],

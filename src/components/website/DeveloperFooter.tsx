@@ -25,7 +25,7 @@ export function DeveloperFooter() {
           <ul className="space-y-2 text-zinc-400 text-[11px]">
             <li><a href="https://github.com/kwakhare5/Git-for-Prompts/tree/main/packages/core" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-200 transition-colors">packages/core</a></li>
             <li><a href="https://github.com/kwakhare5/Git-for-Prompts/tree/main/packages/cli" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-200 transition-colors">packages/cli</a></li>
-            <li><Link href="/dashboard" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-200 transition-colors">Prompt Studio Dashboard</Link></li>
+            <li><Link href="/dashboard" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-200 transition-colors">Dashboard</Link></li>
             <li><a href="https://github.com/kwakhare5/Git-for-Prompts/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-200 transition-colors">Bundle Zod Spec</a></li>
           </ul>
         </div>

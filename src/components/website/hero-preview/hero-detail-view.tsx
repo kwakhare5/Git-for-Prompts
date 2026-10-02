@@ -143,7 +143,7 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
             onClick={() => setActiveTab('evals')}
             className={`pb-2.5 -mb-2.5 font-bold cursor-pointer transition-colors ${activeTab === 'evals' ? 'text-zinc-100 border-b-2 border-zinc-100' : 'text-zinc-400 hover:text-zinc-200'}`}
           >
-            Local Evals
+            Evals
           </button>
         </div>
 

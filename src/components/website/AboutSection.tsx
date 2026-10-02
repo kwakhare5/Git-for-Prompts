@@ -2,41 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Terminal, Database, ShieldCheck, Bot, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { GithubIcon } from './ui-tokens';
 
 export function AboutSection() {
-  const principles = [
-    {
-      number: '01',
-      title: 'Local-first workflow',
-      desc: 'You never need an internet connection. The CLI saves prompts in a local SQLite database inside your project (.gitforprompts/). Create prompts, save versions, and run tests completely offline.',
-      icon: Database,
-      accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20',
-    },
-    {
-      number: '02',
-      title: 'Safe version history',
-      desc: 'When syncing prompt versions across a team, database locks ensure version numbers never collide or overwrite someone else work.',
-      icon: Terminal,
-      accent: 'text-blue-300 bg-blue-500/10 border-blue-500/20',
-    },
-    {
-      number: '03',
-      title: 'Your keys stay private',
-      desc: 'We never store your AI API keys. Tests run using your own local environment variables, so your secrets never leave your machine.',
-      icon: ShieldCheck,
-      accent: 'text-amber-300 bg-amber-500/10 border-amber-500/20',
-    },
-    {
-      number: '04',
-      title: 'Built for developers and AI agents',
-      desc: 'Built for both human developers and AI coding assistants. Supports clean schemas, standard API endpoints, and direct CLI commands.',
-      icon: Bot,
-      accent: 'text-blue-300 bg-blue-500/10 border-blue-500/20',
-    },
-  ];
-
   return (
     <section id="about" className="px-4 sm:px-6 max-w-6xl mx-auto mb-16 sm:mb-28 font-sans">
       {/* Section Header */}
@@ -50,34 +19,6 @@ export function AboutSection() {
         <p className="text-zinc-400 text-xs sm:text-base leading-relaxed font-sans">
           Prompts control how AI apps behave, but most teams still keep them scattered across code files. Git for Prompts brings git-like version control to your prompts: clean version history, side-by-side diffs, automated testing, and local storage.
         </p>
-      </div>
-
-      {/* 4 Architecture Principles Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-8 sm:mb-12">
-        {principles.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.number}
-              className="bg-bg-card p-5 sm:p-7 rounded-2xl border border-zinc-800/90 card-interactive hover:border-zinc-700 transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center ${item.accent}`}>
-                    <Icon className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.5} />
-                  </div>
-                  <span className="font-mono text-xs font-bold text-zinc-500">{item.number}</span>
-                </div>
-                <h3 className="text-base sm:text-lg font-bold text-zinc-100 mb-2 font-mono">
-                  {item.title}
-                </h3>
-                <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans">
-                  {item.desc}
-                </p>
-              </div>
-            </div>
-          );
-        })}
       </div>
 
       {/* Open Source & Deep Documentation Banner */}

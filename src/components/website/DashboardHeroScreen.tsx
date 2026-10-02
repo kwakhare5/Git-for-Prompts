@@ -21,7 +21,7 @@ export function DashboardHeroScreen() {
               <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-500/80 inline-block"></span>
             </div>
             <div className="min-w-0 px-2.5 py-1 rounded-xl bg-bg-panel border border-zinc-800/60 text-zinc-300 text-[10px] sm:text-[11px] truncate">
-              gitforprompts.com/dashboard
+              gitforprompts.vercel.app/dashboard
             </div>
           </div>
 

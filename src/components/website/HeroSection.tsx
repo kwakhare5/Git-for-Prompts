@@ -20,7 +20,7 @@ export function HeroSection() {
 
       {/* Hero Subtitle */}
       <p className="text-base sm:text-xl text-zinc-400 max-w-2xl mx-auto mb-8 leading-relaxed font-sans">
-        Save versions of your AI prompts, test changes before shipping, and roll back if something breaks. Works completely offline with your local CLI or synced to the cloud.
+        Save versions of your AI prompts, test changes before shipping, and roll back if something breaks. Run it locally with the CLI, then sync to the cloud when you are ready.
       </p>
 
       {/* Action CTAs */}
@@ -32,13 +32,13 @@ export function HeroSection() {
           href="/dashboard"
           className="w-full sm:w-auto bg-zinc-100 hover:bg-white text-zinc-950 font-mono font-bold px-6 py-3 rounded-xl btn-interactive flex items-center justify-center gap-2 text-xs min-h-[48px] sm:min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
         >
-          <span>Open cloud dashboard →</span>
+          <span>Open dashboard →</span>
         </Link>
       </div>
 
       {/* Micro Text */}
       <p className="text-xs text-zinc-500 font-mono tracking-wide">
-        Open source • Works offline with SQLite • Your keys stay on your machine
+        Open source • Local SQLite storage • Your keys stay on your machine
       </p>
 
     </section>
