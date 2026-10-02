@@ -39,7 +39,7 @@ export function FaqFooter() {
       {/* FAQ Accordion */}
       <section id="faq" className="px-4 sm:px-6 max-w-4xl mx-auto mb-16 sm:mb-28">
         <div className="text-center mb-8 sm:mb-12">
-          <h2 className="text-2.5xl sm:text-3xl font-semibold tracking-normal text-zinc-100 font-serif mb-2 [text-wrap:balance]">Developer FAQ</h2>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-normal text-zinc-100 font-serif mb-2 [text-wrap:balance]">Developer FAQ</h2>
           <p className="text-[11px] sm:text-xs font-mono text-zinc-500">Everything you need to know about Git for Prompts.</p>
         </div>
 
@@ -57,7 +57,7 @@ export function FaqFooter() {
                   toggleFaq(idx);
                 }
               }}
-              className="bg-bg-card rounded-xl border border-zinc-800/90 p-3.5 sm:p-4 tab-interactive hover:border-zinc-700 shadow-xl overflow-hidden cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+              className="bg-bg-card rounded-xl border border-zinc-800/90 p-3.5 sm:p-4 min-h-[44px] tab-interactive hover:border-zinc-700 overflow-hidden cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
             >
               <div className="flex items-center justify-between text-xs font-bold text-zinc-100 gap-3">
                 <span className="font-mono leading-snug">{faq.q}</span>
@@ -75,7 +75,7 @@ export function FaqFooter() {
         </div>
 
         {/* Dynamic Terminal CTA Banner */}
-        <div className="bg-bg-card text-white rounded-2xl sm:rounded-3xl p-6 sm:p-10 text-center border border-zinc-800/90 shadow-2xl relative overflow-hidden font-mono">
+        <div className="bg-bg-card text-white rounded-2xl sm:rounded-3xl p-6 sm:p-10 text-center border border-zinc-800/90 relative overflow-hidden font-mono">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/50 border border-zinc-800 flex items-center justify-center mx-auto mb-3 sm:mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icon.svg" alt="Git for Prompts Logo" width={24} height={24} className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg" />
@@ -88,7 +88,7 @@ export function FaqFooter() {
           </p>
           <Link 
             href="/dashboard"
-            className="w-full sm:w-auto inline-flex items-center justify-center bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold font-mono px-6 py-3 rounded-xl btn-interactive"
+            className="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold font-mono px-6 py-3 rounded-xl btn-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
             Get started free →
           </Link>
