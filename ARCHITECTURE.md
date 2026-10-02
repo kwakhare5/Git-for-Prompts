@@ -298,7 +298,7 @@ gitforprompts pull <prompt-name>
 | Date | Decision | Why |
 |------|---------|-----|
 | 2026-07 | Drizzle ORM over Prisma | Better raw SQL control, lighter weight |
-| 2026-07 | Clerk over Supabase Auth | Simpler setup, built-in UI components |
+| 2026-07 | Clerk for authentication | Simpler setup, built-in UI components |
 | 2026-07 | Immutable versions table | Git-style history — safe, auditable, no data loss |
 | 2026-07 | `pg_advisory_xact_lock` for versioning | Prevents concurrent saves from racing |
 | 2026-07 | All version writes via `insertNextVersion` | Advisory lock + variable extraction in one place |

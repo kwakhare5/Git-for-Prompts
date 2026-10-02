@@ -1,0 +1,10 @@
+.next
+.qoder
+.vercel
+node_modules
+.env*
+launch-video
+coverage
+test-results
+playwright-report
+*.tsbuildinfo
