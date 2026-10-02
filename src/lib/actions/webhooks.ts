@@ -2,7 +2,7 @@
 
 import { getAuthUserId } from '@/lib/auth';
 import { db } from '@/db';
-import { webhooks } from '@/db/schema';
+import { prompts, webhooks } from '@/db/schema';
 import { revalidatePath } from 'next/cache';
 import { eq, and } from 'drizzle-orm';
 import { randomBytes, createHash } from 'crypto';
@@ -19,6 +19,15 @@ export async function createWebhook(input: unknown): Promise<{ id: string; secre
   const ssrfCheck = await validateWebhookUrl(validated.url);
   if (!ssrfCheck.valid) {
     throw new Error(`Invalid webhook URL: ${ssrfCheck.reason}`);
+  }
+
+  if (validated.promptId) {
+    const [ownedPrompt] = await db
+      .select({ id: prompts.id })
+      .from(prompts)
+      .where(and(eq(prompts.id, validated.promptId), eq(prompts.ownerId, userId)));
+
+    if (!ownedPrompt) throw new Error('Prompt not found or access denied');
   }
 
   // Generate a random 32-byte secret — shown once, never stored.

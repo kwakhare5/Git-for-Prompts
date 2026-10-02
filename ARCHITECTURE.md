@@ -128,7 +128,7 @@ git-for-prompts/
 │
 ├── public/                          # Static assets (icon.svg, llms.txt, openapi.json, .well-known/mcp.json)
 ├── docker-compose.yml               # Local PostgreSQL container configuration
-└── vitest.config.ts                 # Hermetic Vitest test runner configuration (150 passing tests)
+└── vitest.config.ts                 # Hermetic Vitest test runner configuration (185 passing tests)
 ```
 
 ### Data Flow
