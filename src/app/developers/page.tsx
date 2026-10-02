@@ -38,7 +38,7 @@ export default function DevelopersPage() {
                 href="/openapi.json"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
               >
                 <BookOpen className="w-4 h-4 text-emerald-400" strokeWidth={1.5} />
                 <span>OpenAPI 3.1.0 Spec</span>
@@ -48,9 +48,9 @@ export default function DevelopersPage() {
                 href="/.well-known/mcp.json"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
               >
-                <Cpu className="w-4 h-4 text-purple-400" strokeWidth={1.5} />
+                <Cpu className="w-4 h-4 text-blue-400" strokeWidth={1.5} />
                 <span>MCP Manifest (JSON)</span>
                 <ExternalLink className="w-3 h-3 text-zinc-500" strokeWidth={1.5} />
               </Link>
@@ -58,7 +58,7 @@ export default function DevelopersPage() {
                 href="/llms.txt"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
               >
                 <Shield className="w-4 h-4 text-blue-400" strokeWidth={1.5} />
                 <span>llms.txt for Agents</span>
@@ -112,7 +112,7 @@ export default function DevelopersPage() {
                 <p className="text-xs text-zinc-400">Create new prompt repositories and configure evaluation settings.</p>
               </div>
               <div className="p-4 rounded-xl bg-bg-card border border-zinc-800/90 space-y-1">
-                <span className="font-mono text-xs font-bold text-purple-400">versions:write</span>
+                <span className="font-mono text-xs font-bold text-blue-400">versions:write</span>
                 <p className="text-xs text-zinc-400">Push new immutable prompt version snapshots from CLI or CI runners.</p>
               </div>
             </div>
@@ -159,7 +159,7 @@ export default function DevelopersPage() {
           {/* Error Handling & Agent Self-Healing */}
           <section className="space-y-4">
             <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono flex items-center gap-2">
-              <Shield className="w-5 h-5 text-purple-400" strokeWidth={1.5} />
+              <Shield className="w-5 h-5 text-blue-400" strokeWidth={1.5} />
               <span>5. Structured Errors &amp; Agent Self-Healing</span>
             </h2>
             <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
