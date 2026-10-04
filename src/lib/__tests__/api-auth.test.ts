@@ -5,88 +5,99 @@ import { authenticateApiKey, touchApiKeyLastUsed } from '../api-auth';
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
 import { apiKeys } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { randomUUID } from 'crypto';
+import { count, eq, inArray } from 'drizzle-orm';
 import { createHash } from 'crypto';
 
 describe('API Key Authentication & Scope Verification (Real DB)', () => {
-  const createdKeyIds: string[] = [];
+  // Unique per run: fixed tokens/hashes used to collide with rows left behind
+  // by a crashed previous run (unique index on key_lookup_hash) and blocked
+  // seeding. Owner IDs are unique per run too, so cleanup is precisely scoped.
+  const RUN_ID = `${Date.now()}_${randomUUID().slice(0, 8)}`;
 
-  const rawValidToken = 'gfp_live_11112222333344445555666677778888';
+  const OWNER_VALID = `user_valid_${RUN_ID}`;
+  const OWNER_LEGACY = `user_legacy_${RUN_ID}`;
+  const OWNER_READONLY = `user_readonly_${RUN_ID}`;
+  const OWNER_REVOKED = `user_revoked_${RUN_ID}`;
+  const OWNER_EXPIRED = `user_expired_${RUN_ID}`;
+  const OWNER_THROTTLE = `user_throttle_${RUN_ID}`;
+
+  const OWNER_IDS = [OWNER_VALID, OWNER_LEGACY, OWNER_READONLY, OWNER_REVOKED, OWNER_EXPIRED, OWNER_THROTTLE];
+
+  const rawValidToken = `gfp_live_valid_${RUN_ID}`;
   const validLookupHash = createHash('sha256').update(rawValidToken).digest('hex');
 
-  const rawLegacyToken = 'gfp_live_legacy_key_11112222333344445555';
+  const rawLegacyToken = `gfp_live_legacy_${RUN_ID}`;
   const legacyLookupHash = createHash('sha256').update(rawLegacyToken).digest('hex');
 
-  const rawScopedToken = 'gfp_live_read_only_key_11112222333344445555';
+  const rawScopedToken = `gfp_live_read_only_${RUN_ID}`;
   const scopedLookupHash = createHash('sha256').update(rawScopedToken).digest('hex');
 
-  const rawRevokedToken = 'gfp_live_revoked_key_11112222333344445555';
+  const rawRevokedToken = `gfp_live_revoked_${RUN_ID}`;
   const revokedLookupHash = createHash('sha256').update(rawRevokedToken).digest('hex');
 
-  const rawExpiredToken = 'gfp_live_expired_key_11112222333344445555';
+  const rawExpiredToken = `gfp_live_expired_${RUN_ID}`;
   const expiredLookupHash = createHash('sha256').update(rawExpiredToken).digest('hex');
+
+  const rawThrottleToken = `gfp_live_throttle_${RUN_ID}`;
 
   let throttleKeyId: string;
 
   beforeAll(async () => {
     // 1. Seed valid active key
-    const [validKey] = await db
+    await db
       .insert(apiKeys)
       .values({
-        ownerId: 'user_123',
+        ownerId: OWNER_VALID,
         name: 'Valid Key',
         keyLookupHash: validLookupHash,
         keyPrefix: 'gfp_live_',
         scopes: ['prompts:read', 'prompts:write'],
       })
       .returning();
-    createdKeyIds.push(validKey.id);
 
     // 2. Seed legacy key with empty scopes
-    const [legacyKey] = await db
+    await db
       .insert(apiKeys)
       .values({
-        ownerId: 'user_legacy',
+        ownerId: OWNER_LEGACY,
         name: 'Legacy Key',
         keyLookupHash: legacyLookupHash,
         keyPrefix: 'gfp_live_',
         scopes: [],
       })
       .returning();
-    createdKeyIds.push(legacyKey.id);
 
     // 3. Seed read-only key
-    const [scopedKey] = await db
+    await db
       .insert(apiKeys)
       .values({
-        ownerId: 'user_readonly',
+        ownerId: OWNER_READONLY,
         name: 'Read-only Key',
         keyLookupHash: scopedLookupHash,
         keyPrefix: 'gfp_live_',
         scopes: ['prompts:read'],
       })
       .returning();
-    createdKeyIds.push(scopedKey.id);
 
     // 4. Seed revoked key
-    const [revokedKey] = await db
+    await db
       .insert(apiKeys)
       .values({
-        ownerId: 'user_revoked',
+        ownerId: OWNER_REVOKED,
         name: 'Revoked Key',
         keyLookupHash: revokedLookupHash,
         keyPrefix: 'gfp_live_',
-        scopes: ['prompts:read'],
         revokedAt: new Date(Date.now() - 3600_000),
+        scopes: ['prompts:read'],
       })
       .returning();
-    createdKeyIds.push(revokedKey.id);
 
     // 5. Seed expired key
-    const [expiredKey] = await db
+    await db
       .insert(apiKeys)
       .values({
-        ownerId: 'user_expired',
+        ownerId: OWNER_EXPIRED,
         name: 'Expired Key',
         keyLookupHash: expiredLookupHash,
         keyPrefix: 'gfp_live_',
@@ -94,27 +105,30 @@ describe('API Key Authentication & Scope Verification (Real DB)', () => {
         expiresAt: new Date(Date.now() - 10_000),
       })
       .returning();
-    createdKeyIds.push(expiredKey.id);
 
     // 6. Seed key for touch throttling
     const [throttleKey] = await db
       .insert(apiKeys)
       .values({
-        ownerId: 'user_throttle',
+        ownerId: OWNER_THROTTLE,
         name: 'Throttle Key',
-        keyLookupHash: createHash('sha256').update('gfp_live_throttle_test').digest('hex'),
+        keyLookupHash: createHash('sha256').update(rawThrottleToken).digest('hex'),
         keyPrefix: 'gfp_live_',
         lastUsedAt: new Date(Date.now() - 2 * 60 * 1000), // 2 mins ago
       })
       .returning();
     throttleKeyId = throttleKey.id;
-    createdKeyIds.push(throttleKeyId);
   });
 
   afterAll(async () => {
-    for (const id of createdKeyIds) {
-      await db.delete(apiKeys).where(eq(apiKeys.id, id));
-    }
+    // Scoped to this run's unique owner IDs; errors are NOT swallowed.
+    await db.delete(apiKeys).where(inArray(apiKeys.ownerId, OWNER_IDS));
+
+    const [remaining] = await db
+      .select({ count: count() })
+      .from(apiKeys)
+      .where(inArray(apiKeys.ownerId, OWNER_IDS));
+    expect(Number(remaining.count)).toBe(0);
   });
 
   it('rejects missing or malformed Authorization header', async () => {
@@ -140,7 +154,7 @@ describe('API Key Authentication & Scope Verification (Real DB)', () => {
     const res = await authenticateApiKey(req, 'prompts:read');
     expect(res).not.toHaveProperty('status');
     expect(res).toEqual({
-      ownerId: 'user_123',
+      ownerId: OWNER_VALID,
       keyId: expect.any(String),
       scopes: ['prompts:read', 'prompts:write'],
     });
@@ -153,7 +167,7 @@ describe('API Key Authentication & Scope Verification (Real DB)', () => {
 
     const res = await authenticateApiKey(req, 'prompts:read');
     expect(res).not.toHaveProperty('status');
-    expect(res).toHaveProperty('ownerId', 'user_legacy');
+    expect(res).toHaveProperty('ownerId', OWNER_LEGACY);
     expect((res as { scopes: string[] }).scopes).toEqual(['prompts:read', 'prompts:write', 'versions:write']);
   });
 
