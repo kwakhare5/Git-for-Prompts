@@ -9,14 +9,73 @@ export interface SsrfValidationResult {
 }
 
 /**
+ * Expands a valid IPv6 literal into eight lowercase hex groups.
+ * Returns null when the literal cannot be parsed unambiguously.
+ */
+function expandIpv6(ip: string): string[] | null {
+  let text = ip.toLowerCase();
+
+  // Fold an embedded dotted IPv4 tail (::ffff:127.0.0.1) into two hex groups
+  const lastColon = text.lastIndexOf(':');
+  const tail = text.substring(lastColon + 1);
+  if (tail.includes('.')) {
+    const octets = tail.split('.').map(Number);
+    if (octets.length !== 4 || octets.some((o) => isNaN(o) || o < 0 || o > 255)) {
+      return null;
+    }
+    const hi = ((octets[0] << 8) | octets[1]).toString(16);
+    const lo = ((octets[2] << 8) | octets[3]).toString(16);
+    text = `${text.substring(0, lastColon + 1)}${hi}:${lo}`;
+  }
+
+  const doubleColonIndex = text.indexOf('::');
+  const headPart = doubleColonIndex === -1 ? text : text.substring(0, doubleColonIndex);
+  const tailPart = doubleColonIndex === -1 ? '' : text.substring(doubleColonIndex + 2);
+  const headGroups = headPart ? headPart.split(':') : [];
+  const tailGroups = tailPart ? tailPart.split(':') : [];
+
+  let groups: string[];
+  if (doubleColonIndex === -1) {
+    groups = headGroups;
+  } else {
+    const missing = 8 - headGroups.length - tailGroups.length;
+    if (missing < 0) return null;
+    groups = [...headGroups, ...Array<string>(missing).fill('0'), ...tailGroups];
+  }
+
+  if (groups.length !== 8) return null;
+  if (groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+  return groups;
+}
+
+/**
+ * Returns the IPv4 address embedded in an IPv4-mapped IPv6 literal
+ * (::ffff:a.b.c.d in any zero-expanded, hex, or dotted form), else null.
+ */
+function extractMappedIpv4(ip: string): string | null {
+  const groups = expandIpv6(ip);
+  if (!groups) return null;
+  const isMapped =
+    groups.slice(0, 5).every((g) => parseInt(g, 16) === 0) && parseInt(groups[5], 16) === 0xffff;
+  if (!isMapped) return null;
+
+  const hi = parseInt(groups[6], 16);
+  const lo = parseInt(groups[7], 16);
+  return `${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`;
+}
+
+/**
  * Checks if a string or IPv4/IPv6 address falls into private, loopback, link-local,
  * multicast, cloud metadata, or reserved IP ranges.
  */
 export function isPrivateOrReservedIp(ip: string): boolean {
-  // Normalize IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1 -> 127.0.0.1)
-  let normalizedIp = ip.trim();
-  if (normalizedIp.toLowerCase().startsWith('::ffff:')) {
-    normalizedIp = normalizedIp.substring(7);
+  let normalizedIp = ip.trim().replace(/^\[|\]$/g, '');
+
+  // Normalize every IPv4-mapped IPv6 form (::ffff:127.0.0.1, 0:0:0:0:0:ffff:7f00:1,
+  // 0000:0000:0000:0000:0000:FFFF:A9FE:A9FE) to plain IPv4 before classification.
+  if (isIP(normalizedIp) === 6) {
+    const mapped = extractMappedIpv4(normalizedIp);
+    if (mapped) normalizedIp = mapped;
   }
 
   // Handle IPv4

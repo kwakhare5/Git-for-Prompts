@@ -19,9 +19,9 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 ## 3. Project rules
 - Data contract: Drizzle ORM in `src/db/schema.ts` (prompts, versions, test_cases, runs, bundles).
 - Invariants and gotchas:
-  - Strict SSRF & Auth Guards: All prompt test executions must route through SSRF guards in `src/lib/security/ssrf.ts` (`validateDestinationUrl()`) and auth checks in `src/lib/api-auth.ts`.
+  - Strict SSRF & Auth Guards: All user-supplied webhook URLs must route through `validateWebhookUrl()` in `src/lib/security/ssrf.ts`; prompt test executions call fixed Groq/OpenRouter provider URLs and take no user URLs. All DB mutations must pass auth checks in `src/lib/api-auth.ts`.
   - [2026-08-10] Direct DB mutations bypassed Clerk user context -> Always assert `getAuthUserId()` before querying Drizzle.
-  - [2026-08-12] Unchecked external webhook URLs triggered SSRF warnings -> Route all outbound test requests through `validateDestinationUrl()`.
+  - [2026-08-12] Unchecked external webhook URLs triggered SSRF warnings -> Route all user webhook URLs through `validateWebhookUrl()`.
   - [2026-08-13] Monaco editor theme flicker on initial load -> Synchronize theme initialization with `next-themes` mount state.
   - [2026-09-04] Prototype function leakage in variable interpolation -> Enforce `Object.hasOwn()` + `typeof === 'string'`.
   - [2026-09-06] Dummy Redis environment variables in CI -> Upstash rate limiter failed closed on expensive actions. Rely on in-process fallback in CI.
@@ -44,7 +44,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Done check: 185/185 passing unit, integration & security tests (`pnpm test`), `pnpm lint`, and successful build (`pnpm build`).
 
 ## 6. Project-specific stops
-- Never bypass `validateDestinationUrl()` for external prompt test dispatches. Never alter live Clerk production keys without explicit permission.
+- Never bypass `validateWebhookUrl()` for user webhook URLs. Never alter live Clerk production keys without explicit permission.
 
 ## 7. Folder map
 - `src/db/`: Drizzle ORM schema and migrations (`src/db/schema.ts`).
