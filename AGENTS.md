@@ -32,7 +32,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Security and privacy rules: Outbound prompt executions are firewalled; user data isolated by Clerk user context.
 
 ## 4. UI rules (only for projects with a UI)
-- Design source of truth: `DESIGN.md` (Spotify-Style Neutral Dark palette, Lucide icons `strokeWidth={1.5}`, Instrument Serif headings `font-semibold` / weight 600, clean double-bezel card borders).
+- Design source of truth: `DESIGN.md` (Spotify-Style Neutral Dark palette, Lucide icons `strokeWidth={1.5}`, Instrument Serif headings at true weight 400, clean double-bezel card borders).
 - Monaco Editor Theme Sync: Monaco editor tokens must sync with `globals.css` and `DESIGN.md`.
 - Anti-AI Slop: High contrast typography, calibrated Lucide icons (`strokeWidth={1.5}`), clean spacing.
 - Handle loading, empty and error states for every async call.
