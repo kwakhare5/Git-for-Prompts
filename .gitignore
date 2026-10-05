@@ -31,6 +31,9 @@ launch-video/out/
 .DS_Store
 *.pem
 
+# test-only TLS fixtures (self-signed CA + cert, no real secrets)
+!src/lib/__tests__/fixtures/webhooks-tls/*.pem
+
 # debug
 npm-debug.log*
 yarn-debug.log*
