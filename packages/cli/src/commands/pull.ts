@@ -13,7 +13,7 @@
  *   5. Cache cloud prompt ID
  */
 
-import { validateBundle, extractContentFromBundle, extractBundleVariables, extractVariables } from '@gfp/core';
+import { validateBundle, extractContentFromBundle, extractBundleVariables, extractVariables, type PromptBundle } from '@gfp/core';
 import { getDbPath, loadConfig } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
 
@@ -119,13 +119,26 @@ export async function cmdPull(name: string, options: PullOptions): Promise<void>
     }
 
     // 3. Parse cloud response
-    const cloudBundle = res.data['bundle']
-      ? validateBundle(res.data['bundle'])
-      : undefined;
+    let cloudBundle: PromptBundle | undefined;
+    if (res.data['bundle']) {
+      try {
+        cloudBundle = validateBundle(res.data['bundle']);
+      } catch {
+        console.error('\x1b[31mError:\x1b[0m Invalid bundle in cloud response');
+        process.exitCode = 1;
+        return;
+      }
+    }
 
     const cloudContent = cloudBundle
       ? extractContentFromBundle(cloudBundle)
-      : (res.data['content'] as string);
+      : res.data['content'];
+
+    if (typeof cloudContent !== 'string') {
+      console.error('\x1b[31mError:\x1b[0m Cloud response missing prompt content');
+      process.exitCode = 1;
+      return;
+    }
 
     const cloudVariables = cloudBundle
       ? extractBundleVariables(cloudBundle)

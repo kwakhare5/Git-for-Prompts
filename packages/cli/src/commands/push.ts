@@ -22,6 +22,12 @@ interface PushOptions {
 
 type ApiResponse = Record<string, unknown>;
 
+/** Extract a usable cloud prompt ID or undefined for malformed responses. */
+function readPromptId(data: ApiResponse): string | undefined {
+  const value = data['promptId'];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
 async function apiRequest(
   url: string,
   apiKey: string,
@@ -95,7 +101,13 @@ export async function cmdPush(name: string, options: PushOptions): Promise<void>
       );
 
       if (lookupRes.status === 200) {
-        cloudPromptId = lookupRes.data['promptId'] as string;
+        const foundPromptId = readPromptId(lookupRes.data);
+        if (!foundPromptId) {
+          console.error(`\x1b[31mError:\x1b[0m Cloud response missing prompt ID: ${JSON.stringify(lookupRes.data)}`);
+          process.exitCode = 1;
+          return;
+        }
+        cloudPromptId = foundPromptId;
         console.log(`\x1b[90mFound cloud prompt: ${cloudPromptId}\x1b[0m`);
       } else if (lookupRes.status === 404) {
         // Auto-create the cloud prompt
@@ -108,7 +120,13 @@ export async function cmdPush(name: string, options: PushOptions): Promise<void>
         );
 
         if (createRes.status === 201) {
-          cloudPromptId = createRes.data['promptId'] as string;
+          const createdPromptId = readPromptId(createRes.data);
+          if (!createdPromptId) {
+            console.error(`\x1b[31mError:\x1b[0m Cloud response missing prompt ID: ${JSON.stringify(createRes.data)}`);
+            process.exitCode = 1;
+            return;
+          }
+          cloudPromptId = createdPromptId;
           console.log(`\x1b[32m✓\x1b[0m Created cloud prompt: ${name} (${cloudPromptId})`);
         } else if (createRes.status === 401) {
           console.error('\x1b[31mError:\x1b[0m API key invalid or expired. Run: gitforprompts auth <api-key>');
@@ -121,8 +139,9 @@ export async function cmdPush(name: string, options: PushOptions): Promise<void>
             config.apiKey,
             'GET'
           );
-          if (retryRes.status === 200) {
-            cloudPromptId = retryRes.data['promptId'] as string;
+          const retriedPromptId = retryRes.status === 200 ? readPromptId(retryRes.data) : undefined;
+          if (retriedPromptId) {
+            cloudPromptId = retriedPromptId;
           } else {
             console.error(`\x1b[31mError:\x1b[0m Could not create or find cloud prompt. Try: gitforprompts push ${name} --cloud-id <id>`);
             process.exitCode = 1;
