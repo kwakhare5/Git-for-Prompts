@@ -11,17 +11,17 @@ export function PromptStudioShowcase() {
         
         {/* Left Content */}
         <div className="lg:col-span-5">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 inline-block mb-3 sm:mb-4">
+          <span className="type-label uppercase text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 inline-block mb-3 sm:mb-4">
             PROMPT EVALUATION SUITE
           </span>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-normal text-zinc-100 font-serif mb-3 sm:mb-4 leading-tight [text-wrap:balance]">
+          <h2 className="type-h2 text-zinc-100 mb-3 sm:mb-4 [text-wrap:balance]">
             Test and evaluate prompt bundles before pushing
           </h2>
-          <p className="text-zinc-400 text-xs sm:text-sm mb-6 leading-relaxed font-sans">
+          <p className="type-body text-zinc-400 mb-6">
             Run test cases against Groq, with OpenRouter as the fallback. Validate variable interpolation and strict Zod JSON output schemas.
           </p>
 
-          <ul className="space-y-2.5 sm:space-y-3 mb-6 sm:mb-8 text-xs font-medium text-zinc-300 font-mono">
+          <ul className="space-y-2.5 sm:space-y-3 mb-6 sm:mb-8 type-small text-zinc-300">
             <li className="flex items-center gap-2">
               <CheckIcon className="w-4 h-4 text-emerald-300 shrink-0" />
               <span>Groq execution with OpenRouter fallback</span>
@@ -55,9 +55,9 @@ export function PromptStudioShowcase() {
             <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-zinc-800 flex items-center justify-between font-bold text-zinc-200">
               <div className="flex items-center gap-2 min-w-0">
                 <TerminalIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-300 shrink-0" />
-                <span className="truncate text-[11px] sm:text-xs">gitforprompts run security-audit</span>
+                <span className="truncate">gitforprompts run security-audit</span>
               </div>
-              <span className="text-zinc-400 text-[10px] bg-bg-panel px-2 py-0.5 rounded border border-zinc-800 font-mono font-bold tracking-wider shrink-0">
+              <span className="type-label text-zinc-400 bg-bg-panel px-2 py-0.5 rounded border border-zinc-800 shrink-0">
                 Sample run
               </span>
             </div>
@@ -66,31 +66,31 @@ export function PromptStudioShowcase() {
             <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-3 overflow-x-auto">
               <div className="p-3 sm:p-3.5 rounded-xl bg-bg-panel border border-zinc-800 flex items-center justify-between gap-2 tab-interactive">
                 <div className="min-w-0">
-                  <div className="font-bold text-zinc-100 flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs truncate">
+                  <div className="font-bold text-zinc-100 flex items-center gap-1.5 sm:gap-2 truncate">
                     <span className="text-emerald-300 shrink-0">✓</span>
                     <span className="truncate">test-case-security-audit</span>
                   </div>
-                  <p className="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 font-sans truncate">Input: SQL Injection payload</p>
+                  <p className="type-small text-zinc-400 mt-0.5 truncate">Input: SQL Injection payload</p>
                 </div>
               </div>
 
               <div className="p-3 sm:p-3.5 rounded-xl bg-bg-panel border border-zinc-800 flex items-center justify-between gap-2 tab-interactive">
                 <div className="min-w-0">
-                  <div className="font-bold text-zinc-100 flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs truncate">
+                  <div className="font-bold text-zinc-100 flex items-center gap-1.5 sm:gap-2 truncate">
                     <span className="text-emerald-300 shrink-0">✓</span>
                     <span className="truncate">test-case-json-schema-match</span>
                   </div>
-                  <p className="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 font-sans truncate">Zod validation: Object schema verified</p>
+                  <p className="type-small text-zinc-400 mt-0.5 truncate">Zod validation: Object schema verified</p>
                 </div>
               </div>
 
               <div className="p-3 sm:p-3.5 rounded-xl bg-bg-panel border border-zinc-800 flex items-center justify-between gap-2 tab-interactive">
                 <div className="min-w-0">
-                  <div className="font-bold text-zinc-100 flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs truncate">
+                  <div className="font-bold text-zinc-100 flex items-center gap-1.5 sm:gap-2 truncate">
                     <span className="text-emerald-300 shrink-0">✓</span>
                     <span className="truncate">test-case-variable-interpolation</span>
                   </div>
-                  <p className="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 font-sans truncate">Interpolated {`"{{codeSnippet}}"`} successfully</p>
+                  <p className="type-small text-zinc-400 mt-0.5 truncate">Interpolated {`"{{codeSnippet}}"`} successfully</p>
                 </div>
               </div>
             </div>

@@ -39,8 +39,8 @@ export function FaqFooter() {
       {/* FAQ Accordion */}
       <section id="faq" className="px-4 sm:px-6 max-w-4xl mx-auto mb-16 sm:mb-28">
         <div className="text-center mb-8 sm:mb-12">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-normal text-zinc-100 font-serif mb-2 [text-wrap:balance]">Developer FAQ</h2>
-          <p className="text-[11px] sm:text-xs font-mono text-zinc-500">Everything you need to know about Git for Prompts.</p>
+          <h2 className="type-h2 text-zinc-100 mb-2 [text-wrap:balance]">Developer FAQ</h2>
+          <p className="type-small text-zinc-500">Everything you need to know about Git for Prompts.</p>
         </div>
 
         <div className="space-y-2.5 sm:space-y-3 max-w-2xl mx-auto mb-16 sm:mb-24 font-sans">
@@ -59,14 +59,14 @@ export function FaqFooter() {
               }}
               className="bg-bg-card rounded-xl border border-zinc-800/90 p-3.5 sm:p-4 min-h-[44px] tab-interactive hover:border-zinc-700 overflow-hidden cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
             >
-              <div className="flex items-center justify-between text-xs font-bold text-zinc-100 gap-3">
-                <span className="font-mono leading-snug">{faq.q}</span>
+              <div className="flex items-center justify-between type-h3 text-zinc-100 gap-3">
+                <span>{faq.q}</span>
                 <span className={`text-zinc-500 font-mono transition-transform duration-200 shrink-0 text-sm ${openFaq === idx ? 'rotate-180 text-emerald-400' : ''}`}>
                   {openFaq === idx ? '−' : '+'}
                 </span>
               </div>
               {openFaq === idx && (
-                <p className="mt-3 text-xs text-zinc-400 leading-relaxed border-t border-zinc-800/80 pt-3 font-sans transition-opacity duration-200 opacity-100">
+                <p className="type-body mt-3 text-zinc-400 border-t border-zinc-800/80 pt-3 transition-opacity duration-200 opacity-100">
                   {faq.a}
                 </p>
               )}
@@ -80,10 +80,10 @@ export function FaqFooter() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icon.svg" alt="Git for Prompts Logo" width={24} height={24} className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg" />
           </div>
-          <h3 className="text-2xl sm:text-3xl md:text-4xl font-serif font-semibold tracking-normal mb-3 sm:mb-4 text-zinc-100 [text-wrap:balance]">
+          <p className="type-h2 mb-3 sm:mb-4 text-zinc-100 [text-wrap:balance]">
             Start versioning your prompts locally
-          </h3>
-          <p className="text-zinc-400 text-xs max-w-md mx-auto mb-6 sm:mb-8 font-sans leading-relaxed">
+          </p>
+          <p className="type-small text-zinc-400 max-w-md mx-auto mb-6 sm:mb-8">
             Run `$ npx gitforprompts init` in your project folder. Full history, local SQLite storage, no server required.
           </p>
           <Link 

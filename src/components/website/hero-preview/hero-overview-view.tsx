@@ -11,13 +11,13 @@ export function HeroOverviewView() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-zinc-800/90 pb-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono flex items-center gap-2.5">
+          <div className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono flex items-center gap-2.5">
             <span>Prompt Repositories</span>
             <span className="text-xs font-sans font-normal bg-bg-panel text-zinc-400 px-2.5 py-0.5 rounded-full border border-zinc-800/60">
               Local &amp; Cloud Synced
             </span>
-          </h1>
-          <p className="text-xs text-zinc-400 mt-1">Manage, version, diff, and evaluate atomic prompt bundles.</p>
+          </div>
+          <p className="type-small text-zinc-400 mt-1">Manage, version, diff, and evaluate atomic prompt bundles.</p>
         </div>
         <Link
           href="/sign-in"
@@ -30,26 +30,26 @@ export function HeroOverviewView() {
       {/* 4 Metric Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 font-mono">
         <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 space-y-1">
-          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Prompt bundles</div>
-          <div className="text-[10px] text-zinc-500 font-mono">Sample</div>
-          <div className="text-[10px] text-zinc-400 font-mono">Tracked in local SQLite</div>
+          <div className="type-label text-zinc-400 uppercase">Prompt bundles</div>
+          <div className="type-label text-zinc-500">Sample</div>
+          <div className="type-small text-zinc-400">Tracked in local SQLite</div>
         </div>
 
         <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 space-y-1">
-          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Version history</div>
-          <div className="text-[10px] text-zinc-500 font-mono">Sample</div>
-          <div className="text-[10px] text-zinc-400 font-mono">Immutable snapshots</div>
+          <div className="type-label text-zinc-400 uppercase">Version history</div>
+          <div className="type-label text-zinc-500">Sample</div>
+          <div className="type-small text-zinc-400">Immutable snapshots</div>
         </div>
 
         <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 space-y-1">
-          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Eval results</div>
-          <div className="text-[10px] text-zinc-500 font-mono">Sample</div>
+          <div className="type-label text-zinc-400 uppercase">Eval results</div>
+          <div className="type-label text-zinc-500">Sample</div>
         </div>
 
         <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 space-y-1">
-          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">API credentials</div>
-          <div className="text-[10px] text-zinc-500 font-mono">Sample</div>
-          <div className="text-[10px] text-zinc-400 font-mono">SHA-256 hashed</div>
+          <div className="type-label text-zinc-400 uppercase">API credentials</div>
+          <div className="type-label text-zinc-500">Sample</div>
+          <div className="type-small text-zinc-400">SHA-256 hashed</div>
         </div>
       </div>
 

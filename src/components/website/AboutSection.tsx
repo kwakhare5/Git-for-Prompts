@@ -10,13 +10,13 @@ export function AboutSection() {
     <section id="about" className="px-4 sm:px-6 max-w-6xl mx-auto mb-16 sm:mb-28 font-sans">
       {/* Section Header */}
       <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
-        <span className="text-[10px] sm:text-xs font-mono font-bold tracking-widest text-emerald-300 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 uppercase inline-block mb-3 sm:mb-4">
+        <span className="type-label text-emerald-300 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 uppercase inline-block mb-3 sm:mb-4">
           About Git for Prompts
         </span>
-        <h2 className="text-2xl sm:text-4xl md:text-5xl font-semibold tracking-normal text-zinc-100 font-serif mb-3 sm:mb-4 [text-wrap:balance]">
+        <h2 className="type-h2 text-zinc-100 mb-3 sm:mb-4 [text-wrap:balance]">
           Version control built for AI engineering
         </h2>
-        <p className="text-zinc-400 text-xs sm:text-base leading-relaxed font-sans">
+        <p className="type-body text-zinc-400">
           Prompts control how AI apps behave, but most teams still keep them scattered across code files. Git for Prompts brings git-like version control to your prompts: clean version history, side-by-side diffs, automated testing, and local storage.
         </p>
       </div>
@@ -26,11 +26,11 @@ export function AboutSection() {
         <div className="space-y-1 sm:space-y-1.5">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span className="text-[11px] font-mono font-bold tracking-wider text-emerald-300 uppercase">
+            <span className="type-label text-emerald-300 uppercase">
               100% open source &bull; MIT license
             </span>
           </div>
-          <p className="text-zinc-300 text-xs sm:text-sm font-sans">
+          <p className="type-small text-zinc-300">
             Built in public. We welcome contributions from developers, researchers, and AI engineers.
           </p>
         </div>

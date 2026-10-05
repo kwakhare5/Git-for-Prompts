@@ -60,7 +60,7 @@ export function Navbar() {
             href="https://github.com/kwakhare5/Git-for-Prompts"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:flex h-9 px-3.5 rounded-xl border border-zinc-800 text-zinc-300 bg-bg-card hover:bg-bg-panel hover:text-zinc-100 hover:border-zinc-700 shadow-xs btn-interactive items-center gap-2 font-mono text-[11px] font-bold group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+            className="hidden sm:flex h-9 px-3.5 rounded-xl border border-zinc-800 text-zinc-300 bg-bg-card hover:bg-bg-panel hover:text-zinc-100 hover:border-zinc-700 shadow-xs btn-interactive items-center gap-2 type-label group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
             <GithubIcon className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-100 shrink-0" />
             <span>GitHub</span>
