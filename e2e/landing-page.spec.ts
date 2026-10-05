@@ -5,23 +5,24 @@ test.describe('Landing Page Interactive Widgets', () => {
     await page.goto('/');
   });
 
-  test('Hero Section - Verify Heading and Cloud CTA', async ({ page }) => {
+  test('Hero Section - Verify Heading and Dashboard CTA', async ({ page }) => {
     const heading = page.getByRole('heading', { name: 'Git for your AI prompts' });
     await expect(heading).toBeVisible();
 
-    const cta = page.getByRole('link', { name: /open cloud dashboard/i });
+    // Both the hero and the FAQ banner link to the dashboard; assert the hero CTA.
+    const cta = page.getByRole('link', { name: /open dashboard/i }).first();
     await expect(cta).toBeVisible();
     await expect(cta).toHaveAttribute('href', '/dashboard');
   });
 
   test('Dashboard Hero Replica - Verify Metric Cards and Demo Prompts', async ({ page }) => {
-    // Verify metric cards rendered in the interactive preview
-    await expect(page.getByText('Active Prompts')).toBeVisible();
-    await expect(page.getByText('Total Commits')).toBeVisible();
-    await expect(page.getByText('Evals Passed')).toBeVisible();
-    await expect(page.getByText('API Credentials')).toBeVisible();
+    // Metric cards rendered in the interactive preview.
+    await expect(page.getByText('Prompt bundles', { exact: true })).toBeVisible();
+    await expect(page.getByText('Version history', { exact: true })).toBeVisible();
+    await expect(page.getByText('Eval results', { exact: true })).toBeVisible();
+    await expect(page.getByText('API credentials', { exact: true })).toBeVisible();
 
-    // Verify demo prompt repository is present
+    // Demo prompt repository is present in the embedded list.
     await expect(page.getByText('customer-support-agent')).toBeVisible();
   });
 
@@ -29,15 +30,19 @@ test.describe('Landing Page Interactive Widgets', () => {
     const faqHeading = page.getByRole('heading', { name: 'Developer FAQ' });
     await expect(faqHeading).toBeVisible();
 
-    // First question is open by default
-    const firstAnswer = page.getByText('No. Local evaluations run in your terminal using your local environment variables.');
+    // First question is open by default.
+    const firstAnswer = page.getByText(
+      /No\. Local evaluations use your local environment variables/
+    );
     await expect(firstAnswer).toBeVisible();
 
-    // Click second FAQ item to expand it
+    // Click second FAQ item to expand it.
     const secondQuestion = page.getByText('How does local-first SQLite versioning work?');
     await secondQuestion.click();
 
-    const secondAnswer = page.getByText('The CLI uses a lightweight SQLite database stored directly inside your project folder');
+    const secondAnswer = page.getByText(
+      'The CLI uses a lightweight SQLite database stored directly inside your project folder'
+    );
     await expect(secondAnswer).toBeVisible();
   });
 });
