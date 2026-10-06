@@ -27,7 +27,7 @@ export function BrandLogo({ href = '/', onClick, className }: BrandLogoProps) {
         <span className="font-extrabold text-sm text-zinc-100 tracking-tight leading-none font-sans">
           Git for Prompts
         </span>
-        <span className="text-[9px] font-mono text-zinc-400 uppercase tracking-wider font-semibold mt-0.5">
+        <span className="type-label text-zinc-400 uppercase mt-0.5">
           PROMPT VCS
         </span>
       </div>

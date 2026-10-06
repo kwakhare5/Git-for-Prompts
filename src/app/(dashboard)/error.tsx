@@ -21,38 +21,38 @@ export default function DashboardError({
       <div className="w-full max-w-md p-8 rounded-2xl border border-zinc-800/90 bg-bg-card shadow-2xl flex flex-col items-center text-center space-y-6">
         <BrandLogo />
 
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20 text-xs font-mono font-bold">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20 type-label font-bold">
           <AlertOctagon className="w-3.5 h-3.5" />
           <span>Error Exception</span>
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-xl font-bold font-mono text-zinc-100">
+          <h2 className="type-page-title text-zinc-100">
             Unexpected Exception Encountered
           </h2>
-          <p className="text-xs text-zinc-400 max-w-xs mx-auto">
+          <p className="type-small text-zinc-400 max-w-xs mx-auto">
             An internal runtime error interrupted this view.
           </p>
         </div>
 
         {error.digest && (
-          <div className="w-full p-3 rounded-xl bg-bg-page border border-zinc-800 font-mono text-xs text-rose-300 truncate">
+          <div className="w-full p-3 rounded-xl bg-bg-page border border-zinc-800 type-label text-rose-300 truncate">
             Digest: {error.digest}
           </div>
         )}
 
-        <div className="flex items-center gap-3 w-full pt-2 font-mono text-xs">
+        <div className="flex items-center gap-3 w-full pt-2 type-label">
           <button
             type="button"
             onClick={reset}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl font-bold btn-interactive shadow-xs"
+            className="flex-1 min-h-11 flex items-center justify-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl font-bold btn-interactive shadow-xs"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Try Again
           </button>
           <Link
             href="/dashboard"
-            className="p-2.5 border border-zinc-800 bg-bg-page hover:bg-bg-panel text-zinc-300 hover:text-white rounded-xl tab-interactive"
+            className="min-h-11 min-w-11 flex items-center justify-center border border-zinc-800 bg-bg-page hover:bg-bg-panel text-zinc-300 hover:text-white rounded-xl tab-interactive"
             title="Return to Workspace"
           >
             <Home className="w-4 h-4" />
