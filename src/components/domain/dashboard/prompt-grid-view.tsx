@@ -20,42 +20,42 @@ export function PromptGridView({ prompts }: PromptGridViewProps) {
             <div className="flex items-center justify-between gap-2 font-mono">
               <Link
                 href={`/dashboard/prompts/${prompt.id}`}
-                className="text-sm font-bold text-zinc-100 hover:text-blue-300 tab-interactive truncate"
+                className="type-h3 text-zinc-100 hover:text-blue-300 tab-interactive truncate"
               >
                 {prompt.name}
               </Link>
-              <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded text-[11px] font-bold shrink-0">
+              <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded type-label type-number shrink-0">
                 v{prompt.versionCount}
               </span>
             </div>
-            <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed font-sans">
+            <p className="type-small text-zinc-400 line-clamp-2 leading-relaxed">
               {prompt.description || 'No description provided.'}
             </p>
           </div>
 
-          <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs font-mono">
+          <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between font-mono">
             <div className="flex items-center gap-2">
               {prompt.isPublic ? (
-                <span className="text-[10px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded font-bold">
+                <span className="type-label bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded font-semibold">
                   Public
                 </span>
               ) : (
-                <span className="text-[10px] bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded">
+                <span className="type-label bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded">
                   Private
                 </span>
               )}
               {prompt.testsTotal > 0 ? (
-                <span className="text-[10px] text-emerald-300 font-bold">
+                <span className="type-label type-number text-emerald-300">
                   {Math.round((prompt.testsPassed / prompt.testsTotal) * 100)}% Pass
                 </span>
               ) : (
-                <span className="text-[10px] text-zinc-500">No evals</span>
+                <span className="type-label text-zinc-500">No evals</span>
               )}
             </div>
 
             <Link
               href={`/dashboard/prompts/${prompt.id}`}
-              className="px-3 py-1 bg-zinc-100 hover:bg-white text-zinc-950 rounded-lg text-xs font-bold btn-interactive"
+              className="min-h-11 inline-flex items-center px-3 bg-zinc-100 hover:bg-white text-zinc-950 rounded-lg type-small font-semibold btn-interactive"
             >
               Open studio →
             </Link>

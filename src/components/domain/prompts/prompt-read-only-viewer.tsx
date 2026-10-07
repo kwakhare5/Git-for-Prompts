@@ -9,7 +9,7 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
   loading: () => (
     <div
-      className="flex items-center justify-center rounded-2xl bg-bg-page text-xs text-zinc-400 font-mono skeleton border border-zinc-800/90"
+      className="flex items-center justify-center rounded-2xl bg-bg-page type-small text-zinc-400 font-mono skeleton border border-zinc-800/90"
       style={{ minHeight: '200px' }}
     >
       Loading editor…
@@ -47,17 +47,17 @@ export function PromptReadOnlyViewer({ content, height = '500px' }: PromptReadOn
   return (
     <div className="flex flex-col gap-2 font-sans">
       <div className="rounded-2xl overflow-hidden border border-zinc-800/90 flex flex-col bg-bg-card shadow-xl">
-        <div className="flex items-center gap-3 bg-bg-page border-b border-zinc-800/90 px-4 py-2.5 text-xs font-mono">
-          <span className="text-zinc-300 font-bold mr-auto">prompt.bundle</span>
+        <div className="flex items-center gap-3 bg-bg-page border-b border-zinc-800/90 px-4 py-2.5 font-mono">
+          <span className="type-small text-zinc-300 font-semibold mr-auto">prompt.bundle</span>
           <div className="flex items-center gap-2">
             <button
               onClick={handleCopy}
-              className="text-xs text-blue-300 hover:text-blue-200 font-mono font-bold tab-interactive cursor-pointer"
+              className="type-small text-blue-300 hover:text-blue-200 font-mono font-semibold tab-interactive cursor-pointer inline-flex items-center min-h-11 px-1"
               aria-label="Copy prompt to clipboard"
             >
               {copied ? '✓ Copied' : 'Copy Text'}
             </button>
-            <span className="text-[10px] font-mono font-bold text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded">
+            <span className="type-label font-semibold text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded">
               read-only
             </span>
           </div>

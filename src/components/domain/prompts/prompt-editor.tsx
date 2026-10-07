@@ -14,7 +14,7 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
   loading: () => (
     <div
-      className="flex items-center justify-center rounded-2xl bg-bg-page text-xs text-zinc-400 font-mono skeleton border border-zinc-800/90"
+      className="flex items-center justify-center rounded-2xl bg-bg-page type-small text-zinc-400 font-mono skeleton border border-zinc-800/90"
       style={{ minHeight: '200px' }}
     >
       Loading editor…
@@ -106,19 +106,19 @@ export function PromptEditor({
   if (mode === 'v2') {
     return (
       <div className="flex flex-col gap-2 font-sans">
-        <div className="flex items-center gap-2 text-xs font-mono mb-1">
+        <div className="flex items-center gap-2 type-label mb-1">
           <span className="text-zinc-400">Editor mode:</span>
           <button
             id="editor-mode-v1"
             onClick={() => setMode('v1')}
-            className="px-2.5 py-1 text-zinc-400 hover:text-zinc-200 tab-interactive"
+            className="min-h-11 px-2.5 text-zinc-400 hover:text-zinc-200 tab-interactive"
           >
             Raw Text
           </button>
           <button
             id="editor-mode-v2"
             onClick={() => setMode('v2')}
-            className="px-2.5 py-1 bg-blue-500/10 text-blue-300 border border-blue-500/20 font-bold rounded-lg tab-interactive"
+            className="min-h-11 px-2.5 bg-blue-500/10 text-blue-300 border border-blue-500/20 font-semibold rounded-lg tab-interactive"
           >
             Bundle Editor
           </button>
@@ -133,7 +133,7 @@ export function PromptEditor({
         />
 
         {error && (
-          <p role="alert" className="text-xs text-rose-300 px-1 font-mono">{error}</p>
+          <p role="alert" className="type-small text-rose-300 px-1 font-mono">{error}</p>
         )}
       </div>
     );
@@ -144,9 +144,9 @@ export function PromptEditor({
       <div className="rounded-2xl overflow-hidden border border-zinc-800/90 flex flex-col bg-bg-card shadow-xl">
         <div className="flex items-center gap-3 bg-bg-page border-b border-zinc-800/90 px-4 py-2.5">
           <div className="flex flex-col min-w-0 mr-auto font-mono">
-            <span className="text-xs text-zinc-200 font-bold">prompt.bundle</span>
+            <span className="type-small text-zinc-200 font-semibold">prompt.bundle</span>
             {isDirty && (
-              <span className="text-[10px] text-amber-300">Unsaved Changes</span>
+              <span className="type-label text-amber-300">Unsaved Changes</span>
             )}
           </div>
 
@@ -158,21 +158,21 @@ export function PromptEditor({
               value={commitMessage}
               onChange={(e) => setCommitMessage(e.target.value)}
               maxLength={500}
-              className="flex-1 h-8 text-xs bg-bg-panel border border-zinc-800/60 rounded-lg px-3 text-zinc-100 placeholder:text-zinc-500 outline-none"
+              className="flex-1 min-h-11 type-small bg-bg-panel border border-zinc-800/60 rounded-lg px-3 text-zinc-100 placeholder:text-zinc-500 outline-none"
             />
             <div className="flex items-center gap-2 shrink-0">
               <button
                 id="save-version-btn"
                 onClick={handleSaveV1}
                 disabled={isPending || !content.trim()}
-                className="px-3.5 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl text-xs font-mono font-bold shadow-xs btn-interactive disabled:opacity-50"
+                className="min-h-11 px-3.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-mono font-semibold shadow-xs btn-interactive disabled:opacity-50"
               >
                 {isPending ? 'Saving…' : 'Save Version'}
               </button>
               <button
                 onClick={() => router.back()}
                 disabled={isPending}
-                className="px-3 py-1 text-xs text-zinc-400 hover:text-zinc-200 tab-interactive"
+                className="min-h-11 px-3 type-small text-zinc-400 hover:text-zinc-200 tab-interactive"
               >
                 Cancel
               </button>
@@ -210,16 +210,16 @@ export function PromptEditor({
       </div>
 
       <div className="flex flex-col gap-1.5 px-1 font-mono">
-        <div className="flex items-center justify-between text-xs text-zinc-400 font-mono">
-          <span>{charCount.toLocaleString()} chars · ≈{tokenEstimate.toLocaleString()} tokens</span>
-          {error && <p role="alert" className="text-xs text-rose-300 font-mono">{error}</p>}
+        <div className="flex items-center justify-between type-label text-zinc-400">
+          <span className="type-number">{charCount.toLocaleString()} chars · ≈{tokenEstimate.toLocaleString()} tokens</span>
+          {error && <p role="alert" className="type-small text-rose-300 font-mono">{error}</p>}
         </div>
 
         {detectedVariables.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-zinc-400 font-mono">Extracted Variables:</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-zinc-400 font-mono type-label">Extracted Variables:</span>
             {detectedVariables.map((v) => (
-              <span key={v} className="font-mono text-xs bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-lg font-bold">
+              <span key={v} className="font-mono type-label bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-lg font-semibold">
                 {'{{'}{v}{'}}'}
               </span>
             ))}

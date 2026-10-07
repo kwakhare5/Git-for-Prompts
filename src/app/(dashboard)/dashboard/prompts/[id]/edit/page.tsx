@@ -47,22 +47,22 @@ export default async function EditPromptPage({
       <div className="border-b border-zinc-800/90 pb-5 space-y-2">
         <Link
           href={`/dashboard/prompts/${id}`}
-          className="text-xs font-mono font-bold text-zinc-400 hover:text-zinc-100 transition-colors flex items-center gap-1 w-fit"
+          className="type-label text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center gap-1 w-fit min-h-11"
           aria-label="Back to Studio"
         >
           <span>←</span>
           <span>Back to Studio ({prompt.name})</span>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100 font-mono flex items-center gap-2">
+          <h1 className="type-page-title text-zinc-100 flex items-center gap-2">
             Edit Bundle
             {latestVersion && (
-              <span className="text-xs font-mono font-bold text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">
+              <span className="type-label font-semibold text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">
                 v{latestVersion.versionNumber}
               </span>
             )}
           </h1>
-          <p className="text-xs text-zinc-400 font-mono mt-0.5">
+          <p className="type-small text-zinc-400 font-mono mt-0.5">
             {latestVersion
               ? `New commit snapshot · basing on v${latestVersion.versionNumber}`
               : 'Initial commit snapshot'}

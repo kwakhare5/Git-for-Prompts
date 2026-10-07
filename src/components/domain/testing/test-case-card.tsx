@@ -41,24 +41,24 @@ export function TestCaseCard({
       {/* Header row: name + status badge + delete */}
       <div className="flex items-center justify-between gap-3 mb-3.5 font-sans">
         <div className="flex items-center gap-2.5 min-w-0 font-mono">
-          <h3 className="text-sm font-bold text-zinc-100 truncate">{name}</h3>
+          <h3 className="type-h3 text-zinc-100 truncate">{name}</h3>
           {status === 'running' && (
-            <span className="bg-blue-500/10 text-blue-300 border border-blue-500/20 text-[10px] px-2 py-0.5 rounded font-mono font-bold tracking-wider">
+            <span className="bg-blue-500/10 text-blue-300 border border-blue-500/20 type-label px-2 py-0.5 rounded uppercase shrink-0">
               RUNNING
             </span>
           )}
           {status === 'pass' && (
-            <span className="bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 text-[10px] px-2 py-0.5 rounded font-mono font-bold tracking-wider">
+            <span className="bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 type-label px-2 py-0.5 rounded uppercase shrink-0">
               ✓ PASS
             </span>
           )}
           {status === 'fail' && (
-            <span className="bg-rose-500/10 text-rose-300 border border-rose-500/20 text-[10px] px-2 py-0.5 rounded font-mono font-bold tracking-wider">
+            <span className="bg-rose-500/10 text-rose-300 border border-rose-500/20 type-label px-2 py-0.5 rounded uppercase shrink-0">
               ✕ FAIL
             </span>
           )}
           {status === 'ai-error' && (
-            <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 text-[10px] px-2 py-0.5 rounded font-mono font-bold tracking-wider" title="AI Error / Not Persisted">
+            <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 type-label px-2 py-0.5 rounded uppercase shrink-0" title="AI Error / Not Persisted">
               ⚠️ AI ERROR
             </span>
           )}
@@ -74,23 +74,23 @@ export function TestCaseCard({
       </div>
 
       {/* Input + criteria preview */}
-      <div className="space-y-2.5 mb-3 font-mono text-xs">
+      <div className="space-y-2.5 mb-3 font-mono">
         <div className="bg-bg-page p-3 rounded-xl border border-zinc-800">
-          <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold block mb-1">Input Variables</span>
-          <p className="text-xs text-zinc-200 line-clamp-2 leading-relaxed">{inputText}</p>
+          <span className="type-label uppercase text-zinc-500 block mb-1">Input Variables</span>
+          <p className="type-small text-zinc-200 line-clamp-2 leading-relaxed">{inputText}</p>
         </div>
         <div className="bg-bg-page p-3 rounded-xl border border-zinc-800">
-          <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold block mb-1">Assertion Criteria</span>
-          <p className="text-xs text-zinc-300 line-clamp-2 leading-relaxed">{expectedCriteria}</p>
+          <span className="type-label uppercase text-zinc-500 block mb-1">Assertion Criteria</span>
+          <p className="type-small text-zinc-300 line-clamp-2 leading-relaxed">{expectedCriteria}</p>
         </div>
       </div>
 
       {/* Expandable output */}
       {result && (
-        <div className="mt-3 pt-2.5 border-t border-zinc-800/80 text-xs font-mono">
+        <div className="mt-3 pt-2.5 border-t border-zinc-800/80 font-mono">
           <button
             onClick={() => setIsOutputOpen(!isOutputOpen)}
-            className="w-full flex items-center justify-between py-1 text-zinc-400 hover:text-zinc-100 tab-interactive"
+            className="w-full min-h-11 flex items-center justify-between text-zinc-400 hover:text-zinc-100 tab-interactive type-label"
           >
             <span>{isOutputOpen ? 'Hide actual AI output' : 'Show actual AI output'}</span>
             <span>{isOutputOpen ? '▲' : '▼'}</span>
@@ -99,13 +99,13 @@ export function TestCaseCard({
             <div className="mt-2 space-y-2">
               {result.reason && (
                 <div className="rounded-xl bg-bg-page border border-zinc-800 p-3">
-                  <span className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-wider">Evaluation Reason</span>
-                  <p className="text-xs mt-1 text-zinc-300 leading-relaxed">{result.reason}</p>
+                  <span className="type-label text-zinc-500 uppercase">Evaluation Reason</span>
+                  <p className="type-small mt-1 text-zinc-300 leading-relaxed">{result.reason}</p>
                 </div>
               )}
               <div className="rounded-xl bg-bg-page border border-zinc-800 p-3 max-h-64 overflow-y-auto">
-                <span className="text-[10px] font-mono font-bold text-blue-300 uppercase tracking-wider">Generated AI Response</span>
-                <pre className="text-xs font-mono mt-1 whitespace-pre-wrap break-words text-zinc-200 leading-relaxed">
+                <span className="type-label text-blue-300 uppercase">Generated AI Response</span>
+                <pre className="type-small font-mono mt-1 whitespace-pre-wrap break-words text-zinc-200 leading-relaxed">
                   {result.actualOutput}
                 </pre>
               </div>

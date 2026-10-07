@@ -48,7 +48,7 @@ export function VersionHistory({
   if (versions.length === 0) {
     return (
       <div className="py-8 text-center text-zinc-500 font-sans">
-        <p className="text-sm">No versions yet.</p>
+        <p className="type-small">No versions yet.</p>
       </div>
     );
   }
@@ -56,7 +56,7 @@ export function VersionHistory({
   return (
     <div className="flex flex-col gap-2 font-sans">
       {error && (
-        <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded p-2">
+        <p role="alert" className="type-small text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded p-2">
           {error}
         </p>
       )}
@@ -80,20 +80,20 @@ export function VersionHistory({
               className="cursor-pointer space-y-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded-md tabular-nums">
+                <span className="font-mono type-label type-number bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded-md">
                   v{v.versionNumber}
                 </span>
-                <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
+                <span className="type-label type-number text-zinc-500">
                   <RelativeTime date={v.createdAt} />
                 </span>
               </div>
-              <p className="text-xs font-semibold text-zinc-100 truncate">
+              <p className="type-small font-semibold text-zinc-100 truncate">
                 {v.commitMessage || <span className="text-zinc-500 italic font-normal">No commit message</span>}
               </p>
               {v.bundle && (() => {
                 const label = `${v.bundle.modelConfig?.provider ?? ''}/${v.bundle.modelConfig?.model ?? ''}`;
                 return label !== '/' ? (
-                  <span className="text-[10px] font-mono text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded inline-block">
+                  <span className="type-label text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded inline-block">
                     {label}
                   </span>
                 ) : null;
@@ -101,22 +101,22 @@ export function VersionHistory({
             </div>
 
             {!isLatest && (
-              <div className="mt-2.5 pt-2 border-t border-zinc-800/60 flex items-center justify-between text-xs font-mono">
+              <div className="mt-2.5 pt-2 border-t border-zinc-800/60 flex items-center justify-between font-mono">
                 {isConfirming ? (
                   <>
-                    <span className="text-zinc-400 text-[11px]">Restore v{v.versionNumber}?</span>
+                    <span className="text-zinc-400 type-label">Restore v{v.versionNumber}?</span>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleRestore(v.id)}
                         disabled={isPending}
-                        className="px-2.5 py-1 bg-zinc-100 hover:bg-white text-zinc-950 rounded-md text-[11px] font-bold btn-interactive"
+                        className="min-h-11 px-2.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-md type-label font-semibold btn-interactive"
                       >
                         {isPending ? 'Restoring…' : 'Confirm'}
                       </button>
                       <button
                         onClick={() => setConfirmRestoreId(null)}
                         disabled={isPending}
-                        className="px-2 py-1 text-zinc-400 hover:text-zinc-200 text-[11px] tab-interactive"
+                        className="min-h-11 px-2 text-zinc-400 hover:text-zinc-200 type-label tab-interactive"
                       >
                         Cancel
                       </button>
@@ -125,7 +125,7 @@ export function VersionHistory({
                 ) : (
                   <button
                     onClick={() => handleRestore(v.id)}
-                    className="text-[11px] text-zinc-400 hover:text-blue-300 tab-interactive"
+                    className="min-h-11 type-label text-zinc-400 hover:text-blue-300 tab-interactive"
                   >
                     Restore this version
                   </button>

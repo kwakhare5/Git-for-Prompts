@@ -11,8 +11,8 @@ interface PromptTableViewProps {
 export function PromptTableView({ prompts }: PromptTableViewProps) {
   return (
     <div className="border border-zinc-800/90 rounded-2xl bg-bg-card overflow-hidden shadow-xl">
-      <table className="w-full text-left text-xs">
-        <thead className="bg-bg-panel border-b border-zinc-800/90 text-zinc-400 font-mono font-bold uppercase tracking-wider text-[10px]">
+      <table className="w-full text-left type-small">
+        <thead className="bg-bg-panel border-b border-zinc-800/90 text-zinc-400 type-label uppercase">
           <tr>
             <th className="p-4 pl-5">Prompt Name</th>
             <th className="p-4">Description</th>
@@ -30,56 +30,56 @@ export function PromptTableView({ prompts }: PromptTableViewProps) {
                   {prompt.name}
                 </Link>
               </td>
-              <td className="p-4 text-zinc-400 max-w-xs truncate text-xs">
+              <td className="p-4 text-zinc-400 max-w-xs truncate type-small">
                 {prompt.description || '—'}
               </td>
               <td className="p-4 font-mono">
-                <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded text-[11px] font-bold tabular-nums">
+                <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded type-label font-semibold type-number">
                   v{prompt.versionCount}
                 </span>
               </td>
               <td className="p-4 font-mono">
                 {prompt.testsTotal > 0 ? (
-                  <span className="text-emerald-300 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded text-[11px] tabular-nums">
+                  <span className="text-emerald-300 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded type-label type-number">
                     {prompt.testsPassed}/{prompt.testsTotal} ({Math.round((prompt.testsPassed / prompt.testsTotal) * 100)}%)
                   </span>
                 ) : (
-                  <span className="text-zinc-500 text-[11px]">No evals</span>
+                  <span className="text-zinc-500 type-label">No evals</span>
                 )}
               </td>
               <td className="p-4">
                 {prompt.isPublic ? (
-                  <span className="text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded font-bold">
+                  <span className="type-label bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded font-semibold">
                     Public
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded">
+                  <span className="type-label bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded">
                     Private
                   </span>
                 )}
               </td>
-              <td className="p-4 pr-5 text-right space-x-3 font-mono text-[11px]">
+              <td className="p-4 pr-5 text-right space-x-3 font-mono type-label">
                 <Link
                   href={`/dashboard/prompts/${prompt.id}`}
-                  className="text-zinc-100 hover:text-white font-bold tab-interactive"
+                  className="text-zinc-100 hover:text-white font-semibold tab-interactive inline-flex min-h-11 items-center"
                 >
                   Open studio
                 </Link>
                 <Link
                   href={`/dashboard/prompts/${prompt.id}/edit`}
-                  className="text-zinc-400 hover:text-zinc-200 tab-interactive"
+                  className="text-zinc-400 hover:text-zinc-200 tab-interactive inline-flex min-h-11 items-center"
                 >
                   Edit bundle
                 </Link>
                 <Link
                   href={`/dashboard/prompts/${prompt.id}/diff`}
-                  className="text-zinc-400 hover:text-zinc-200 tab-interactive"
+                  className="text-zinc-400 hover:text-zinc-200 tab-interactive inline-flex min-h-11 items-center"
                 >
                   View diff
                 </Link>
                 <Link
                   href={`/dashboard/prompts/${prompt.id}/tests`}
-                  className="text-emerald-300 hover:text-emerald-200 tab-interactive font-bold"
+                  className="text-emerald-300 hover:text-emerald-200 tab-interactive font-semibold inline-flex min-h-11 items-center"
                 >
                   Run evals
                 </Link>

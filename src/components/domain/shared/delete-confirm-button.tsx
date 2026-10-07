@@ -21,21 +21,21 @@ export function DeleteConfirmButton({
   if (confirming) {
     return (
       <div className={`flex items-center gap-2 font-sans ${className}`}>
-        <span className="text-xs text-zinc-400 font-medium">Delete?</span>
+        <span className="type-small text-zinc-400 font-medium">Delete?</span>
         <button
           onClick={() => {
             setConfirming(false);
             onDelete();
           }}
           disabled={isPending}
-          className="min-h-[44px] px-3 py-1.5 bg-rose-600 text-white text-xs rounded-lg hover:bg-rose-700 font-medium btn-interactive inline-flex items-center justify-center"
+          className="min-h-[44px] px-3 bg-rose-600 text-white type-small rounded-lg hover:bg-rose-700 font-medium btn-interactive inline-flex items-center justify-center"
         >
           {isPending ? 'Deleting…' : 'Yes'}
         </button>
         <button
           onClick={() => setConfirming(false)}
           disabled={isPending}
-          className="min-h-[44px] px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 font-medium tab-interactive inline-flex items-center justify-center"
+          className="min-h-[44px] px-3 type-small text-zinc-400 hover:text-zinc-200 font-medium tab-interactive inline-flex items-center justify-center"
         >
           Cancel
         </button>

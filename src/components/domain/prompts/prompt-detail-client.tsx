@@ -71,15 +71,15 @@ export function PromptDetailClient({
         {/* Version Timeline Section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between font-sans">
-            <h2 className="text-xs font-bold text-zinc-100 font-mono uppercase tracking-wider">
+            <h2 className="type-label text-zinc-100 uppercase">
               Version Timeline
             </h2>
-            <span className="text-[11px] font-mono font-bold bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-lg">
+            <span className="type-label font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-lg type-number">
               {totalVersionCount} {totalVersionCount === 1 ? 'snapshot' : 'snapshots'}
             </span>
           </div>
           {totalVersionCount > versions.length && (
-            <p className="text-[11px] text-zinc-400 font-mono">
+            <p className="type-label text-zinc-400">
               Showing latest {versions.length} of {totalVersionCount}
             </p>
           )}
@@ -93,36 +93,36 @@ export function PromptDetailClient({
 
         {/* Model Config Details */}
         {modelConfig && (
-          <div className="pt-3 border-t border-zinc-800/80 font-mono text-xs space-y-2">
-            <h3 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+          <div className="pt-3 border-t border-zinc-800/80 font-mono space-y-2">
+            <h3 className="type-label text-zinc-400 uppercase">
               Active Snapshot Specs
             </h3>
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
+            <div className="grid grid-cols-2 gap-2">
               <div className="bg-bg-page p-2 rounded-lg border border-zinc-800">
-                <span className="text-zinc-500 block text-[9px]">Provider</span>
-                <span className="text-zinc-200 font-bold">{modelConfig.provider ?? 'groq'}</span>
+                <span className="text-zinc-500 block type-label">Provider</span>
+                <span className="text-zinc-200 font-semibold type-small">{modelConfig.provider ?? 'groq'}</span>
               </div>
               <div className="bg-bg-page p-2 rounded-lg border border-zinc-800">
-                <span className="text-zinc-500 block text-[9px]">Model</span>
-                <span className="text-blue-300 font-bold truncate block">{modelConfig.model ?? 'llama-3.3-70b'}</span>
+                <span className="text-zinc-500 block type-label">Model</span>
+                <span className="text-blue-300 font-semibold truncate block type-small">{modelConfig.model ?? 'llama-3.3-70b'}</span>
               </div>
               <div className="bg-bg-page p-2 rounded-lg border border-zinc-800">
-                <span className="text-zinc-500 block text-[9px]">Temperature</span>
-                <span className="text-emerald-300 font-bold">{modelConfig.temperature ?? 0.7}</span>
+                <span className="text-zinc-500 block type-label">Temperature</span>
+                <span className="text-emerald-300 font-semibold type-number type-small">{modelConfig.temperature ?? 0.7}</span>
               </div>
               <div className="bg-bg-page p-2 rounded-lg border border-zinc-800">
-                <span className="text-zinc-500 block text-[9px]">Max Tokens</span>
-                <span className="text-zinc-200 font-bold">{modelConfig.maxTokens ?? 1024}</span>
+                <span className="text-zinc-500 block type-label">Max Tokens</span>
+                <span className="text-zinc-200 font-semibold type-number type-small">{modelConfig.maxTokens ?? 1024}</span>
               </div>
             </div>
           </div>
         )}
 
         {/* cURL API Code Snippet Box */}
-        <div className="pt-3 border-t border-zinc-800/80 font-mono text-xs space-y-2">
+        <div className="pt-3 border-t border-zinc-800/80 font-mono space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Code className="w-3.5 h-3.5 text-blue-300" /> API cURL Fetch
+            <span className="type-label text-zinc-400 uppercase flex items-center gap-1.5">
+              <Code className="w-3.5 h-3.5 text-blue-300" strokeWidth={1.5} /> API cURL Fetch
             </span>
             <button
               onClick={() => {
@@ -130,19 +130,19 @@ export function PromptDetailClient({
                 setCopiedCurl(true);
                 setTimeout(() => setCopiedCurl(false), 2000);
               }}
-              className="text-xs text-blue-300 hover:text-blue-200 font-bold cursor-pointer flex items-center gap-1"
+              className="type-small text-blue-300 hover:text-blue-200 font-semibold cursor-pointer inline-flex items-center gap-1 min-h-11 px-1"
             >
-              {copiedCurl ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3" />}
+              {copiedCurl ? <Check className="w-3.5 h-3.5 text-emerald-300" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
               <span>{copiedCurl ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
-          <pre className="bg-bg-page p-3 border border-zinc-800 rounded-xl text-zinc-300 text-[10px] leading-relaxed overflow-x-auto">
+          <pre className="bg-bg-page p-3 border border-zinc-800 rounded-xl text-zinc-300 type-small leading-relaxed overflow-x-auto">
             {curlSnippet}
           </pre>
         </div>
 
         {/* Repository Actions */}
-        <div className="pt-3 border-t border-zinc-800/80 font-mono text-xs space-y-2">
+        <div className="pt-3 border-t border-zinc-800/80 font-mono space-y-2">
           <button
             onClick={() =>
               startToggle(async () => {
@@ -153,18 +153,18 @@ export function PromptDetailClient({
               })
             }
             disabled={toggling}
-            className="w-full flex items-center justify-between border border-zinc-800 bg-bg-panel hover:bg-zinc-700 px-3.5 py-2.5 rounded-xl text-xs text-zinc-200 btn-interactive"
+            className="w-full min-h-11 flex items-center justify-between border border-zinc-800 bg-bg-panel hover:bg-zinc-700 px-3.5 rounded-xl type-small text-zinc-200 btn-interactive"
             aria-label={isPublic ? 'Make this prompt private' : 'Make this prompt public'}
           >
             <span className="flex items-center gap-1.5 font-semibold">
               {isPublic ? (
-                <Globe className="h-3.5 w-3.5 text-emerald-300" />
+                <Globe className="h-3.5 w-3.5 text-emerald-300" strokeWidth={1.5} />
               ) : (
-                <Lock className="h-3.5 w-3.5 text-zinc-400" />
+                <Lock className="h-3.5 w-3.5 text-zinc-400" strokeWidth={1.5} />
               )}
               {isPublic ? 'Public Repository' : 'Private Repository'}
             </span>
-            <span className="text-[10px] text-zinc-400 font-mono">
+            <span className="type-label text-zinc-400">
               {toggling ? '…' : showSuccess ? '✓ Saved' : isPublic ? 'Make Private' : 'Make Public'}
             </span>
           </button>
@@ -172,9 +172,9 @@ export function PromptDetailClient({
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="w-full flex items-center justify-center gap-2 border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-2 rounded-xl text-xs text-rose-300 font-bold btn-interactive"
+            className="w-full min-h-11 flex items-center justify-center gap-2 border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 rounded-xl type-small text-rose-300 font-semibold btn-interactive"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{deleting ? 'Deleting…' : 'Delete Repository'}</span>
           </button>
         </div>

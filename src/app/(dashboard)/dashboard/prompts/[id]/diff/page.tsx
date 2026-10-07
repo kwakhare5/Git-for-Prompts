@@ -41,20 +41,20 @@ export default async function DiffPage({
         <div className="flex items-center gap-3 border-b border-zinc-800/90 pb-5">
           <Link
             href={`/dashboard/prompts/${id}`}
-            className="text-xs font-mono font-bold text-zinc-400 hover:text-zinc-100 transition-colors shrink-0 flex items-center gap-1"
+            className="type-label text-zinc-400 hover:text-zinc-100 transition-colors shrink-0 inline-flex items-center gap-1 min-h-11"
             aria-label="Back to Studio"
           >
             <span>←</span>
             <span>Back to Studio ({prompt.name})</span>
           </Link>
           <div className="h-4 w-px bg-zinc-800 shrink-0" aria-hidden="true" />
-          <h1 className="text-xl font-bold font-mono text-zinc-100">{prompt.name} Diff</h1>
+          <h1 className="type-page-title text-zinc-100">{prompt.name} Diff</h1>
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 font-mono bg-bg-card">
-          <h2 className="text-sm font-bold text-zinc-200 mb-1">Need at least 2 commit snapshots</h2>
-          <p className="text-xs text-zinc-500 mb-5 font-sans">Create another version of this prompt bundle to view Monaco side-by-side diffs.</p>
-          <Link href={`/dashboard/prompts/${id}/edit`} className="px-4 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold rounded-xl btn-interactive">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 bg-bg-card">
+          <h2 className="type-h3 text-zinc-200 mb-1">Need at least 2 commit snapshots</h2>
+          <p className="type-small text-zinc-500 mb-5">Create another version of this prompt bundle to view Monaco side-by-side diffs.</p>
+          <Link href={`/dashboard/prompts/${id}/edit`} className="min-h-11 inline-flex items-center px-4 bg-zinc-100 hover:bg-white text-zinc-950 type-small font-semibold rounded-xl btn-interactive">
             + Create New Version
           </Link>
         </div>
@@ -105,18 +105,18 @@ export default async function DiffPage({
     <div className="space-y-6 font-sans">
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-zinc-800/90 pb-5 gap-4">
-        <div className="space-y-2 font-mono">
+        <div className="space-y-2">
           <Link
             href={`/dashboard/prompts/${id}`}
-            className="text-xs font-mono font-bold text-zinc-400 hover:text-zinc-100 transition-colors flex items-center gap-1 w-fit"
+            className="type-label text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center gap-1 w-fit min-h-11"
             aria-label="Back to Studio"
           >
             <span>←</span>
             <span>Back to Studio ({prompt.name})</span>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-zinc-100 truncate font-mono">{prompt.name} Diff</h1>
-            <p className="text-xs text-blue-300 font-semibold mt-0.5">
+            <h1 className="type-page-title text-zinc-100 truncate">{prompt.name} Diff</h1>
+            <p className="type-small text-blue-300 font-semibold mt-0.5">
               Comparing snapshot v{fromVersion.versionNumber} → v{toVersion.versionNumber}
             </p>
           </div>
