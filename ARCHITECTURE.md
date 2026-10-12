@@ -128,7 +128,7 @@ git-for-prompts/
 │
 ├── public/                          # Static assets (icon.svg, llms.txt, openapi.json, .well-known/mcp.json)
 ├── docker-compose.yml               # Local PostgreSQL container configuration
-└── vitest.config.ts                 # Hermetic Vitest test runner configuration (185 passing tests)
+└── vitest.config.ts                 # Hermetic Vitest test runner configuration (293 passing tests)
 ```
 
 ### Data Flow
@@ -260,7 +260,7 @@ CREATE TABLE IF NOT EXISTS test_results (
 ### Core Deep Modules
 1. **`insertNextVersion`** — Advisory lock transaction, centralized version creation.
 2. **`authenticateApiKey`** — Bearer auth, SHA-256 lookup, single-call API key validation.
-3. **`fireWebhooks`** — Fire-and-forget HMAC-SHA256 webhook delivery.
+3. **`fireWebhooks`** — Fire-and-forget HMAC-SHA256 webhook delivery over pinned-IP HTTPS with original-host SNI; signature keyed by SHA-256 of the secret.
 4. **`@gfp/core` — Bundle Engine:**
    - `validateBundle(input: unknown): PromptBundle` — Zod parse + strip unknown fields
    - `diffBundles(a: PromptBundle, b: PromptBundle): BundleDiff` — Structural diff for each field

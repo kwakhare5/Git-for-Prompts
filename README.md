@@ -41,7 +41,7 @@ Git for Prompts (`gitforprompts`) treats prompt templates, hyperparameter config
 - **Advisory-Locked Cloud Sync**: Synchronize local prompt snapshots with cloud PostgreSQL using transaction-level advisory locks (`pg_advisory_xact_lock`) to eliminate push collisions.
 - **Zero Plaintext Key Storage**: Cloud API keys are stored as one-way SHA-256 hashes. Local CLI tests execute using your local shell environment variables.
 - **Agent & MCP Ready**: Discoverable Model Context Protocol (MCP) server manifest at `/.well-known/mcp.json` and `/api/v1/mcp` for autonomous agents (Claude Desktop, Cursor).
-- **HMAC-Signed Webhooks**: Fire-and-forget `version.created` payloads with HMAC-SHA256 signatures to trigger downstream deployment pipelines.
+- **HMAC-Signed Webhooks**: Fire-and-forget `version.created` payloads with HMAC-SHA256 signatures to trigger downstream deployment pipelines. The `X-GFP-Signature: sha256=<hex>` header is HMAC-SHA256 of the raw body keyed by the SHA-256 hash of the webhook secret, so recipients hash the secret once before verifying.
 
 ---
 
@@ -161,7 +161,7 @@ Git-for-Prompts/
 │   └── lib/                         # Server actions, authentication guards, SSRF validator, rate limiting
 ├── public/                          # Static assets, icon.svg, llms.txt, openapi.json, .well-known/mcp.json
 ├── docker-compose.yml               # Local PostgreSQL container configuration
-└── vitest.config.ts                 # Hermetic Vitest test runner configuration (185 passing tests)
+└── vitest.config.ts                 # Hermetic Vitest test runner configuration (293 passing tests)
 ```
 
 ### Request Lifecycle

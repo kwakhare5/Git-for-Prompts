@@ -41,7 +41,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 ## 5. Surfaces and verification
 - Screen or endpoint map: `/#features`, `/#workflow`, `/#about`, `/#faq`, `/about`, `/contact`, `/privacy`, `/dashboard`, `/prompts`, `/api/prompts`.
 - Verification skill path: None (use Vitest suite).
-- Done check: 185/185 passing unit, integration & security tests (`pnpm test`), `pnpm lint`, and successful build (`pnpm build`).
+- Done check: 293/293 passing unit, integration & security tests (`pnpm test`), `pnpm lint`, and successful build (`pnpm build`).
 
 ## 6. Project-specific stops
 - Never bypass `validateWebhookUrl()` for user webhook URLs. Never alter live Clerk production keys without explicit permission.
