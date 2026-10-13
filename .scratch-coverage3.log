@@ -1,0 +1,135 @@
+$ vitest run --coverage
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/Git for Prompts[39m
+      [2mCoverage enabled with [22m[33mv8[39m
+
+[90mstdout[2m | src/lib/__tests__/concurrency.test.ts
+[22m[39m◇ injected env (13) from .env.local // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ [32m✓[39m src/lib/__tests__/concurrency.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1072[2mms[22m[39m
+     [33m[2m✓[22m[39m handles 50 concurrent version saves without version collisions or lost writes [33m 335[2mms[22m[39m
+     [33m[2m✓[22m[39m handles 100 concurrent version saves without version collisions or lost writes [33m 542[2mms[22m[39m
+[90mstdout[2m | src/lib/actions/__tests__/actions.test.ts
+[22m[39m◇ injected env (13) from .env.local // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ [32m✓[39m src/lib/actions/__tests__/actions.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 517[2mms[22m[39m
+[90mstdout[2m | src/lib/actions/__tests__/tests.test.ts
+[22m[39m◇ injected env (13) from .env.local // tip: ⌘ override existing { override: true }
+
+ [32m✓[39m src/lib/actions/__tests__/tests.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 555[2mms[22m[39m
+[90mstdout[2m | src/lib/__tests__/api-prompts-latest.test.ts
+[22m[39m◇ injected env (13) from .env.local // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ [32m✓[39m src/lib/__tests__/api-prompts-latest.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 445[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/database-correctness.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 417[2mms[22m[39m
+ [32m✓[39m packages/cli/src/__tests__/commands-remote.test.ts [2m([22m[2m34 tests[22m[2m)[22m[33m 399[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/api-prompt-versions.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 207[2mms[22m[39m
+ [32m✓[39m packages/cli/src/__tests__/commands-local.test.ts [2m([22m[2m32 tests[22m[2m)[22m[33m 309[2mms[22m[39m
+ [32m✓[39m packages/cli/src/__tests__/commands-run.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 300[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/api-prompts.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 159[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/webhooks-tls.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 135[2mms[22m[39m
+[90mstderr[2m | src/lib/__tests__/webhooks.test.ts[2m > [22m[2mfireWebhooks delivery[2m > [22m[2mdelivers only matching hooks, with a pinned IP, Host header, and SHA-256-keyed signature
+[22m[39m[webhooks] Blocked delivery for hook 796857ec-26e2-4f75-a7cc-84a6a7017030: SSRF validation failed (Direct connection to private/reserved IP 127.0.0.1 is blocked)
+
+ [32m✓[39m src/lib/__tests__/webhooks.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+[90mstdout[2m | src/lib/__tests__/api-auth.test.ts
+[22m[39m◇ injected env (13) from .env.local // tip: ⌁ auth for agents [www.vestauth.com]
+
+ [32m✓[39m src/lib/__tests__/api-auth.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 139[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/authorization-bola.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 103[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/api-key-lifecycle.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+ [32m✓[39m packages/core/src/__tests__/eval.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 74[2mms[22m[39m
+ [32m✓[39m packages/cli/src/__tests__/cli-sqlite.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 67[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/ai.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+[90mstderr[2m | src/lib/__tests__/rate-limit.test.ts[2m > [22m[2mStage 2G — Rate Limiting & Deterministic Map Eviction[2m > [22m[2menforces fail-closed for expensive operations and local fallback for cheap reads during Redis outage
+[22m[39m[RateLimit] Upstash Redis unavailable: Error: Redis connection timed out
+    at Object.fromEnv (D:/Git for Prompts/src/lib/__tests__/rate-limit.test.ts:83:17)
+    at getStandardRatelimit (D:/Git for Prompts/src/lib/rate-limit.ts:71:18)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at checkRateLimit (D:/Git for Prompts/src/lib/rate-limit.ts:129:11)
+    at D:/Git for Prompts/src/lib/__tests__/rate-limit.test.ts:90:22
+    at [90mfile:///D:/Git%20for%20Prompts/[39mnode_modules/[4m.pnpm[24m/@vitest+runner@4.1.11/node_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:1903:20
+
+[90mstderr[2m | src/lib/__tests__/rate-limit.test.ts[2m > [22m[2mStage 2G — Rate Limiting & Deterministic Map Eviction[2m > [22m[2menforces fail-closed for expensive operations and local fallback for cheap reads during Redis outage
+[22m[39m[RateLimit] Upstash Redis unavailable: Error: Redis connection timed out
+    at Object.fromEnv (D:/Git for Prompts/src/lib/__tests__/rate-limit.test.ts:83:17)
+    at getExpensiveRatelimit (D:/Git for Prompts/src/lib/rate-limit.ts:83:18)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at checkRateLimit (D:/Git for Prompts/src/lib/rate-limit.ts:128:11)
+    at D:/Git for Prompts/src/lib/__tests__/rate-limit.test.ts:93:26
+    at [90mfile:///D:/Git%20for%20Prompts/[39mnode_modules/[4m.pnpm[24m/@vitest+runner@4.1.11/node_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:1903:20
+
+ [32m✓[39m src/lib/__tests__/rate-limit.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/ssrf.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/validations.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m packages/core/src/__tests__/bundle.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/auth.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m packages/core/src/__tests__/variables.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m packages/core/src/__tests__/diff.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/lib/__tests__/format-version-label.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m26 passed[39m[22m[90m (26)[39m
+[2m      Tests [22m [1m[32m293 passed[39m[22m[90m (293)[39m
+[2m   Start at [22m 21:59:54
+[2m   Duration [22m 21.15s[2m (transform 859ms, setup 0ms, import 7.89s, tests 5.29s, environment 3ms)[22m
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |      92 |     84.1 |   93.19 |   93.57 |                   
+ packages/cli/src  |   95.83 |     90.9 |     100 |   97.77 |                   
+  config.ts        |   95.83 |     90.9 |     100 |   97.77 | 105               
+ .../src/__tests__ |   91.37 |       70 |     100 |   92.59 |                   
+  ...st-helpers.ts |   91.37 |       70 |     100 |   92.59 | 115,118,137,166   
+ ...i/src/commands |   96.84 |    93.66 |   95.83 |   97.01 |                   
+  add.ts           |     100 |    89.28 |     100 |     100 | 74,98,111         
+  auth.ts          |     100 |      100 |     100 |     100 |                   
+  diff.ts          |     100 |    88.88 |     100 |     100 | 67,76             
+  history.ts       |     100 |      100 |     100 |     100 |                   
+  init.ts          |     100 |      100 |     100 |     100 |                   
+  list.ts          |     100 |    83.33 |     100 |     100 | 32                
+  pull.ts          |   95.12 |    97.61 |     100 |   95.06 | 42,50-52          
+  push.ts          |   93.61 |    95.74 |     100 |   93.61 | 60-62,151-153     
+  run.ts           |   94.02 |    90.24 |   85.71 |   95.38 | 76-78             
+  test-add.ts      |     100 |      100 |     100 |     100 |                   
+ ...ges/cli/src/db |   94.94 |    88.88 |   96.15 |   95.83 |                   
+  mappers.ts       |   88.88 |    93.33 |     100 |   91.66 | 17,26             
+  migrations.ts    |     100 |      100 |     100 |     100 |                   
+  sqlite.ts        |   97.01 |    86.66 |   94.44 |   97.01 | 116-117           
+ packages/core/src |   97.67 |    84.28 |   91.66 |   96.72 |                   
+  ai-config.ts     |     100 |      100 |     100 |     100 |                   
+  bundle.ts        |     100 |      100 |      80 |     100 |                   
+  diff.ts          |   93.54 |    84.61 |     100 |    90.9 | 49,52             
+  eval.ts          |   97.77 |    82.35 |     100 |   96.87 | 154-155           
+  index.ts         |       0 |        0 |       0 |       0 |                   
+  variables.ts     |     100 |       90 |      80 |     100 | 70                
+ ...api/v1/prompts |   94.44 |      100 |     100 |   94.11 |                   
+  route.ts         |   94.44 |      100 |     100 |   94.11 | 73,151            
+ ...ts/[id]/latest |      76 |       70 |     100 |    82.6 |                   
+  route.ts         |      76 |       70 |     100 |    82.6 | 65,77-78,101      
+ .../[id]/versions |    86.2 |       90 |     100 |   88.88 |                   
+  route.ts         |    86.2 |       90 |     100 |   88.88 | 56-57,135         
+ src/db            |   84.84 |    66.66 |   68.75 |   81.48 |                   
+  index.ts         |     100 |    66.66 |     100 |     100 | 11-16             
+  schema.ts        |   82.14 |      100 |   68.75 |   78.26 | 39,70,88-91,162   
+ src/lib           |   90.11 |    83.85 |   90.69 |   91.39 |                   
+  action-error.ts  |      80 |    66.66 |     100 |      80 | 10                
+  ai.ts            |   98.36 |       84 |     100 |   98.27 | 163               
+  api-auth.ts      |   95.65 |      100 |   66.66 |   95.65 | 139               
+  api-request.ts   |      90 |      100 |      75 |      90 | 50                
+  auth.ts          |     100 |      100 |     100 |     100 |                   
+  ...sion-label.ts |     100 |       80 |     100 |     100 | 22                
+  rate-limit.ts    |   90.19 |    75.86 |     100 |   93.87 | 35,130-131        
+  test-runner.ts   |   61.11 |     37.5 |     100 |    64.7 | 59-61,112-114     
+  validations.ts   |     100 |      100 |     100 |     100 |                   
+  webhooks.ts      |   83.01 |    81.25 |   81.81 |   84.31 | ...87,135,161-162 
+ src/lib/actions   |   84.48 |    69.66 |   96.77 |   89.51 |                   
+  api-keys.ts      |   67.27 |       45 |      75 |   73.91 | ...24,145-146,149 
+  prompts.ts       |   84.44 |       75 |     100 |   86.48 | 82-96             
+  tests.ts         |   86.99 |    72.89 |     100 |   90.72 | ...64,244,269-273 
+  versions.ts      |      94 |    81.25 |     100 |     100 | ...34,152-162,195 
+  webhooks.ts      |      90 |    81.25 |     100 |     100 | 14,64-72          
+ src/lib/security  |   91.22 |    92.18 |     100 |   93.47 |                   
+  ssrf.ts          |   91.22 |    92.18 |     100 |   93.47 | ...33,143,148,242 
+-------------------|---------|----------|---------|---------|-------------------

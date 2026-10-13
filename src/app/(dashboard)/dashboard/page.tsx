@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { prompts, versions, testResults, apiKeys } from "@/db/schema";
 import { eq, desc, count, inArray } from "drizzle-orm";
 import Link from "next/link";
-import { PromptRepositoriesList } from "@/components/domain/dashboard/prompt-repositories-list";
+import { DashboardOverview } from "@/components/domain/dashboard/dashboard-overview";
 import { CreateSamplePromptButton } from "@/components/domain/prompts/create-sample-prompt-button";
 
 export const dynamic = 'force-dynamic';
@@ -103,96 +103,50 @@ export default async function DashboardPage() {
   const avgPassRate = totalTests > 0 ? `${Math.round((totalPassed / totalTests) * 100)}%` : '100%';
 
   return (
-    <div className="space-y-6 font-sans">
-      <div className="flex items-center justify-between border-b border-zinc-800/90 pb-5">
-        <div>
-          <h1 className="type-page-title text-zinc-100 flex items-center gap-2.5">
-            <span>Prompts</span>
-            <span className="text-xs font-sans font-normal bg-bg-panel text-zinc-400 px-2.5 py-0.5 rounded-full border border-zinc-800/60">
-              Local & Cloud Synced
-            </span>
-          </h1>
-          <p className="type-small text-zinc-400 mt-1">Manage, version, diff, and evaluate your prompt templates.</p>
-        </div>
-        <Link
-          href="/dashboard/new"
-          className="min-h-11 px-4 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold shadow-xs btn-interactive inline-flex items-center justify-center gap-1.5"
-        >
-          <span>+ Create New Prompt</span>
-        </Link>
-      </div>
-
-      {/* Metric summary bar */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 shadow-xl card-interactive">
-          <div className="type-label text-zinc-500 uppercase mb-1">Total Prompts</div>
-          <div className="type-number text-2xl text-zinc-100">{promptsWithStats.length}</div>
-        </div>
-        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 shadow-xl card-interactive">
-          <div className="type-label text-zinc-500 uppercase mb-1">Total Versions</div>
-          <div className="type-number text-2xl text-blue-300">{totalVersionCount}</div>
-        </div>
-        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 shadow-xl card-interactive">
-          <div className="type-label text-zinc-500 uppercase mb-1">Avg Pass Rate</div>
-          <div className="type-number text-2xl text-emerald-300">{avgPassRate}</div>
-        </div>
-        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 shadow-xl card-interactive">
-          <div className="type-label text-zinc-500 uppercase mb-1">API Credentials</div>
-          <div className="type-number text-2xl text-amber-300">{totalKeys}</div>
-        </div>
-      </div>
-
-      {/* Prompts table or empty onboarding state */}
-      {promptsWithStats.length === 0 ? (
-        <div className="p-8 sm:p-10 border border-zinc-800/90 rounded-2xl bg-bg-card space-y-6 shadow-xl font-sans">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-zinc-800/80">
-            <div className="text-center sm:text-left space-y-1">
-              <h3 className="type-h3 text-zinc-100">No Prompts Yet</h3>
+    <DashboardOverview
+      prompts={promptsWithStats}
+      stats={{
+        totalPrompts: promptsWithStats.length,
+        totalVersions: totalVersionCount,
+        avgPassRate,
+        totalKeys,
+      }}
+      emptyState={
+        <div className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+            <div className="space-y-1">
+              <h2 className="type-h3 text-zinc-100">No prompts yet</h2>
               <p className="type-small text-zinc-400 max-w-md">
-                Create a prompt in the web studio or initialize one locally in your terminal.
+                Create a prompt in the studio or initialize one locally in your terminal.
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0 flex-wrap">
               <CreateSamplePromptButton />
-              <Link
-                href="/dashboard/new"
-                className="min-h-11 px-5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold shadow-xs btn-interactive shrink-0 inline-flex items-center"
-              >
-                + Create Blank Prompt
+              <Link href="/dashboard/new" className="btn-primary">
+                Create prompt
               </Link>
             </div>
           </div>
 
-          {/* CLI Terminal Onboarding Box */}
-          <div className="rounded-xl border border-zinc-800 bg-bg-page p-5 font-mono space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="type-label text-blue-300 uppercase flex items-center gap-2">
-                <span>CLI Quickstart</span>
-              </span>
-              <span className="type-label text-zinc-500 bg-bg-panel border border-zinc-800 px-2 py-0.5 rounded">
-                Local SQLite Engine
-              </span>
-            </div>
-
-            <div className="space-y-2 type-small text-zinc-300">
-              <div className="flex items-center gap-2">
-                <span className="text-zinc-500 select-none">$</span>
-                <code className="text-zinc-100 font-semibold">npx gitforprompts init my-prompt-repo</code>
+          <div className="rounded-lg border border-zinc-800 bg-bg-page p-5 space-y-3">
+            <div className="type-label text-zinc-500">CLI quickstart</div>
+            <div className="space-y-2 type-small text-zinc-300 font-mono">
+              <div>
+                <span className="text-zinc-500 select-none">$ </span>
+                <span className="text-zinc-100">npx gitforprompts init my-prompt-repo</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-zinc-500 select-none">$</span>
-                <code className="text-zinc-100 font-semibold">npx gitforprompts add system &quot;You are a code assistant&quot;</code>
+              <div>
+                <span className="text-zinc-500 select-none">$ </span>
+                <span className="text-zinc-100">npx gitforprompts add system &quot;You are a code assistant&quot;</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-zinc-500 select-none">$</span>
-                <code className="text-zinc-100 font-semibold">npx gitforprompts run system</code>
+              <div>
+                <span className="text-zinc-500 select-none">$ </span>
+                <span className="text-zinc-100">npx gitforprompts run system</span>
               </div>
             </div>
           </div>
         </div>
-      ) : (
-        <PromptRepositoriesList prompts={promptsWithStats} />
-      )}
-    </div>
+      }
+    />
   );
 }

@@ -16,10 +16,10 @@ test.describe('Landing Page Interactive Widgets', () => {
   });
 
   test('Dashboard Hero Replica - Verify Metric Cards and Demo Prompts', async ({ page }) => {
-    // Metric cards rendered in the interactive preview.
-    await expect(page.getByText('Prompt bundles', { exact: true })).toBeVisible();
-    await expect(page.getByText('Version history', { exact: true })).toBeVisible();
-    await expect(page.getByText('Eval results', { exact: true })).toBeVisible();
+    // Metric cards rendered by the real dashboard overview component.
+    await expect(page.getByText('Total prompts', { exact: true })).toBeVisible();
+    await expect(page.getByText('Total versions', { exact: true })).toBeVisible();
+    await expect(page.getByText('Avg pass rate', { exact: true })).toBeVisible();
     await expect(page.getByText('API credentials', { exact: true })).toBeVisible();
 
     // Demo prompt repository is present in the embedded list.
