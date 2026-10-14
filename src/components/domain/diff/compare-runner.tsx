@@ -99,16 +99,16 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
       {/* Selector bar */}
       <div className="flex items-end gap-4 flex-wrap font-sans">
         {/* Version A */}
-        <div className="space-y-1 font-mono">
+        <div className="space-y-1">
           <label className="type-label text-zinc-400 block">Version A</label>
           <div className="relative">
             <select
               value={versionIdA}
               onChange={(e) => setVersionIdA(e.target.value)}
-              className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
+              className="cursor-pointer appearance-none rounded-lg border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
             >
               {versions.map((v) => (
-                <option key={v.id} value={v.id} disabled={v.id === versionIdB} className="bg-bg-page text-zinc-100 font-mono">
+                <option key={v.id} value={v.id} disabled={v.id === versionIdB} className="bg-bg-page text-zinc-100">
                   {formatVersionLabel(v)}
                 </option>
               ))}
@@ -117,19 +117,19 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
           </div>
         </div>
 
-        <div className="text-zinc-500 pb-2.5 font-mono type-small font-semibold select-none">vs</div>
+        <div className="text-zinc-500 pb-2.5 type-small font-semibold select-none">vs</div>
 
         {/* Version B */}
-        <div className="space-y-1 font-mono">
+        <div className="space-y-1">
           <label className="type-label text-zinc-400 block">Version B</label>
           <div className="relative">
             <select
               value={versionIdB}
               onChange={(e) => setVersionIdB(e.target.value)}
-              className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
+              className="cursor-pointer appearance-none rounded-lg border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
             >
               {versions.map((v) => (
-                <option key={v.id} value={v.id} disabled={v.id === versionIdA} className="bg-bg-page text-zinc-100 font-mono">
+                <option key={v.id} value={v.id} disabled={v.id === versionIdA} className="bg-bg-page text-zinc-100">
                   {formatVersionLabel(v)}
                 </option>
               ))}
@@ -138,17 +138,17 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
           </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-3 font-mono">
+        <div className="ml-auto flex items-center gap-3">
           <Link
             href={`/dashboard/prompts/${promptId}/tests`}
-            className="type-small text-zinc-400 hover:text-zinc-100 font-mono transition-colors inline-flex items-center min-h-11"
+            className="type-small text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center min-h-11"
           >
             Manage test cases →
           </Link>
           <button
             onClick={handleRunComparison}
             disabled={!canRun}
-            className="min-h-11 px-4 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-mono font-semibold type-small shadow-xs btn-interactive disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+            className="btn-primary btn-interactive disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isRunning ? 'Running…' : 'Run Comparison'}
           </button>
@@ -157,25 +157,25 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
 
       {/* Inline warnings */}
       {sameVersion && (
-        <div className="flex items-center gap-2 type-small text-amber-400 font-mono bg-amber-500/10 border border-amber-500/20 px-3.5 py-2 rounded-xl">
+        <div className="flex items-center gap-2 type-small text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3.5 py-2.5 rounded-lg">
           <span className="font-semibold">WARN:</span> Select two different versions to compare.
         </div>
       )}
       {testCaseCount === 0 && (
-        <div className="flex items-center gap-2 type-small text-amber-400 font-mono bg-amber-500/10 border border-amber-500/20 px-3.5 py-2 rounded-xl">
+        <div className="flex items-center gap-2 type-small text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3.5 py-2.5 rounded-lg">
           <span className="font-semibold">WARN:</span> Add test cases first before running a comparison.
         </div>
       )}
       {error && (
-        <div className="flex items-center gap-2 type-small text-rose-400 font-mono bg-rose-500/10 border border-rose-500/20 px-3.5 py-2 rounded-xl">
+        <div className="flex items-center gap-2 type-small text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3.5 py-2.5 rounded-lg">
           <span className="font-semibold">ERR:</span> {error}
         </div>
       )}
 
       {/* Running state */}
       {isRunning && (
-        <div className="rounded-2xl border border-zinc-800/90 bg-bg-card p-6 flex flex-col items-center gap-3 text-center shadow-xl">
-          <p className="type-small text-zinc-400 font-mono">
+        <div className="panel p-6 flex flex-col items-center gap-3 text-center">
+          <p className="type-small text-zinc-400">
             Running all test cases against both versions simultaneously…
           </p>
         </div>
@@ -183,9 +183,9 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
 
       {/* Winner banner */}
       {hasRun && winnerLabel && (
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex items-center justify-between gap-4 font-mono shadow-xl flex-wrap">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-baseline gap-3">
-            <span className="type-label font-semibold text-emerald-300 uppercase bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
+            <span className="type-label font-semibold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-md border border-emerald-500/30">
               {winnerSide === 'tie' ? 'Tie Outcome' : `Winner: ${winnerLabel}`}
             </span>
             <span className="type-small type-number text-zinc-400">{scoreA}/{total} vs {scoreB}/{total}</span>
@@ -193,7 +193,7 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
           <div className="flex items-center gap-2">
             <Link
               href={`/dashboard/prompts/${promptId}/edit`}
-              className="min-h-11 inline-flex items-center px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 type-small font-mono font-semibold transition-all cursor-pointer"
+              className="min-h-11 inline-flex items-center px-3.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 type-small font-semibold transition-colors cursor-pointer"
             >
               Continue Iterating in Editor →
             </Link>
@@ -209,8 +209,8 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
             const ver = side === 'A' ? versionA : versionB;
             const pct = total > 0 ? (score / total) * 100 : 0;
             return (
-              <div key={side} className="rounded-2xl border border-zinc-800/90 bg-bg-card p-4 space-y-2.5 shadow-xl">
-                <div className="flex items-center justify-between font-mono">
+              <div key={side} className="panel p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
                   <span className="type-label type-number text-zinc-200">v{ver?.versionNumber}</span>
                   <span className="type-label type-number text-zinc-400">{score}/{total} passed</span>
                 </div>
@@ -225,19 +225,19 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
 
       {/* Results table */}
       {hasRun && testCases.length > 0 && (
-        <div className="rounded-2xl border border-zinc-800/90 overflow-hidden bg-bg-card shadow-xl">
-          <div className="grid grid-cols-[1fr_auto_auto] border-b border-zinc-800/90 bg-bg-page font-mono type-label text-zinc-400 uppercase">
-            <div className="px-4 py-2.5">Test Case</div>
-            <div className="px-4 py-2.5 text-center">v{versionA?.versionNumber}</div>
-            <div className="px-4 py-2.5 text-center">v{versionB?.versionNumber}</div>
+        <div className="panel overflow-hidden">
+          <div className="grid grid-cols-[1fr_auto_auto] border-b border-zinc-800/90 bg-bg-page type-label text-zinc-400">
+            <div className="px-4 py-3">Test Case</div>
+            <div className="px-4 py-3 text-center">v{versionA?.versionNumber}</div>
+            <div className="px-4 py-3 text-center">v{versionB?.versionNumber}</div>
           </div>
 
           <div className="divide-y divide-zinc-800/60">
             {testCases.map((tc) => (
-              <div key={tc.id} className="grid grid-cols-[1fr_auto_auto] items-center">
+              <div key={tc.id} className="grid grid-cols-[1fr_auto_auto] items-center min-h-11">
                 <div className="px-4 py-3">
-                  <div className="type-small font-semibold text-zinc-100 font-mono">{tc.name}</div>
-                  <div className="type-label text-zinc-400 font-mono mt-0.5 truncate max-w-md">{tc.inputText}</div>
+                  <div className="type-small font-semibold text-zinc-100">{tc.name}</div>
+                  <div className="type-label text-zinc-400 mt-0.5 truncate max-w-md">{tc.inputText}</div>
                 </div>
                 <div className="px-4 py-3 flex justify-center">
                   <ResultBadge status={cellStatusA[tc.id]} />
@@ -256,14 +256,14 @@ export function CompareRunner({ promptId, versions, testCaseCount }: CompareRunn
 
 function ResultBadge({ status }: { status: CellStatus | undefined }) {
   if (!status || status === 'idle') {
-    return <span className="text-zinc-500 type-small font-mono">—</span>;
+    return <span className="text-zinc-500 type-small">—</span>;
   }
   if (status === 'ai-error') {
-    return <span className="type-label font-semibold bg-amber-500/10 border border-amber-500/20 text-amber-300 px-2 py-0.5 rounded-lg uppercase">ERR</span>;
+    return <span className="type-label font-semibold bg-amber-500/10 border border-amber-500/20 text-amber-300 px-2 py-0.5 rounded-md">Error</span>;
   }
   return (
-    <span className={`type-label font-semibold px-2 py-0.5 rounded-lg border uppercase ${status === 'pass' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' : 'bg-rose-500/10 border-rose-500/20 text-rose-300'}`}>
-      {status === 'pass' ? 'PASS' : 'FAIL'}
+    <span className={`type-label font-semibold px-2 py-0.5 rounded-md border ${status === 'pass' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' : 'bg-rose-500/10 border-rose-500/20 text-rose-300'}`}>
+      {status === 'pass' ? 'Pass' : 'Fail'}
     </span>
   );
 }

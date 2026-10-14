@@ -54,9 +54,9 @@ export function VersionHistory({
   }
 
   return (
-    <div className="flex flex-col gap-2 font-sans">
+    <div className="flex flex-col divide-y divide-zinc-800/60 font-sans">
       {error && (
-        <p role="alert" className="type-small text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded p-2">
+        <p role="alert" className="type-small text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2 mb-2">
           {error}
         </p>
       )}
@@ -69,10 +69,10 @@ export function VersionHistory({
         return (
           <div
             key={v.id}
-            className={`rounded-xl border p-3.5 font-sans card-interactive ${
-              isActive 
-                ? 'bg-bg-panel border-zinc-600 shadow-sm' 
-                : 'bg-bg-page border-zinc-800/80 hover:border-zinc-700'
+            className={`py-3 pl-3 border-l-2 transition-colors ${
+              isActive
+                ? 'border-l-zinc-400'
+                : 'border-l-transparent hover:border-l-zinc-700'
             }`}
           >
             <div
@@ -80,7 +80,7 @@ export function VersionHistory({
               className="cursor-pointer space-y-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono type-label type-number bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded-md">
+                <span className="type-label type-number bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded-md">
                   v{v.versionNumber}
                 </span>
                 <span className="type-label type-number text-zinc-500">
@@ -93,7 +93,7 @@ export function VersionHistory({
               {v.bundle && (() => {
                 const label = `${v.bundle.modelConfig?.provider ?? ''}/${v.bundle.modelConfig?.model ?? ''}`;
                 return label !== '/' ? (
-                  <span className="type-label text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded inline-block">
+                  <span className="type-label text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded-md inline-block">
                     {label}
                   </span>
                 ) : null;
@@ -101,7 +101,7 @@ export function VersionHistory({
             </div>
 
             {!isLatest && (
-              <div className="mt-2.5 pt-2 border-t border-zinc-800/60 flex items-center justify-between font-mono">
+              <div className="mt-2.5 pt-2 border-t border-zinc-800/60 flex items-center justify-between">
                 {isConfirming ? (
                   <>
                     <span className="text-zinc-400 type-label">Restore v{v.versionNumber}?</span>
@@ -109,14 +109,14 @@ export function VersionHistory({
                       <button
                         onClick={() => handleRestore(v.id)}
                         disabled={isPending}
-                        className="min-h-11 px-2.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-md type-label font-semibold btn-interactive"
+                        className="btn-primary btn-interactive"
                       >
                         {isPending ? 'Restoring…' : 'Confirm'}
                       </button>
                       <button
                         onClick={() => setConfirmRestoreId(null)}
                         disabled={isPending}
-                        className="min-h-11 px-2 text-zinc-400 hover:text-zinc-200 type-label tab-interactive"
+                        className="btn-ghost"
                       >
                         Cancel
                       </button>

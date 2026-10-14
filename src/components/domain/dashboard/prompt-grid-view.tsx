@@ -14,17 +14,17 @@ export function PromptGridView({ prompts }: PromptGridViewProps) {
       {prompts.map((prompt) => (
         <div
           key={prompt.id}
-          className="bg-bg-card border border-zinc-800/90 p-5 rounded-2xl shadow-xl flex flex-col justify-between space-y-4 card-interactive hover:border-zinc-700"
+          className="panel p-5 flex flex-col justify-between space-y-4 transition-colors hover:border-zinc-700"
         >
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 font-mono">
+            <div className="flex items-center justify-between gap-2">
               <Link
                 href={`/dashboard/prompts/${prompt.id}`}
                 className="type-h3 text-zinc-100 hover:text-blue-300 tab-interactive truncate"
               >
                 {prompt.name}
               </Link>
-              <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded type-label type-number shrink-0">
+              <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded-md type-label type-number shrink-0">
                 v{prompt.versionCount}
               </span>
             </div>
@@ -33,14 +33,14 @@ export function PromptGridView({ prompts }: PromptGridViewProps) {
             </p>
           </div>
 
-          <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between font-mono">
+          <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between">
             <div className="flex items-center gap-2">
               {prompt.isPublic ? (
-                <span className="type-label bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded font-semibold">
+                <span className="type-label bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded-md font-semibold">
                   Public
                 </span>
               ) : (
-                <span className="type-label bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded">
+                <span className="type-label bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded-md">
                   Private
                 </span>
               )}
@@ -55,7 +55,7 @@ export function PromptGridView({ prompts }: PromptGridViewProps) {
 
             <Link
               href={`/dashboard/prompts/${prompt.id}`}
-              className="min-h-11 inline-flex items-center px-3 bg-zinc-100 hover:bg-white text-zinc-950 rounded-lg type-small font-semibold btn-interactive"
+              className="btn-primary btn-interactive"
             >
               Open studio →
             </Link>

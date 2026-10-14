@@ -27,9 +27,6 @@ export default async function ApiKeysPage() {
       <div className="border-b border-zinc-800/90 pb-5">
         <h1 className="type-page-title text-zinc-100 flex items-center gap-2.5">
           <span>API Credentials</span>
-          <span className="text-xs font-sans font-normal bg-emerald-500/10 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-            SHA-256 Auth
-          </span>
         </h1>
         <p className="type-small text-zinc-400 mt-1">
           Generate and manage API keys for Bearer token access to fetch prompts programmatically or sync via CLI (`gitforprompts push` / `gitforprompts pull`).
@@ -39,11 +36,11 @@ export default async function ApiKeysPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
         <ApiKeysManager initialKeys={keys} />
 
-        <aside className="space-y-4 bg-bg-card p-5 border border-zinc-800/90 rounded-2xl shadow-xl font-mono">
+        <aside className="space-y-4 panel p-5">
           <div className="space-y-2">
-            <h2 className="type-label text-zinc-100 uppercase">REST API Usage</h2>
+            <h2 className="type-label text-zinc-100">REST API Usage</h2>
             <p className="type-small text-zinc-400 font-sans">Fetch latest version at runtime:</p>
-            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-xl text-zinc-200 type-small leading-relaxed overflow-x-auto">
+            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-lg text-zinc-200 type-small leading-relaxed overflow-x-auto font-mono">
 {`GET /api/v1/prompts/:id/latest
 Authorization: Bearer gfp_live_...`}
             </pre>
@@ -52,9 +49,9 @@ Authorization: Bearer gfp_live_...`}
           <hr className="border-zinc-800/80" />
 
           <div className="space-y-2">
-            <h2 className="type-label text-zinc-100 uppercase">CLI Terminal Auth</h2>
+            <h2 className="type-label text-zinc-100">CLI Terminal Auth</h2>
             <p className="type-small text-zinc-400 font-sans">Connect offline local CLI:</p>
-            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-xl text-zinc-200 type-small leading-relaxed overflow-x-auto">
+            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-lg text-zinc-200 type-small leading-relaxed overflow-x-auto font-mono">
 {`$ gitforprompts auth gfp_live_...`}
             </pre>
           </div>

@@ -10,9 +10,9 @@ interface PromptTableViewProps {
 
 export function PromptTableView({ prompts }: PromptTableViewProps) {
   return (
-    <div className="border border-zinc-800/90 rounded-2xl bg-bg-card overflow-hidden shadow-xl">
+    <div className="panel overflow-hidden">
       <table className="w-full text-left type-small">
-        <thead className="bg-bg-panel border-b border-zinc-800/90 text-zinc-400 type-label uppercase">
+        <thead className="bg-bg-panel border-b border-zinc-800/90 text-zinc-400 type-label">
           <tr>
             <th className="p-4 pl-5">Prompt Name</th>
             <th className="p-4">Description</th>
@@ -25,7 +25,7 @@ export function PromptTableView({ prompts }: PromptTableViewProps) {
         <tbody className="divide-y divide-zinc-800/60 font-sans">
           {prompts.map((prompt) => (
             <tr key={prompt.id} className="hover:bg-bg-panel/60 transition-colors">
-              <td className="p-4 pl-5 font-semibold text-zinc-100 font-mono">
+              <td className="p-4 pl-5 font-semibold text-zinc-100">
                 <Link href={`/dashboard/prompts/${prompt.id}`} className="hover:text-blue-300 tab-interactive">
                   {prompt.name}
                 </Link>
@@ -33,14 +33,14 @@ export function PromptTableView({ prompts }: PromptTableViewProps) {
               <td className="p-4 text-zinc-400 max-w-xs truncate type-small">
                 {prompt.description || '—'}
               </td>
-              <td className="p-4 font-mono">
-                <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded type-label font-semibold type-number">
+              <td className="p-4">
+                <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded-md type-label font-semibold type-number">
                   v{prompt.versionCount}
                 </span>
               </td>
-              <td className="p-4 font-mono">
+              <td className="p-4">
                 {prompt.testsTotal > 0 ? (
-                  <span className="text-emerald-300 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded type-label type-number">
+                  <span className="text-emerald-300 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md type-label type-number">
                     {prompt.testsPassed}/{prompt.testsTotal} ({Math.round((prompt.testsPassed / prompt.testsTotal) * 100)}%)
                   </span>
                 ) : (
@@ -49,16 +49,16 @@ export function PromptTableView({ prompts }: PromptTableViewProps) {
               </td>
               <td className="p-4">
                 {prompt.isPublic ? (
-                  <span className="type-label bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded font-semibold">
+                  <span className="type-label bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded-md font-semibold">
                     Public
                   </span>
                 ) : (
-                  <span className="type-label bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded">
+                  <span className="type-label bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded-md">
                     Private
                   </span>
                 )}
               </td>
-              <td className="p-4 pr-5 text-right space-x-3 font-mono type-label">
+              <td className="p-4 pr-5 text-right space-x-3 type-label">
                 <Link
                   href={`/dashboard/prompts/${prompt.id}`}
                   className="text-zinc-100 hover:text-white font-semibold tab-interactive inline-flex min-h-11 items-center"

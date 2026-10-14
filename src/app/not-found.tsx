@@ -6,7 +6,7 @@ export const dynamic = 'force-static';
 export default function RootNotFound() {
   return (
     <main className="min-h-[70vh] flex items-center justify-center px-4 sm:px-6 py-16 font-sans">
-      <div className="max-w-md w-full p-8 rounded-2xl bg-bg-card border border-zinc-800/90 shadow-2xl text-center space-y-6">
+      <div className="max-w-md w-full p-8 rounded-xl bg-bg-card border border-zinc-800/90 text-center space-y-6">
         <div className="inline-flex items-center gap-2 font-mono text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3 py-1 rounded-full">
           <span>HTTP 404 · NOT FOUND</span>
         </div>
@@ -22,7 +22,7 @@ export default function RootNotFound() {
 
         {/* Machine-Readable Recovery Section for AI Agents */}
         <div className="p-4 rounded-xl bg-bg-page border border-zinc-800 text-left font-mono text-xs space-y-2">
-          <div className="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">
+          <div className="type-label text-zinc-500">
             Agent Recovery Links
           </div>
           <ul className="space-y-1.5 text-blue-400">

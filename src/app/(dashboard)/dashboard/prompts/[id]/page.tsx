@@ -48,7 +48,7 @@ export default async function PromptDetailPage({
           <div className="flex items-center gap-3">
             <h1 className="type-page-title text-zinc-100 truncate">{prompt.name}</h1>
             {hasVersions && (
-              <span className="type-label font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-lg shrink-0">
+              <span className="type-label font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-md shrink-0">
                 v{allVersions[0].versionNumber}
               </span>
             )}
@@ -60,7 +60,7 @@ export default async function PromptDetailPage({
         <Link
           href={`/dashboard/prompts/${id}/edit`}
           id="new-version-btn"
-          className="min-h-11 px-4 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold shadow-xs btn-interactive inline-flex items-center justify-center gap-1.5 shrink-0"
+          className="btn-primary btn-interactive shrink-0"
         >
           <span>+ Save New Version</span>
         </Link>
@@ -79,11 +79,11 @@ export default async function PromptDetailPage({
           isPublic={prompt.isPublic}
         />
       ) : (
-        <div className="p-12 text-center border border-zinc-800/90 rounded-2xl bg-bg-card space-y-4">
-          <p className="type-small text-zinc-400 font-mono">No versions created yet for this prompt bundle.</p>
+        <div className="p-12 text-center border border-zinc-800/90 rounded-xl bg-bg-card space-y-4">
+          <p className="type-small text-zinc-400">No versions created yet for this prompt bundle.</p>
           <Link
             href={`/dashboard/prompts/${id}/edit`}
-            className="inline-flex items-center justify-center min-h-11 px-4 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold shadow-xs btn-interactive"
+            className="btn-primary btn-interactive"
           >
             + Create First Version
           </Link>

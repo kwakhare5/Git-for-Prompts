@@ -19,21 +19,18 @@ export default function NewPromptPage() {
           <div className="h-4 w-px bg-zinc-800 shrink-0" aria-hidden="true" />
           <h1 className="type-page-title text-zinc-100 flex items-center gap-2.5">
             <span>Create Prompt</span>
-            <span className="text-xs font-sans font-normal bg-emerald-500/10 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-              Groq / OpenRouter AI
-            </span>
           </h1>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
-        <div className="bg-bg-card p-6 border border-zinc-800/90 rounded-2xl shadow-xl">
+        <div className="panel p-6">
           <CreatePromptForm />
         </div>
 
-        <aside className="space-y-4 bg-bg-card p-5 border border-zinc-800/90 rounded-2xl shadow-xl font-mono">
+        <aside className="space-y-4 panel p-5">
           <div className="space-y-2">
-            <h2 className="type-label text-zinc-100 uppercase">Prompt Bundles</h2>
+            <h2 className="type-label text-zinc-100">Prompt Bundles</h2>
             <p className="type-small text-zinc-400 font-sans leading-relaxed">
               Each prompt version bundles together:
             </p>
@@ -48,11 +45,11 @@ export default function NewPromptPage() {
           <hr className="border-zinc-800/80" />
 
           <div className="space-y-2">
-            <h2 className="type-label text-zinc-100 uppercase">Syncing to Cloud</h2>
+            <h2 className="type-label text-zinc-100">Syncing to Cloud</h2>
             <p className="type-small text-zinc-400 font-sans leading-relaxed">
               Initialize locally offline, then connect and sync using your API token:
             </p>
-            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-xl text-zinc-200 type-small leading-relaxed overflow-x-auto">
+            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-lg text-zinc-200 type-small leading-relaxed overflow-x-auto font-mono">
 {`$ gitforprompts push`}
             </pre>
           </div>

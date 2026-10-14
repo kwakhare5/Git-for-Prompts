@@ -31,7 +31,7 @@ export function DiffVersionSelector({
     <div className="flex items-center gap-3 flex-wrap font-sans">
       {/* FROM selector */}
       <div className="flex items-center gap-2 font-sans">
-        <span className="type-label text-zinc-400 uppercase">
+        <span className="type-label text-zinc-400">
           From
         </span>
         <div className="relative">
@@ -39,10 +39,10 @@ export function DiffVersionSelector({
             value={fromId}
             onChange={(e) => navigate(e.target.value, toId)}
             aria-label="Base version (from)"
-            className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
+            className="cursor-pointer appearance-none rounded-lg border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
           >
             {versions.map((v) => (
-              <option key={v.id} value={v.id} disabled={v.id === toId} className="bg-bg-page text-zinc-100 font-mono">
+              <option key={v.id} value={v.id} disabled={v.id === toId} className="bg-bg-page text-zinc-100">
                 {formatVersionLabel(v, '·')}
               </option>
             ))}
@@ -51,11 +51,11 @@ export function DiffVersionSelector({
         </div>
       </div>
 
-      <span className="text-zinc-500 font-mono type-small" aria-hidden="true">→</span>
+      <span className="text-zinc-500 type-small" aria-hidden="true">→</span>
 
       {/* TO selector */}
       <div className="flex items-center gap-2 font-sans">
-        <span className="type-label text-zinc-400 uppercase">
+        <span className="type-label text-zinc-400">
           To
         </span>
         <div className="relative">
@@ -63,10 +63,10 @@ export function DiffVersionSelector({
             value={toId}
             onChange={(e) => navigate(fromId, e.target.value)}
             aria-label="Target version (to)"
-            className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
+            className="cursor-pointer appearance-none rounded-lg border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
           >
             {versions.map((v) => (
-              <option key={v.id} value={v.id} disabled={v.id === fromId} className="bg-bg-page text-zinc-100 font-mono">
+              <option key={v.id} value={v.id} disabled={v.id === fromId} className="bg-bg-page text-zinc-100">
                 {formatVersionLabel(v, '·')}
               </option>
             ))}

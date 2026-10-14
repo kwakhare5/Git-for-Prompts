@@ -100,7 +100,7 @@ export default async function DashboardPage() {
   const testedPrompts = promptsWithStats.filter((p) => p.testsTotal > 0);
   const totalPassed = testedPrompts.reduce((acc, p) => acc + p.testsPassed, 0);
   const totalTests = testedPrompts.reduce((acc, p) => acc + p.testsTotal, 0);
-  const avgPassRate = totalTests > 0 ? `${Math.round((totalPassed / totalTests) * 100)}%` : '100%';
+  const avgPassRate = totalTests > 0 ? `${Math.round((totalPassed / totalTests) * 100)}%` : '—';
 
   return (
     <DashboardOverview

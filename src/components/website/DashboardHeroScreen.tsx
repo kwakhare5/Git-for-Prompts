@@ -103,6 +103,7 @@ export function DashboardHeroScreen() {
                       prompts={DEMO_PROMPTS}
                       stats={DEMO_STATS}
                       createHref="/dashboard/new"
+                      titleTag="p"
                     />
                   </div>
                 </div>

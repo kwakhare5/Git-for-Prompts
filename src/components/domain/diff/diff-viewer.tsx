@@ -12,7 +12,7 @@ const MonacoDiffEditor = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="flex items-center justify-center bg-bg-page type-small text-zinc-500 font-mono"
+        className="flex items-center justify-center bg-bg-page type-small text-zinc-500"
         style={{ height: '500px' }}
       >
         Loading diff…
@@ -88,20 +88,20 @@ export function DiffViewer({
   const noChanges = stats !== null && stats.added === 0 && stats.removed === 0;
 
   return (
-    <div className="flex flex-col font-sans border border-zinc-800/90 rounded-2xl overflow-hidden bg-bg-card shadow-xl">
+    <div className="flex flex-col font-sans panel overflow-hidden">
       {/* Stats bar — only shown once Monaco has computed the diff */}
       <div className="flex items-center gap-4 border-b border-zinc-800/90 bg-bg-page px-4 py-2.5 min-h-11">
         {stats === null ? (
-          <span className="type-small font-mono text-zinc-500 animate-pulse">Computing diff…</span>
+          <span className="type-small text-zinc-500 animate-pulse">Computing diff…</span>
         ) : noChanges ? (
-          <span className="type-small font-mono text-zinc-400">Identical — no changes between these versions</span>
+          <span className="type-small text-zinc-400">Identical — no changes between these versions</span>
         ) : (
           <>
-            <span className="type-small font-mono type-number text-emerald-400">
+            <span className="type-small type-number text-emerald-400">
               +{stats.added} {stats.added === 1 ? 'line' : 'lines'} added
             </span>
             <span className="type-small text-zinc-600" aria-hidden="true">·</span>
-            <span className="type-small font-mono type-number text-rose-400">
+            <span className="type-small type-number text-rose-400">
               −{stats.removed} {stats.removed === 1 ? 'line' : 'lines'} removed
             </span>
           </>

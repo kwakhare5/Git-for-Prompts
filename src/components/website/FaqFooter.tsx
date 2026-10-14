@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { Plus, Minus } from 'lucide-react';
 import { DeveloperFooter } from './DeveloperFooter';
 
 export function FaqFooter() {
@@ -37,15 +38,15 @@ export function FaqFooter() {
   return (
     <>
       {/* FAQ Accordion */}
-      <section id="faq" className="px-4 sm:px-6 max-w-4xl mx-auto mb-16 sm:mb-28">
-        <div className="text-center mb-8 sm:mb-12">
+      <section id="faq" className="section-shell section-block">
+        <div className="text-center mb-6">
           <h2 className="type-h2 text-zinc-100 mb-2 [text-wrap:balance]">Developer FAQ</h2>
           <p className="type-small text-zinc-500">Everything you need to know about Git for Prompts.</p>
         </div>
 
-        <div className="space-y-2.5 sm:space-y-3 max-w-2xl mx-auto mb-16 sm:mb-24 font-sans">
+        <div className="max-w-2xl mx-auto border-t border-zinc-800/90">
           {faqs.map((faq, idx) => (
-            <div 
+            <div
               key={idx}
               role="button"
               tabIndex={0}
@@ -57,42 +58,40 @@ export function FaqFooter() {
                   toggleFaq(idx);
                 }
               }}
-              className="bg-bg-card rounded-xl border border-zinc-800/90 p-3.5 sm:p-4 min-h-[44px] tab-interactive hover:border-zinc-700 overflow-hidden cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+              className="border-b border-zinc-800/90 py-4 min-h-[44px] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
             >
-              <div className="flex items-center justify-between type-h3 text-zinc-100 gap-3">
-                <span>{faq.q}</span>
-                <span className={`text-zinc-500 font-mono transition-transform duration-200 shrink-0 text-sm ${openFaq === idx ? 'rotate-180 text-emerald-400' : ''}`}>
-                  {openFaq === idx ? '−' : '+'}
-                </span>
+              <div className="flex items-center justify-between gap-4">
+                <span className="type-body font-semibold text-zinc-100">{faq.q}</span>
+                {openFaq === idx ? (
+                  <Minus className="w-4 h-4 text-zinc-500 shrink-0" strokeWidth={1.5} />
+                ) : (
+                  <Plus className="w-4 h-4 text-zinc-500 shrink-0" strokeWidth={1.5} />
+                )}
               </div>
               {openFaq === idx && (
-                <p className="type-body mt-3 text-zinc-400 border-t border-zinc-800/80 pt-3 transition-opacity duration-200 opacity-100">
+                <p className="type-body mt-3 text-zinc-400">
                   {faq.a}
                 </p>
               )}
             </div>
           ))}
         </div>
+      </section>
 
-        {/* Dynamic Terminal CTA Banner */}
-        <div className="bg-bg-card text-white rounded-2xl sm:rounded-3xl p-6 sm:p-10 text-center border border-zinc-800/90 relative overflow-hidden font-mono">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/50 border border-zinc-800 flex items-center justify-center mx-auto mb-3 sm:mb-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon.svg" alt="Git for Prompts Logo" width={24} height={24} className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg" />
-          </div>
-          <p className="type-h2 mb-3 sm:mb-4 text-zinc-100 [text-wrap:balance]">
-            Start versioning your prompts locally
-          </p>
-          <p className="type-small text-zinc-400 max-w-md mx-auto mb-6 sm:mb-8">
-            Run `$ npx gitforprompts init` in your project folder. Full history, local SQLite storage, no server required.
-          </p>
-          <Link 
-            href="/dashboard"
-            className="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold font-mono px-6 py-3 rounded-xl btn-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
-          >
-            Open dashboard →
-          </Link>
-        </div>
+      {/* Final CTA */}
+      <section className="section-shell section-block text-center">
+        <h2 className="type-h2 text-zinc-100 mb-3 [text-wrap:balance]">
+          Start versioning your prompts locally
+        </h2>
+        <p className="type-body text-zinc-400 max-w-md mx-auto mb-6">
+          Run <code className="font-mono text-zinc-200">npx gitforprompts init</code> in your project folder for full history, local SQLite storage, and no server.
+        </p>
+        <Link
+          href="/dashboard"
+          className="btn-primary w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+        >
+          Open dashboard
+        </Link>
       </section>
 
       {/* Full Dark Developer Footer */}

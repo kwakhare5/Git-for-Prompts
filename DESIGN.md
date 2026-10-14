@@ -33,7 +33,7 @@
 
 ## 3. Typography Hierarchy
 
-One scale across marketing, studio, and Clerk. Instrument Serif ships a single weight: headings are true 400, never synthesized bold.
+Two typefaces only: Instrument Serif (single weight, true 400) for display and section headings, Plus Jakarta Sans for every UI element, label, number and paragraph. System monospace (`ui-monospace` stack, no webfont) is used only inside literal code, CLI commands, API keys and the Monaco editor — never for labels, buttons or headings.
 
 | Role | Font Family | Size / Leading | Weight | Usage |
 |---|---|---|---|---|
@@ -45,10 +45,11 @@ One scale across marketing, studio, and Clerk. Instrument Serif ships a single w
 | **Lead** | `font-sans` | 20px / 18px, 1.5 | 400 | Intro paragraphs `.type-lead` |
 | **Body Copy** | `font-sans` | 16px, 1.6 | 400 | Paragraph copy `.type-body` |
 | **Small** | `font-sans` | 14px, 1.5 | 400 | Card secondary text `.type-small` |
-| **Labels / Badges** | `font-mono` | 12px, 1.4 | 500 | Version tags, CLI commands `.type-label` |
-| **Numbers / Latency** | `font-mono` | 24–32px, `tabular-nums` | 600 | Pass rates, latencies, dates `.type-number` |
+| **Labels / Badges** | `font-sans` | 13px, 1.45 | 500 | Sentence case, no tracking `.type-label` |
+| **Numbers / Latency** | `font-sans` | 24–32px, `tabular-nums` | 600 | Pass rates, latencies, dates `.type-number` |
+| **Code / CLI** | system mono | 12–13px | 400/500 | Literal commands, keys, editor only |
 
-No 9/10/11px text. Allowed weights: 400, 500, 600, 700.
+No 9/10/11px text. No uppercase tracked labels. Allowed weights: 400, 500, 600, 700.
 
 ---
 
@@ -57,13 +58,26 @@ No 9/10/11px text. Allowed weights: 400, 500, 600, 700.
 | Class | Easing | Transform / Transition | Usage |
 |---|---|---|---|
 | `.btn-interactive` | `cubic-bezier(0.23, 1, 0.32, 1)` | `150ms active:scale-97` | Primary & secondary action buttons |
-| `.card-interactive` | `cubic-bezier(0.23, 1, 0.32, 1)` | `200ms hover:-translate-y-0.5` | Clickable cards & workflow boxes |
 | `.tab-interactive` | `cubic-bezier(0.23, 1, 0.32, 1)` | `150ms active:scale-97` | Navigation links & filter tabs |
 | `.icon-pop` | `cubic-bezier(0.175, 0.885, 0.32, 1.275)` | `150ms spring scale` | Copy checkmarks & state toggles |
+
+No hover lift on data cards; hover changes border colour only. No glow, blur, gradient or decorative animation.
 
 ---
 
 ## 5. Touch Target & Accessibility Standards
-- **Minimum Touch Target**: `44px` height/width on all mobile interactive controls (`min-h-[44px]`).
+- **Minimum Touch Target**: `44px` height/width on all mobile interactive controls (`min-h-11`).
 - **Focus Rings**: Accessible `focus-visible:ring-2 focus-visible:ring-blue-500/50`.
 - **Reduced Motion**: Fallback `@media (prefers-reduced-motion: reduce)` disabling transforms globally.
+
+---
+
+## 6. Layout, Spacing & Surfaces
+
+- **Page grid**: one marketing container, `max-width: 72rem`, horizontal padding 24px desktop / 16px mobile (`.section-shell`). Studio content sits inside the app shell with `p-4 md:p-6`.
+- **Section rhythm**: 80px block padding desktop, 56px mobile (`.section-block`). No mixed `mb-16/mb-28` spacing between sections.
+- **Spacing scale**: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 80. Card padding 24px, compact rows 16px, grid gaps 16–24px.
+- **Radii**: panels 12px (`rounded-xl`), controls 8px (`rounded-lg`), status chips 6px (`rounded-md`). No `rounded-2xl/3xl` cards.
+- **Surfaces**: one fill (`bg-bg-card`) and one 1px border (`zinc-800/90`) per element. Never nest cards inside cards — use dividers or spacing. No box-shadows on content; only floating layers (dropdowns, modals) may use a border.
+- **Primitives**: `.panel`, `.btn-primary`, `.btn-secondary`, `.btn-ghost` in `globals.css`. New UI should reuse these instead of ad-hoc button classes.
+- **States**: every async surface keeps loading, empty and error states; empty states explain the next action in one sentence plus one control.

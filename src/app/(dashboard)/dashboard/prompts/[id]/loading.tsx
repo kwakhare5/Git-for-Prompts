@@ -25,7 +25,7 @@ export default function PromptDetailLoading() {
       {/* Two-col layout: Editor left + Version History right */}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start">
         <div className="skeleton" style={{ height: 'calc(100vh - 280px)', minHeight: 360 }} />
-        <div className="space-y-3 font-mono">
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="skeleton h-4 w-28" />
             <div className="skeleton h-4 w-12" style={{ opacity: 0.5 }} />
@@ -33,7 +33,7 @@ export default function PromptDetailLoading() {
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="rounded-2xl border border-zinc-800/90 bg-bg-card p-4 space-y-2"
+              className="rounded-xl border border-zinc-800/90 bg-bg-card p-4 space-y-2"
               style={{ opacity: Math.max(0.3, 1 - i * 0.18) }}
             >
               <div className="flex items-start gap-3">

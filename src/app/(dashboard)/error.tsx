@@ -18,7 +18,7 @@ export default function DashboardError({
 
   return (
     <div className="flex items-center justify-center min-h-[70vh] p-6 font-sans">
-      <div className="w-full max-w-md p-8 rounded-2xl border border-zinc-800/90 bg-bg-card shadow-2xl flex flex-col items-center text-center space-y-6">
+      <div className="w-full max-w-md p-8 rounded-xl border border-zinc-800/90 bg-bg-card flex flex-col items-center text-center space-y-6">
         <BrandLogo />
 
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20 type-label font-bold">

@@ -21,14 +21,14 @@ export function BrandLogo({ href = '/', onClick, className }: BrandLogoProps) {
         alt="Git for Prompts Logo"
         width={28}
         height={28}
-        className="w-7 h-7 rounded-lg shrink-0 shadow-md group-hover:scale-105 transition-transform"
+        className="w-7 h-7 rounded-lg shrink-0 group-hover:scale-105 transition-transform"
       />
       <div className="flex flex-col">
-        <span className="font-extrabold text-sm text-zinc-100 tracking-tight leading-none font-sans">
+        <span className="font-semibold text-sm text-zinc-100 tracking-tight leading-none font-sans">
           Git for Prompts
         </span>
-        <span className="type-label text-zinc-400 uppercase mt-0.5">
-          PROMPT VCS
+        <span className="type-label text-zinc-400 mt-0.5">
+          Prompt VCS
         </span>
       </div>
     </Link>

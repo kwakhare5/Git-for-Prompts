@@ -8,7 +8,7 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
   loading: () => (
     <div
-      className="flex items-center justify-center bg-zinc-950 type-small text-zinc-600 font-mono"
+      className="flex items-center justify-center bg-zinc-950 type-small text-zinc-600"
       style={{ minHeight: '300px' }}
     >
       Loading editor…
@@ -27,8 +27,8 @@ export function BundlePromptTab({ bundle, onChange, height = '340px' }: BundlePr
     <div className="flex flex-col divide-y divide-zinc-800/90 font-sans bg-bg-card">
       {/* System prompt */}
       <div>
-        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-bg-panel border-b border-zinc-800/90 font-mono flex-wrap">
-          <span className="type-label text-zinc-100 uppercase">System Prompt</span>
+        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-bg-panel border-b border-zinc-800/90 flex-wrap">
+          <span className="type-label text-zinc-100">System Prompt</span>
           <span className="type-small text-zinc-400 font-sans">· Sets AI persona, behavior & core rules</span>
         </div>
         <div role="region" aria-label="System prompt editor">
@@ -63,9 +63,9 @@ export function BundlePromptTab({ bundle, onChange, height = '340px' }: BundlePr
 
       {/* User template */}
       <div>
-        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-bg-panel border-b border-zinc-800/90 font-mono flex-wrap">
-          <span className="type-label text-zinc-100 uppercase">User Template</span>
-          <span className="type-small text-blue-300 font-mono font-semibold">· Supports {'{{variable}}'} interpolation</span>
+        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-bg-panel border-b border-zinc-800/90 flex-wrap">
+          <span className="type-label text-zinc-100">User Template</span>
+          <span className="type-small text-blue-300 font-semibold">· Supports {'{{variable}}'} interpolation</span>
         </div>
         <div role="region" aria-label="User template editor">
           <MonacoEditor

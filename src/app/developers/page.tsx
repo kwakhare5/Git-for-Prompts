@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/website/PageShell';
 import { EndpointsSection } from './endpoints-section';
-import { Terminal, Shield, Cpu, Key, ExternalLink, RefreshCw, BookOpen } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Developer Portal & API Reference | Git for Prompts',
@@ -16,136 +15,121 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-static';
 
+const codeBlock =
+  'overflow-x-auto rounded-lg border border-zinc-800/90 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-300';
+
+const card = 'rounded-xl border border-zinc-800/90 bg-bg-card p-6 space-y-2';
+
+const inlineCode = 'font-mono text-[0.9em] text-zinc-300';
+
 export default function DevelopersPage() {
   return (
     <PageShell>
-      {/* Header */}
-      <div className="space-y-4 border-b border-zinc-800/90 pb-8">
-        <div className="inline-flex items-center gap-2 type-label text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">
-          <Terminal className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.5} />
-          <span>DEVELOPER PORTAL &amp; API SPECIFICATION</span>
-        </div>
-        <h1 className="type-h1 text-zinc-100">
-          Git for Prompts Developer Reference
-        </h1>
+      <header className="space-y-5">
+        <h1 className="type-h1 text-zinc-100">Developer reference</h1>
         <p className="type-lead text-zinc-400 max-w-3xl">
-          Integrate prompt version control, automated diffs, and evaluation pipelines directly into your CI/CD workflows, terminal sessions, or AI agent runtimes via our CLI, REST API, and Model Context Protocol (MCP) server.
+          Use the CLI, REST API v1, and Model Context Protocol (MCP) server to manage prompt versions, diffs, and evaluations from your terminal, CI pipeline, or AI agent runtime.
         </p>
-        <div className="flex flex-wrap gap-3 pt-2">
+        <div className="flex flex-wrap gap-3">
           <Link
             href="/openapi.json"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
+            className="btn-secondary"
           >
-            <BookOpen className="w-4 h-4 text-emerald-400" strokeWidth={1.5} />
-            <span>OpenAPI 3.1.0 Spec</span>
-            <ExternalLink className="w-3 h-3 text-zinc-500" strokeWidth={1.5} />
+            OpenAPI 3.1.0 spec
           </Link>
           <Link
             href="/.well-known/mcp.json"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
+            className="btn-secondary"
           >
-            <Cpu className="w-4 h-4 text-blue-300" strokeWidth={1.5} />
-            <span>MCP Manifest (JSON)</span>
-            <ExternalLink className="w-3 h-3 text-zinc-500" strokeWidth={1.5} />
+            MCP manifest (JSON)
           </Link>
           <Link
             href="/llms.txt"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-mono font-medium bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 transition-colors"
+            className="btn-secondary"
           >
-            <Shield className="w-4 h-4 text-blue-300" strokeWidth={1.5} />
-            <span>llms.txt for Agents</span>
-            <ExternalLink className="w-3 h-3 text-zinc-500" strokeWidth={1.5} />
+            llms.txt for agents
           </Link>
         </div>
-      </div>
+      </header>
 
-      {/* Quickstart & CLI */}
       <section className="space-y-4">
-        <h2 className="type-h2 text-zinc-100 flex items-center gap-2">
-          <Terminal className="w-5 h-5 text-emerald-400" strokeWidth={1.5} />
-          <span>1. Command Line Interface (CLI)</span>
-        </h2>
-        <p className="type-body text-zinc-400">
-          The official CLI keeps prompt history in a local SQLite database in your repository (<code className="text-emerald-400 font-mono text-xs">.gitforprompts/</code>), calls your configured provider for evaluations, and syncs to Git for Prompts cloud when authenticated.
+        <h2 className="type-h2 text-zinc-100">1. Command line interface (CLI)</h2>
+        <p className="type-body text-zinc-400 max-w-3xl">
+          The official CLI keeps prompt history in a local SQLite database in your repository (<code className={inlineCode}>.gitforprompts/</code>), calls your configured provider for evaluations, and syncs to Git for Prompts cloud when authenticated.
         </p>
-        <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-5 font-mono text-xs text-zinc-300 space-y-3 overflow-x-auto">
+        <div className={`${codeBlock} space-y-3`}>
           <div className="text-zinc-500"># 1. Initialize local repository in your current directory</div>
-          <div className="text-emerald-400 font-bold">$ npx gitforprompts init</div>
-          <div className="text-zinc-500 pt-2"># 2. Stage and commit a prompt bundle locally</div>
+          <div className="text-emerald-400">$ npx gitforprompts init</div>
+          <div className="pt-2 text-zinc-500"># 2. Stage and commit a prompt bundle locally</div>
           <div>$ npx gitforprompts add customer-support &quot;You are a support agent&quot; -m &quot;Enforce strict JSON output&quot;</div>
-          <div className="text-zinc-500 pt-2"># 3. View visual diff between two versions</div>
+          <div className="pt-2 text-zinc-500"># 3. View visual diff between two versions</div>
           <div>$ npx gitforprompts diff customer-support 1 2</div>
-          <div className="text-zinc-500 pt-2"># 4. Push local changes to cloud repository</div>
+          <div className="pt-2 text-zinc-500"># 4. Push local changes to cloud repository</div>
           <div>$ npx gitforprompts push customer-support</div>
-          <div className="text-zinc-500 pt-2"># 5. Pull latest cloud snapshot into your local workspace</div>
+          <div className="pt-2 text-zinc-500"># 5. Pull latest cloud snapshot into your local workspace</div>
           <div>$ npx gitforprompts pull customer-support</div>
         </div>
       </section>
 
-      {/* Authentication & Scopes */}
       <section className="space-y-4">
-        <h2 className="type-h2 text-zinc-100 flex items-center gap-2">
-          <Key className="w-5 h-5 text-amber-400" strokeWidth={1.5} />
-          <span>2. API Authentication &amp; Scopes</span>
-        </h2>
-        <p className="type-body text-zinc-400">
-          All REST API and MCP requests require an API key passed in the <code className="text-emerald-400 font-mono text-xs">Authorization</code> header as a Bearer token. Generate keys inside your <Link href="/dashboard/api-keys" className="text-emerald-400 underline hover:text-emerald-300">API Keys Dashboard</Link>.
+        <h2 className="type-h2 text-zinc-100">2. API authentication and scopes</h2>
+        <p className="type-body text-zinc-400 max-w-3xl">
+          All REST API and MCP requests require an API key passed in the <code className={inlineCode}>Authorization</code> header as a Bearer token. Generate keys in your{' '}
+          <Link href="/dashboard/api-keys" className="text-zinc-100 underline underline-offset-4 hover:text-white">
+            API Keys dashboard
+          </Link>
+          .
         </p>
-        <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 font-mono text-xs text-zinc-300">
+        <div className={codeBlock}>
           <code>Authorization: Bearer gfp_live_your_secret_api_key_here</code>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-          <div className="p-4 rounded-xl bg-bg-card border border-zinc-800/90 space-y-1">
-            <span className="font-mono text-xs font-bold text-emerald-400">prompts:read</span>
-            <p className="type-body text-zinc-400">Fetch prompt repositories, version history, and active bundles.</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className={card}>
+            <p className="font-mono text-xs text-zinc-200">prompts:read</p>
+            <p className="type-small text-zinc-400">Fetch prompt repositories, version history, and active bundles.</p>
           </div>
-          <div className="p-4 rounded-xl bg-bg-card border border-zinc-800/90 space-y-1">
-            <span className="font-mono text-xs font-bold text-blue-300">prompts:write</span>
-            <p className="type-body text-zinc-400">Create new prompt repositories and configure evaluation settings.</p>
+          <div className={card}>
+            <p className="font-mono text-xs text-zinc-200">prompts:write</p>
+            <p className="type-small text-zinc-400">Create new prompt repositories and configure evaluation settings.</p>
           </div>
-          <div className="p-4 rounded-xl bg-bg-card border border-zinc-800/90 space-y-1">
-            <span className="font-mono text-xs font-bold text-blue-300">versions:write</span>
-            <p className="type-body text-zinc-400">Push new immutable prompt version snapshots from CLI or CI runners.</p>
+          <div className={card}>
+            <p className="font-mono text-xs text-zinc-200">versions:write</p>
+            <p className="type-small text-zinc-400">Push new immutable prompt version snapshots from CLI or CI runners.</p>
           </div>
         </div>
       </section>
 
-      {/* REST API Endpoints */}
       <EndpointsSection />
 
-      {/* Rate Limiting & RFC Headers */}
       <section className="space-y-4">
-        <h2 className="type-h2 text-zinc-100 flex items-center gap-2">
-          <RefreshCw className="w-5 h-5 text-emerald-400" strokeWidth={1.5} />
-          <span>4. Rate Limiting &amp; RFC Headers</span>
-        </h2>
-        <p className="type-body text-zinc-400">
-          To protect service availability and prevent token exhaustion, Git for Prompts implements multi-layered token-bucket rate limiting backed by distributed Redis.
+        <h2 className="type-h2 text-zinc-100">4. Rate limiting and RFC headers</h2>
+        <p className="type-body text-zinc-400 max-w-3xl">
+          To protect service availability and prevent token exhaustion, Git for Prompts applies multi-layered token-bucket rate limiting backed by distributed Redis.
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-5 rounded-2xl bg-bg-card border border-zinc-800/90 space-y-2">
-            <h3 className="type-h3 text-zinc-200">Standard Read / Query Limit</h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className={card}>
+            <h3 className="type-h3 text-zinc-100">Standard read and query limit</h3>
             <p className="type-small text-zinc-400">
-              <strong>60 requests per minute</strong> per client IP address across all read endpoints.
+              <strong className="font-semibold text-zinc-200">60 requests per minute</strong> per client IP address across all read endpoints.
             </p>
           </div>
-          <div className="p-5 rounded-2xl bg-bg-card border border-zinc-800/90 space-y-2">
-            <h3 className="type-h3 text-zinc-200">Expensive Mutation Limit</h3>
+          <div className={card}>
+            <h3 className="type-h3 text-zinc-100">Expensive mutation limit</h3>
             <p className="type-small text-zinc-400">
-              <strong>20 version creations per minute</strong> per API key to ensure database consistency.
+              <strong className="font-semibold text-zinc-200">20 version creations per minute</strong> per API key to keep database consistency.
             </p>
           </div>
         </div>
-        <p className="type-body text-zinc-400">
+        <p className="type-body text-zinc-400 max-w-3xl">
           Every API response includes standard RFC rate limit headers:
         </p>
-        <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 font-mono text-xs text-zinc-300 space-y-1">
+        <div className={`${codeBlock} space-y-1`}>
           <div>RateLimit-Limit: 60</div>
           <div>RateLimit-Remaining: 59</div>
           <div>RateLimit-Reset: 60</div>
@@ -154,16 +138,12 @@ export default function DevelopersPage() {
         </div>
       </section>
 
-      {/* Error Handling & Agent Self-Healing */}
       <section className="space-y-4">
-        <h2 className="type-h2 text-zinc-100 flex items-center gap-2">
-          <Shield className="w-5 h-5 text-blue-300" strokeWidth={1.5} />
-          <span>5. Structured Errors &amp; Agent Self-Healing</span>
-        </h2>
-        <p className="type-body text-zinc-400">
-          All error responses return machine-readable status codes and human-understandable <code className="text-emerald-400 font-mono text-xs">hint</code> directives allowing autonomous AI coding agents (Claude, Cursor, Devin) to self-heal when encountering 400, 401, 404, or 429 errors.
+        <h2 className="type-h2 text-zinc-100">5. Structured errors</h2>
+        <p className="type-body text-zinc-400 max-w-3xl">
+          All error responses return machine-readable status codes and a human-readable <code className={inlineCode}>hint</code> so autonomous coding agents (Claude, Cursor, Devin) can self-heal when they hit 400, 401, 404, or 429 errors.
         </p>
-        <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 font-mono text-xs text-zinc-300">
+        <div className={codeBlock}>
           <pre>{`{
   "error": "Prompt not found",
   "code": "PROMPT_NOT_FOUND",
@@ -172,18 +152,16 @@ export default function DevelopersPage() {
         </div>
       </section>
 
-      {/* Model Context Protocol (MCP) Server */}
       <section className="space-y-4">
-        <h2 className="type-h2 text-zinc-100 flex items-center gap-2">
-          <Cpu className="w-5 h-5 text-emerald-400" strokeWidth={1.5} />
-          <span>6. Model Context Protocol (MCP) Setup</span>
-        </h2>
-        <p className="type-body text-zinc-400">
-          Git for Prompts natively supports Anthropic&apos;s open Model Context Protocol. Connect Cursor, Claude Desktop, or Windsurf directly to inspect prompts and run evaluations inside your chat agent.
+        <h2 className="type-h2 text-zinc-100">6. Model Context Protocol (MCP) setup</h2>
+        <p className="type-body text-zinc-400 max-w-3xl">
+          Git for Prompts supports Anthropic&apos;s open Model Context Protocol. Connect Cursor, Claude Desktop, or Windsurf to inspect prompts and run evaluations inside your chat agent.
         </p>
-        <div className="p-5 rounded-2xl bg-bg-card border border-zinc-800/90 space-y-3">
-          <h3 className="type-h3 text-zinc-200">Cursor / Claude Desktop Config (.cursor/mcp.json)</h3>
-          <div className="bg-zinc-950 p-4 rounded-xl font-mono text-xs text-zinc-300 overflow-x-auto">
+        <div className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 space-y-3">
+          <h3 className="type-h3 text-zinc-100">
+            Cursor / Claude Desktop config (<code className="font-mono text-[0.9em] text-zinc-300">.cursor/mcp.json</code>)
+          </h3>
+          <div className={codeBlock}>
             <pre>{`{
   "mcpServers": {
     "gitforprompts": {
@@ -198,21 +176,17 @@ export default function DevelopersPage() {
         </div>
       </section>
 
-      {/* API Deprecation & Sunset Policy */}
-      <section className="space-y-4 border-t border-zinc-800/90 pt-8">
-        <h2 className="type-h2 text-zinc-100 flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-zinc-400" strokeWidth={1.5} />
-          <span>7. Versioning &amp; 90-Day Sunset Deprecation Policy</span>
-        </h2>
-        <p className="type-body text-zinc-400">
-          Our API follows strict semantic URI versioning (<code className="text-emerald-400 font-mono text-xs">/api/v1</code>). We guarantee backward compatibility for all stable endpoints.
+      <section className="space-y-4">
+        <h2 className="type-h2 text-zinc-100">7. Versioning and the 90-day deprecation policy</h2>
+        <p className="type-body text-zinc-400 max-w-3xl">
+          The API follows semantic URI versioning (<code className={inlineCode}>/api/v1</code>). We guarantee backward compatibility for all stable endpoints.
         </p>
-        <div className="p-5 rounded-2xl bg-bg-card border border-zinc-800/90 space-y-2 type-body text-zinc-400">
-          <p>
-            <strong>Deprecation Notice:</strong> Any endpoint scheduled for retirement will emit standard HTTP <code className="text-amber-400 font-mono text-xs">Deprecation: true</code> and <code className="text-amber-400 font-mono text-xs">Sunset: &lt;HTTP-date&gt;</code> headers.
+        <div className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 space-y-3">
+          <p className="type-body text-zinc-400">
+            <strong className="font-semibold text-zinc-200">Deprecation notice:</strong> any endpoint scheduled for retirement will emit standard HTTP <code className={inlineCode}>Deprecation: true</code> and <code className={inlineCode}>Sunset: &lt;HTTP-date&gt;</code> headers.
           </p>
-          <p>
-            <strong>90-Day Grace Period:</strong> Deprecated endpoints are guaranteed to remain fully functional for a minimum of 90 calendar days following official notification before being retired.
+          <p className="type-body text-zinc-400">
+            <strong className="font-semibold text-zinc-200">90-day grace period:</strong> deprecated endpoints remain fully functional for at least 90 calendar days after official notification before they are retired.
           </p>
         </div>
       </section>

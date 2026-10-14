@@ -14,6 +14,8 @@ interface DashboardOverviewProps {
   stats: DashboardStats;
   createHref?: string;
   emptyState?: React.ReactNode;
+  /** The landing replica renders the title as plain text so the page keeps one H1. */
+  titleTag?: 'h1' | 'p';
 }
 
 /**
@@ -25,24 +27,25 @@ export function DashboardOverview({
   stats,
   createHref = '/dashboard/new',
   emptyState,
+  titleTag: TitleTag = 'h1',
 }: DashboardOverviewProps) {
   const metrics = [
     { label: 'Total prompts', value: String(stats.totalPrompts), tone: 'text-zinc-100' },
     { label: 'Total versions', value: String(stats.totalVersions), tone: 'text-zinc-100' },
-    { label: 'Avg pass rate', value: stats.avgPassRate, tone: 'text-emerald-300' },
+    { label: 'Avg pass rate', value: stats.avgPassRate, tone: stats.avgPassRate === '—' ? 'text-zinc-100' : 'text-emerald-300' },
     { label: 'API credentials', value: String(stats.totalKeys), tone: 'text-zinc-100' },
   ];
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="flex items-center justify-between gap-4 border-b border-zinc-800/90 pb-5">
+      <div className="flex flex-col items-start gap-4 border-b border-zinc-800/90 pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="type-page-title text-zinc-100">Prompts</h1>
+          <TitleTag className="type-page-title text-zinc-100">Prompts</TitleTag>
           <p className="type-small text-zinc-400 mt-1">
             Manage, version, diff, and evaluate your prompt templates.
           </p>
         </div>
-        <Link href={createHref} className="btn-primary shrink-0">
+        <Link href={createHref} className="btn-primary w-full shrink-0 sm:w-auto">
           Create prompt
         </Link>
       </div>

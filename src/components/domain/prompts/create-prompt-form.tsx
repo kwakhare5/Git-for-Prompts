@@ -46,10 +46,10 @@ export function CreatePromptForm() {
           placeholder="e.g. Customer Support AI Agent..."
           autoComplete="off"
           autoFocus
-          className="w-full min-h-11 rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-600 outline-none font-mono focus:border-zinc-600"
+          className="w-full min-h-11 rounded-lg border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-zinc-600"
         />
         {errors.name && (
-          <p className="type-small text-rose-300 font-mono">{errors.name.message}</p>
+          <p className="type-small text-rose-300">{errors.name.message}</p>
         )}
       </div>
 
@@ -65,40 +65,40 @@ export function CreatePromptForm() {
           placeholder="Purpose and business context of this prompt bundle..."
           autoComplete="off"
           rows={3}
-          className="w-full rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-600 outline-none font-mono focus:border-zinc-600"
+          className="w-full min-h-11 rounded-lg border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-zinc-600"
         />
         {errors.description && (
-          <p className="type-small text-rose-300 font-mono">{errors.description.message}</p>
+          <p className="type-small text-rose-300">{errors.description.message}</p>
         )}
       </div>
 
-      {/* Engine Default Pill */}
-      <div className="rounded-xl border border-zinc-800 bg-bg-page p-3 type-small text-zinc-300 flex items-center justify-between font-mono">
+      {/* Engine Default */}
+      <div className="flex items-center justify-between type-small text-zinc-300 pt-3 border-t border-zinc-800/60">
         <span>Initial Engine Preset:</span>
-        <span className="font-semibold bg-emerald-500/10 text-emerald-300 px-2.5 py-0.5 rounded border border-emerald-500/20">
+        <span className="font-semibold bg-emerald-500/10 text-emerald-300 px-2.5 py-0.5 rounded-md border border-emerald-500/20">
           groq/{DEFAULT_GROQ_EXECUTION_MODEL}
         </span>
       </div>
 
       {/* Root error */}
       {errors.root && (
-        <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 type-small text-rose-300 font-mono">
+        <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 type-small text-rose-300">
           {errors.root.message}
         </p>
       )}
 
       {/* Actions */}
-      <div className="flex items-center gap-3 pt-2 font-mono">
+      <div className="flex items-center gap-3 pt-2">
         <button
           type="submit"
           disabled={isPending}
-          className="min-h-11 px-5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold shadow-xs btn-interactive disabled:opacity-50"
+          className="btn-primary btn-interactive disabled:opacity-50"
         >
           {isPending ? "Creating Repository…" : "+ Initialize Prompt Repository"}
         </button>
         <Link
           href="/dashboard"
-          className="min-h-11 px-3 inline-flex items-center type-small text-zinc-400 hover:text-zinc-200 tab-interactive"
+          className="btn-ghost tab-interactive"
         >
           Cancel
         </Link>

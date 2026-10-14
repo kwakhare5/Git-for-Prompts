@@ -33,7 +33,7 @@ export function BundleModelTab({ bundle, onUpdateModelConfig, minHeight = '680px
 
   return (
     <div className="p-6 flex flex-col gap-6 font-sans bg-bg-card" style={{ minHeight }}>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-xl font-mono">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-xl">
         {/* Provider */}
         <div className="flex flex-col gap-1.5 font-sans">
           <label htmlFor="bundle-provider" className="type-label text-zinc-300">
@@ -49,10 +49,10 @@ export function BundleModelTab({ bundle, onUpdateModelConfig, minHeight = '680px
                 const models = DEFAULT_MODELS[provider] ?? [];
                 if (models.length > 0) onUpdateModelConfig('model', models[0]);
               }}
-              className="w-full appearance-none border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 bg-bg-page font-mono outline-none focus:border-zinc-600 cursor-pointer transition-colors [color-scheme:dark]"
+              className="w-full appearance-none border border-zinc-800 rounded-lg pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 bg-bg-page outline-none focus:border-zinc-600 cursor-pointer transition-colors [color-scheme:dark]"
             >
               {PROVIDERS.map((p) => (
-                <option key={p.value} value={p.value} className="bg-bg-page text-zinc-100 font-mono">
+                <option key={p.value} value={p.value} className="bg-bg-page text-zinc-100">
                   {p.label}
                 </option>
               ))}
@@ -73,7 +73,7 @@ export function BundleModelTab({ bundle, onUpdateModelConfig, minHeight = '680px
             onChange={(e) => onUpdateModelConfig('model', e.target.value)}
             list="bundle-model-suggestions"
             placeholder="e.g. llama-3.3-70b-versatile"
-            className="border border-zinc-800 rounded-xl px-3.5 py-2.5 min-h-11 type-small font-mono text-zinc-100 bg-bg-page outline-none focus:border-zinc-600"
+            className="border border-zinc-800 rounded-lg px-3.5 py-2.5 min-h-11 type-small text-zinc-100 bg-bg-page outline-none focus:border-zinc-600"
           />
           <datalist id="bundle-model-suggestions">
             {currentModels.map((m) => (
@@ -86,7 +86,7 @@ export function BundleModelTab({ bundle, onUpdateModelConfig, minHeight = '680px
         <div className="flex flex-col gap-2 font-sans">
           <label htmlFor="bundle-temperature" className="type-label text-zinc-300 flex items-center justify-between">
             <span>Temperature</span>
-            <span className="font-mono text-blue-300 type-number">{bundle.modelConfig.temperature ?? 0.7}</span>
+            <span className="text-blue-300 type-number">{bundle.modelConfig.temperature ?? 0.7}</span>
           </label>
           <input
             id="bundle-temperature"
@@ -117,12 +117,12 @@ export function BundleModelTab({ bundle, onUpdateModelConfig, minHeight = '680px
             step="256"
             value={bundle.modelConfig.maxTokens ?? 1024}
             onChange={(e) => onUpdateModelConfig('maxTokens', parseInt(e.target.value, 10))}
-            className="border border-zinc-800 rounded-xl px-3.5 py-2.5 min-h-11 type-small font-mono text-zinc-100 bg-bg-page outline-none focus:border-zinc-600"
+            className="border border-zinc-800 rounded-lg px-3.5 py-2.5 min-h-11 type-small text-zinc-100 bg-bg-page outline-none focus:border-zinc-600"
           />
         </div>
       </div>
 
-      <div className="p-4 rounded-xl bg-bg-page border border-zinc-800 font-mono type-small text-zinc-300 max-w-xl flex items-center gap-3 flex-wrap">
+      <div className="pt-4 border-t border-zinc-800/60 type-small text-zinc-300 max-w-xl flex items-center gap-3 flex-wrap">
         <span className="text-zinc-500">Config Header:</span>
         <span className="font-semibold text-blue-300">{bundle.modelConfig.provider}/{bundle.modelConfig.model}</span>
         <span className="text-zinc-400 type-number">· temp={bundle.modelConfig.temperature ?? 0.7}</span>
