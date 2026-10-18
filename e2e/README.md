@@ -14,10 +14,14 @@ authenticated dashboard (Clerk). The harness is local-only.
   `postgresql://postgres:postgres@localhost:5432/git_for_prompts` in the
   dev-server environment. This overrides the Neon URL that lives in
   `.env.local` (Next.js never overwrites an existing process env value).
-- A config-load guard resolves the effective `DATABASE_URL`
-  (webServer override > `process.env` > `.env.local`) and throws before any
-  test runs if the host is not `localhost` / `127.0.0.1` / `::1`, or if it is a
-  `neon.tech` host. Tests never touch the hosted Neon database.
+- A config-load guard validates the forced local URL, and refuses to run if the
+  shell exported a non-local (or Neon) `DATABASE_URL`. Tests never touch the
+  hosted Neon database.
+
+Note: Next 16 allows only one dev server per project directory. If another
+`next dev` is already running in this repo (for example on port 3000), the
+harness cannot start its own and fails with "Another next dev server is already
+running". Stop that server before running the harness.
 
 The local PostgreSQL container (`gfp-postgres`, port 5432, database
 `git_for_prompts`) must be running and migrated.
@@ -32,6 +36,13 @@ Dashboard specs sign in through Clerk. They need a dedicated test user with
 
 Put them in the environment or in `.env.local` (the config reads `.env.local`
 for these two keys only; values are never printed).
+
+The current test user was created through the Clerk Backend API with a
+`+clerk_test` email. Clerk asks for a second factor on new devices; the spec
+fills the fixed dev-instance code `424242`, and waits ~2.5s for Clerk to prepare
+the code before submitting (submitting earlier shows "You need to send a
+verification code"). Clerk's default after-sign-in URL is the marketing home, so
+the spec then opens `/dashboard` explicitly.
 
 There is no auth bypass and the middleware is not weakened. If the variables
 are missing, every test in `e2e/dashboard.spec.ts` is reported as **skipped**

@@ -22,8 +22,8 @@ test.describe('Landing Page Interactive Widgets', () => {
     await expect(page.getByText('Avg pass rate', { exact: true })).toBeVisible();
     await expect(page.getByText('API credentials', { exact: true })).toBeVisible();
 
-    // Demo prompt repository is present in the embedded list.
-    await expect(page.getByText('customer-support-agent')).toBeVisible();
+    // Demo prompt repository is present in the embedded list (and the sidebar).
+    await expect(page.getByText('customer-support-agent').first()).toBeVisible();
   });
 
   test('Developer FAQ - Expand and Collapse Accordion Items', async ({ page }) => {

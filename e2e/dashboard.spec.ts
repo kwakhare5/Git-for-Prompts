@@ -18,7 +18,7 @@
  * - Generate an API key, then two-step revoke it (cleanup)
  */
 
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const MISSING_CREDENTIALS_REASON =
   'Missing E2E_TEST_EMAIL / E2E_TEST_PASSWORD. Dashboard tests need a dedicated Clerk ' +
@@ -69,34 +69,30 @@ async function signIn(page: Page) {
   await passwordField.fill(password);
   await page.getByRole('button', { name: /^continue$/i }).click();
 
-  await page.waitForURL(/\/dashboard(\/)?(\?.*)?$/, { timeout: 20_000 });
-}
+  // Dev-instance test emails (+clerk_test) accept the fixed code 424242 when
+  // Clerk asks for a second factor. The OTP field auto-submits on six digits.
+  await page.waitForFunction(
+    () => {
+      const path = window.location.pathname;
+      return path.includes('factor-two') || path === '/' || path.startsWith('/dashboard');
+    },
+    undefined,
+    { timeout: 20_000 }
+  );
 
-async function signOut(page: Page, testInfo: TestInfo) {
-  try {
-    const userButton = page
-      .locator('[aria-label="Open user button"]')
-      .or(page.getByRole('button', { name: /open user button/i }))
-      .first();
-    await userButton.click({ timeout: 10_000 });
-
-    const signOutItem = page
-      .getByRole('menuitem', { name: /sign out/i })
-      .or(page.getByRole('button', { name: /sign out/i }))
-      .or(page.getByText(/^sign out$/i))
-      .first();
-    await signOutItem.click({ timeout: 10_000 });
-
-    await page.waitForURL(/\/$/, { timeout: 10_000 });
-  } catch (error) {
-    // Do not hide cleanup failures: log which test failed to sign out and why.
-    const detail = error instanceof Error ? error.message.split('\n')[0] : String(error);
-    console.warn(
-      `[e2e] Sign-out cleanup failed for "${testInfo.title}": ${detail}. ` +
-        'The browser context is closed anyway and this session is not reused by later tests.'
-    );
-    testInfo.annotations.push({ type: 'warning', description: `Sign-out failed: ${detail}` });
+  if (page.url().includes('factor-two')) {
+    const codeField = page.getByLabel(/verification code/i);
+    await expect(codeField).toBeVisible({ timeout: 10_000 });
+    // Clerk prepares the email code shortly after the factor screen mounts;
+    // filling before that shows "You need to send a verification code".
+    await page.waitForTimeout(2500);
+    await codeField.fill('424242');
+    await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 20_000 });
   }
+
+  // Clerk's default after-sign-in URL is the marketing home; open the studio.
+  await page.goto('/dashboard');
+  await page.waitForURL(/\/dashboard(\/)?(\?.*)?$/, { timeout: 20_000 });
 }
 
 // ─── Prompt lifecycle (serial: one prompt, created once and cleaned up) ───────
@@ -111,10 +107,6 @@ test.describe('Dashboard — prompt lifecycle', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page);
-  });
-
-  test.afterEach(async ({ page }, testInfo) => {
-    await signOut(page, testInfo);
   });
 
   test.afterAll(() => {
@@ -135,9 +127,7 @@ test.describe('Dashboard — prompt lifecycle', () => {
 
   test('creates a new prompt and lands on its detail page', async ({ page }) => {
     await page.goto('/dashboard');
-    // Empty dashboards show "+ Create Blank Prompt"; populated ones show
-    // "+ Create New Prompt". The starter-bundle action is a button, not a link.
-    await page.getByRole('link', { name: /create (new|blank) prompt/i }).click();
+    await page.getByRole('main').getByRole('link', { name: /create prompt/i }).first().click();
 
     await page.getByLabel(/repository name/i).fill(promptName);
     await page.getByLabel(/description/i).fill('Created by the E2E suite');
@@ -202,10 +192,6 @@ test.describe('Dashboard — API keys', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page);
-  });
-
-  test.afterEach(async ({ page }, testInfo) => {
-    await signOut(page, testInfo);
   });
 
   test('generates a key, shows it once, and revokes it with two-step confirmation', async ({
