@@ -17,8 +17,8 @@ export async function generateMetadata({
   const { id } = await params;
   return promptPageMetadata(
     id,
-    (name) => `${name ?? 'Prompt'} · Git for Prompts`,
-    'Prompt · Git for Prompts'
+    (name) => name ?? 'Prompt',
+    'Prompt'
   );
 }
 

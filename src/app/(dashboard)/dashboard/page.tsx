@@ -7,7 +7,7 @@ import { DashboardOverview } from "@/components/domain/dashboard/dashboard-overv
 import { CreateSamplePromptButton } from "@/components/domain/prompts/create-sample-prompt-button";
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: "Dashboard · Git for Prompts" };
+export const metadata = { title: "Dashboard" };
 
 async function getPromptsWithStats(userId: string) {
   const userPrompts = await db
