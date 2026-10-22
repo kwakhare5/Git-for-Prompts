@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Webhooks · Git for Prompts',
+  title: 'Webhooks',
   description: 'Register webhook URLs to receive notifications when new prompt versions are saved.',
 };
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CreatePromptForm } from "@/components/domain/prompts/create-prompt-form";
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: "New Prompt — Git for Prompts" };
+export const metadata = { title: "New Prompt" };
 
 export default function NewPromptPage() {
   return (
