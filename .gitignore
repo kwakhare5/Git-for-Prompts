@@ -72,3 +72,6 @@ next-env.d.ts
 
 # scratch logs
 /.scratch-*.log
+
+# local skill / handoff scratch output (screenshots, notes)
+/.scratch/
