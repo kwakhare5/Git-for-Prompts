@@ -22,8 +22,16 @@ test.describe('Landing Page Interactive Widgets', () => {
     await expect(page.getByText('Avg pass rate', { exact: true })).toBeVisible();
     await expect(page.getByText('API credentials', { exact: true })).toBeVisible();
 
-    // Demo prompt repository is present in the embedded list (and the sidebar).
-    await expect(page.getByText('customer-support-agent').first()).toBeVisible();
+    // The framed preview is an inert picture of a populated dashboard: the
+    // fixture asks for starter-bundle-shaped data and nothing inside can take
+    // focus or navigate.
+    const preview = page.locator(
+      '[role="img"][aria-label*="Preview of the Git for Prompts dashboard"]'
+    );
+    await expect(preview).toBeVisible();
+    await expect(preview).toHaveAttribute('inert', '');
+    await expect(preview.getByText('code-reviewer-v3').first()).toBeVisible();
+    await expect(preview.getByText('support-triage-agent').first()).toBeVisible();
   });
 
   test('Developer FAQ - Expand and Collapse Accordion Items', async ({ page }) => {
