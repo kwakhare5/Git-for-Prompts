@@ -25,7 +25,7 @@ export function DeveloperFooter() {
               <li><a href="https://github.com/kwakhare5/Git-for-Prompts/tree/main/packages/core" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">packages/core</a></li>
               <li><a href="https://github.com/kwakhare5/Git-for-Prompts/tree/main/packages/cli" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">packages/cli</a></li>
               <li><Link href="/dashboard" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">Dashboard</Link></li>
-              <li><a href="https://github.com/kwakhare5/Git-for-Prompts/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">Bundle Zod Spec</a></li>
+              <li><a href="https://github.com/kwakhare5/Git-for-Prompts/blob/main/packages/core/src/bundle.ts" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">Bundle schema</a></li>
             </ul>
           </div>
 
@@ -37,7 +37,7 @@ export function DeveloperFooter() {
               <li><Link href="/contact" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">Contact &amp; Support</Link></li>
               <li><Link href="/privacy" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">Privacy Policy</Link></li>
               <li><a href="/llms.txt" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">Agent Index (llms.txt)</a></li>
-              <li><Link href="/dashboard/api-keys" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">API Keys API</Link></li>
+              <li><Link href="/dashboard/api-keys" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-zinc-100 transition-colors">API keys</Link></li>
             </ul>
           </div>
 

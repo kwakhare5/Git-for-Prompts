@@ -96,7 +96,7 @@ git-for-prompts/
 │   │   └── api/
 │   │       ├── markdown/route.ts    # AcceptMarkdown content negotiation handler
 │   │       ├── status/route.ts      # Health check and service status endpoint
-│   │       ├── v1/mcp/route.ts      # Model Context Protocol server manifest
+│   │       ├── v1/mcp/route.ts      # Model Context Protocol discovery manifest (serves mcp.json)
 │   │       ├── v1/openapi.json/     # Scoped OpenAPI 3.1 spec with CORS headers
 │   │       ├── v1/prompts/          # REST endpoints: prompt listing and creation
 │   │       ├── v1/prompts/[id]/

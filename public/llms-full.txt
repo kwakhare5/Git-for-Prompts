@@ -6,7 +6,7 @@
 
 ## 1. System Overview
 
-Git for Prompts is a developer toolkit and cloud platform providing version control semantics for AI prompts. Just as Git revolutionized source code collaboration, Git for Prompts brings immutability, branching, diffing, automated evaluations, and CI/CD pipelines to system prompts, user templates, and model configurations.
+Git for Prompts is a developer toolkit and cloud platform providing version control semantics for AI prompts. Just as Git revolutionized source code collaboration, Git for Prompts brings immutability, diffing, automated evaluations, and CI/CD pipelines to system prompts, user templates, and model configurations.
 
 ### Target Audience
 - AI engineers designing prompt chains and agent workflows.
@@ -46,7 +46,8 @@ Git for Prompts is a developer toolkit and cloud platform providing version cont
    - Server-side API keys are hashed with SHA-256 before storage. The plaintext key is shown only once at creation time.
 
 4. **SSRF Guardrails**:
-   - External test execution and webhooks route through strict SSRF guards blocking internal private IPs (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, cloud metadata `169.254.169.254`).
+   - Webhook delivery routes through strict SSRF guards blocking internal private IPs (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, cloud metadata `169.254.169.254`).
+   - Prompt evaluations only contact fixed provider APIs (Groq, OpenRouter); they accept no user-supplied URLs.
 
 ---
 
@@ -157,14 +158,16 @@ Create a new prompt repository.
 
 ---
 
-## 6. Model Context Protocol (MCP) Integration
+## 6. Model Context Protocol (MCP) Discovery
 
-Git for Prompts exposes standard MCP tools for integration into Claude Desktop, Cursor, or autonomous agent frameworks.
+Git for Prompts publishes an MCP discovery manifest that describes its prompt tool surface for agent frameworks.
 
-Discovery Manifest: `https://gitforprompts.vercel.app/.well-known/mcp.json`
+Discovery Manifest: `https://gitforprompts.vercel.app/.well-known/mcp.json` (also served at `/api/v1/mcp`)
 
-Supported Tools:
+Declared Tools:
 - `gfp_list_prompts`: Returns array of prompt summaries.
 - `gfp_get_prompt_version`: Returns complete prompt bundle for a given version.
 - `gfp_run_test_suite`: Runs local or remote test cases against specified models.
 - `gfp_create_prompt`: Create a new prompt repository with system prompt, user template, and model configuration.
+
+The manifest is a discovery document, not a live protocol endpoint. Agents execute these operations through the authenticated REST API in section 5 using a `gfp_live_` key.

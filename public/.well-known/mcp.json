@@ -2,7 +2,7 @@
   "$schema": "https://modelcontextprotocol.io/schema/mcp-manifest.json",
   "name": "git-for-prompts",
   "version": "1.0.0",
-  "description": "Model Context Protocol server for Git for Prompts version control, diffing, and evaluation studio.",
+  "description": "Tool surface manifest for the Git for Prompts version control, diffing, and evaluation studio.",
   "homepage": "https://gitforprompts.vercel.app",
   "repository": "https://github.com/kwakhare5/git-for-prompts",
   "transport": {
@@ -21,7 +21,10 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "limit": { "type": "number", "description": "Maximum number of prompts to return" }
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of prompts to return"
+          }
         }
       }
     },
@@ -30,10 +33,18 @@
       "description": "Retrieve system prompt, user template, and model hyperparameter bundle for a given prompt version.",
       "parameters": {
         "type": "object",
-        "required": ["promptId"],
+        "required": [
+          "promptId"
+        ],
         "properties": {
-          "promptId": { "type": "string", "description": "Unique prompt repository ID" },
-          "versionNumber": { "type": "number", "description": "Optional specific version number (defaults to latest)" }
+          "promptId": {
+            "type": "string",
+            "description": "Unique prompt repository ID"
+          },
+          "versionNumber": {
+            "type": "number",
+            "description": "Optional specific version number (defaults to latest)"
+          }
         }
       }
     },
@@ -42,9 +53,14 @@
       "description": "Execute automated evaluation test cases against dual AI models for a prompt.",
       "parameters": {
         "type": "object",
-        "required": ["promptId"],
+        "required": [
+          "promptId"
+        ],
         "properties": {
-          "promptId": { "type": "string", "description": "Unique prompt repository ID" }
+          "promptId": {
+            "type": "string",
+            "description": "Unique prompt repository ID"
+          }
         }
       }
     },
@@ -53,12 +69,27 @@
       "description": "Create a new prompt repository with system prompt, user template, and model configuration.",
       "parameters": {
         "type": "object",
-        "required": ["name", "systemPrompt"],
+        "required": [
+          "name",
+          "systemPrompt"
+        ],
         "properties": {
-          "name": { "type": "string", "description": "Kebab-case name of the prompt repository" },
-          "description": { "type": "string", "description": "Description of prompt purpose" },
-          "systemPrompt": { "type": "string", "description": "Initial system prompt" },
-          "userTemplate": { "type": "string", "description": "User template with variables" }
+          "name": {
+            "type": "string",
+            "description": "Kebab-case name of the prompt repository"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of prompt purpose"
+          },
+          "systemPrompt": {
+            "type": "string",
+            "description": "Initial system prompt"
+          },
+          "userTemplate": {
+            "type": "string",
+            "description": "User template with variables"
+          }
         }
       }
     }
