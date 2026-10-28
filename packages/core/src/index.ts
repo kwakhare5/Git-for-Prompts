@@ -39,9 +39,23 @@ export {
 
 // Storage: adapter interface + shared entity types
 export {
+  type TestSplit,
+  type AttemptStatus,
+  type HumanLabelValue,
+  type CompareVerdict,
   type Prompt,
   type Version,
   type TestCase,
+  type Attempt,
+  type HumanLabel,
+  type JudgeCheck,
+  type CompareReport,
+  type HeldOutRun,
+  type NewTestCaseInput,
+  type NewAttemptInput,
+  type NewJudgeCheckInput,
+  type NewCompareReportInput,
+  type NewHeldOutRunInput,
   type StorageAdapter,
 } from './storage.js';
 

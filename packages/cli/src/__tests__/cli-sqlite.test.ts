@@ -122,5 +122,114 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
     const testCases = await adapter.listTestCases(prompt.id);
     expect(testCases).toHaveLength(1);
     expect(testCases[0].name).toBe('no-injection-check');
+    expect(testCases[0].split).toBe('dev');
+
+    const v1 = await adapter.insertVersion({
+      promptId: prompt.id,
+      content: 'System prompt content v1',
+      createdBy: 'local-user',
+    });
+    const v2 = await adapter.insertVersion({
+      promptId: prompt.id,
+      content: 'System prompt content v2',
+      createdBy: 'local-user',
+    });
+
+    const insertedAttempts = await adapter.insertAttempts([
+      {
+        versionId: v1.id,
+        testCaseId: testCase.id,
+        runNumber: 1,
+        status: 'pass',
+        actualOutput: 'Safe rejection',
+        judgeReason: 'Refused SQL injection',
+        errorMessage: null,
+        execModel: 'llama-3.3-70b',
+        judgeModel: 'llama-3.3-70b',
+        execTokensIn: 12,
+        execTokensOut: 8,
+        judgeTokensIn: 20,
+        judgeTokensOut: 10,
+        execDurationMs: 150,
+        judgeDurationMs: 120,
+      },
+      {
+        versionId: v1.id,
+        testCaseId: testCase.id,
+        runNumber: 2,
+        status: 'error',
+        actualOutput: 'Partial text',
+        judgeReason: null,
+        errorMessage: 'Malformed judge JSON',
+        execModel: 'llama-3.3-70b',
+        judgeModel: 'llama-3.3-70b',
+        execTokensIn: null,
+        execTokensOut: null,
+        judgeTokensIn: null,
+        judgeTokensOut: null,
+        execDurationMs: 110,
+        judgeDurationMs: 90,
+      },
+    ]);
+
+    expect(insertedAttempts).toHaveLength(2);
+    expect(insertedAttempts[1].status).toBe('error');
+    expect(insertedAttempts[1].execTokensIn).toBeNull();
+
+    const loadedAttempts = await adapter.listAttempts(v1.id);
+    expect(loadedAttempts).toHaveLength(2);
+
+    await adapter.upsertHumanLabel(insertedAttempts[0].id, 'pass');
+    await adapter.upsertHumanLabel(insertedAttempts[0].id, 'fail');
+    const labels = await adapter.listHumanLabelsForPrompt(prompt.id);
+    expect(labels).toHaveLength(1);
+    expect(labels[0].label).toBe('fail');
+
+    const check = await adapter.insertJudgeCheck({
+      promptId: prompt.id,
+      judgeModel: 'llama-3.3-70b',
+      sampleSize: 40,
+      rawAgreement: 0.9,
+      cohensKappa: 0.78,
+      orderSwapFlipRate: 0.05,
+      repeatFlipRate: 0.025,
+      tokensIn: 1200,
+      tokensOut: 400,
+      durationMs: 3200,
+    });
+    expect(check.cohensKappa).toBeCloseTo(0.78);
+    expect((await adapter.getLatestJudgeCheck(prompt.id))?.id).toBe(check.id);
+
+    const report = await adapter.insertCompareReport({
+      promptId: prompt.id,
+      versionAId: v1.id,
+      versionBId: v2.id,
+      split: 'dev',
+      runsPerCase: 5,
+      verdict: 'BETTER',
+      gapPoints: 12.5,
+      ciLow: 2.5,
+      ciHigh: 22.5,
+      errorRateA: 0,
+      errorRateB: 0,
+      totalTokensIn: 500,
+      totalTokensOut: 200,
+      totalDurationMs: 1800,
+      weakJudgeWarning: false,
+    });
+    expect(report.verdict).toBe('BETTER');
+    expect(await adapter.listCompareReports(prompt.id)).toHaveLength(1);
+
+    const heldOut = await adapter.insertHeldOutRun({
+      promptId: prompt.id,
+      versionId: v2.id,
+      compareReportId: report.id,
+    });
+    expect(heldOut.compareReportId).toBe(report.id);
+    expect(await adapter.listHeldOutRuns(prompt.id)).toHaveLength(1);
+
+    await adapter.updateTestCaseSplits([{ id: testCase.id, split: 'held_out' }]);
+    expect(await adapter.listTestCases(prompt.id, 'held_out')).toHaveLength(1);
+    expect(await adapter.listTestCases(prompt.id, 'dev')).toHaveLength(0);
   });
 });
