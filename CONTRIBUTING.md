@@ -23,13 +23,19 @@ By participating in this project, you are expected to uphold our Code of Conduct
 1. Fork the repo and create your branch from `main`.
 2. If you've added code that should be tested, add tests.
 3. If you've changed APIs, update the documentation.
-4. Ensure the test suite passes.
-5. Make sure your code lints (`pnpm lint`).
-6. Submit a pull request!
+4. Run the local done-check:
+   - `pnpm test` — Vitest suite against local PostgreSQL only (the config refuses hosted databases such as Neon)
+   - `pnpm lint`
+   - `pnpm exec tsc --noEmit`
+   - `pnpm build`
+   - Optional browser checks: `pnpm test:e2e` (dev server on :3100) or, after a build, `pnpm exec playwright test --config playwright.prod.config.ts`
+5. Submit a pull request.
+
+Agents working in this repo can use the project skills instead of remembering the order: `.agents/skills/full-verify` (complete local gate) and `.agents/skills/visual-verify` (screenshots + measured UI checks at 1440/390).
 
 ## Development Setup
 
-See the [README.md](README.md) for detailed setup instructions.
+See the [README.md](README.md) for detailed setup instructions. Project rules for agents live in `AGENTS.md`; design tokens in `DESIGN.md`; architecture notes in `ARCHITECTURE.md`.
 
 ## Style Guide
 

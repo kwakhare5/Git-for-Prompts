@@ -30,6 +30,8 @@
 
 A local-first prompt package manager and version control system for AI engineering. Version, diff, evaluate, and deploy prompts like production code.
 
+Live studio: [gitforprompts.vercel.app](https://gitforprompts.vercel.app)
+
 Git for Prompts (`gitforprompts`) treats prompt templates, hyperparameter configs, tools, and output schemas as immutable, versioned code units. Keep prompt history in an in-process WebAssembly SQLite database, run regression evaluations in your terminal against your configured provider, and push to a collaborative cloud studio with transactional advisory locks.
 
 ## Key Features
@@ -123,6 +125,8 @@ pnpm db:push
 
 ### 6. Build Shared Packages & Start Development Server
 
+`pnpm build` compiles `@gfp/core` (the app imports its `dist/`, so this is required once before `pnpm dev`) and the Next.js app:
+
 ```bash
 pnpm build
 pnpm dev
@@ -141,12 +145,13 @@ Git-for-Prompts/
 ├── packages/
 │   ├── core/                        # @gfp/core: Domain bundle types, diff calculation, variable interpolation
 │   └── cli/                         # gitforprompts CLI: sql.js WebAssembly SQLite repository, commands (init, add, run, diff, push, pull)
+├── .agents/skills/                  # Project-only verification skills: full-verify (complete local gate) + visual-verify (measured UI proof)
 ├── src/
-│   ├── app/                         # Next.js 16.3.1 App Router (16 static routes + 9 API route handlers)
+│   ├── app/                         # Next.js 16.3.1 App Router (16 pages + 8 API route handlers)
 │   │   ├── (auth)/                  # Clerk authentication flows (sign-in, sign-up)
 │   │   ├── (dashboard)/             # Authenticated workspace layout
 │   │   │   └── dashboard/           # Studio dashboard: prompt repositories, versions, test runner, diff, API keys, webhooks
-│   │   ├── (landing)/               # High-contrast marketing homepage with real-time prompt editor preview
+│   │   ├── (landing)/               # High-contrast marketing homepage with the inert dashboard replica
 │   │   ├── about/, contact/, privacy/ # Static trust anchor pages & security disclosures
 │   │   ├── developers/              # Public API documentation, CLI quickstart, & MCP instructions
 │   │   └── api/                     # Edge & serverless API route handlers
@@ -155,13 +160,15 @@ Git-for-Prompts/
 │   │       └── cron/                # Scheduled regression tests handler
 │   ├── components/
 │   │   ├── domain/                  # Studio feature components (prompts/, diff/, testing/, dashboard/, api-keys/)
-│   │   ├── layout/                  # Dashboard sidebar, feedback modal, header bars
-│   │   └── website/                 # Landing page sections, Navbar, DeveloperFooter, hero preview, showcase
+│   │   ├── layout/                  # Dashboard sidebar + shell, account button, feedback modal, header bars, relative time
+│   │   └── website/                 # Landing sections, Navbar, DeveloperFooter, DashboardHeroScreen (inert replica), showcases
 │   ├── db/                          # Drizzle ORM schema definitions and PostgreSQL connection client
 │   └── lib/                         # Server actions, authentication guards, SSRF validator, rate limiting
 ├── public/                          # Static assets, icon.svg, llms.txt, openapi.json, .well-known/mcp.json
 ├── docker-compose.yml               # Local PostgreSQL container configuration
-└── vitest.config.ts                 # Hermetic Vitest test runner configuration (293 passing tests)
+├── playwright.config.ts             # E2E on a dev server (:3100, local Postgres only)
+├── playwright.prod.config.ts        # E2E on a production build (next start :3100, run pnpm build first)
+└── vitest.config.ts                 # Hermetic Vitest test runner configuration (295 passing tests)
 ```
 
 ### Request Lifecycle
@@ -283,12 +290,15 @@ webhooks
 
 | Variable | Description | Default |
 |---|---|---|
+| `DATABASE_URL_UNPOOLED` | Direct (non-pooled) Neon URL used by `drizzle-kit` for schema work | — |
+| `DB_MAX_CONNECTIONS` | Max Postgres connections per app instance | `20` |
 | `GROQ_API_KEY` | Groq LLM API key for automated test evaluations | — |
 | `OPENROUTER_API_KEY` | OpenRouter LLM API key used as fallback for evaluations | — |
 | `UPSTASH_REDIS_REST_URL` | Upstash Redis URL for distributed rate limiting | In-memory fallback if unset |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis token | In-memory fallback if unset |
 | `CRON_SECRET` | Secret token to authenticate scheduled cron triggers | — |
 | `NEXT_PUBLIC_APP_URL` | Canonical URL of the web platform | `http://localhost:3000` |
+| `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` | Dedicated Clerk test user for Playwright (test-only, never shipped) | — |
 
 ---
 
@@ -298,7 +308,11 @@ webhooks
 |---|---|
 | `pnpm dev` | Start local Next.js development server with Turbopack |
 | `pnpm build` | Build `@gfp/core` and compile Next.js production build |
+| `pnpm start` | Serve the production build |
 | `pnpm test` | Run complete Vitest suite (unit, BOLA security, and real DB integration) |
+| `pnpm test:coverage` | Same suite with coverage reporting |
+| `pnpm test:e2e` | Playwright E2E against a dev server on :3100 (local Postgres only) |
+| `pnpm exec tsc --noEmit` | TypeScript check across the workspace |
 | `pnpm lint` | Run ESLint validation across the workspace |
 | `pnpm db:push` | Push Drizzle schema changes directly to PostgreSQL |
 | `pnpm kill` | Terminate dangling processes on development ports 3000 and 3001 |
@@ -314,7 +328,7 @@ Tests run only against local PostgreSQL. The suite refuses to start if `DATABASE
 ### Running Tests
 
 ```bash
-# Run all 150 integration & unit tests
+# Run all 295 integration & unit tests (27 files)
 pnpm test
 
 # Run tests in watch mode during development
@@ -324,7 +338,7 @@ pnpm test -- --watch
 pnpm test src/lib/__tests__/authorization-bola.test.ts
 ```
 
-### Test Organization (19 Test Suites, 150 Passing Tests)
+### Test Organization (27 Test Files, 295 Passing Tests)
 
 - **Security & Authorization**:
   - `src/lib/__tests__/authorization-bola.test.ts`: Cross-tenant Broken Object Level Authorization (BOLA) security matrix verifying tenant isolation across prompts, versions, API keys, test cases, and webhooks.
@@ -334,6 +348,7 @@ pnpm test src/lib/__tests__/authorization-bola.test.ts
   - `src/lib/__tests__/rate-limit.test.ts`: Upstash Redis rate limiting and in-memory fallback guards.
 - **Database & Server Actions**:
   - `src/lib/__tests__/actions.test.ts`: Server action mutations for prompt repositories, bundles, versions, and webhooks.
+  - `src/lib/actions/__tests__/sample.test.ts`: Starter-bundle action; three consecutive calls create distinct names (`code-reviewer-v3`, `-2`, `-3`) against the unique `(owner, name)` index.
   - `src/lib/__tests__/database-correctness.test.ts`: Advisory locking (`pg_advisory_xact_lock`) and JSONB bundle preservation.
   - `src/lib/__tests__/concurrency.test.ts`: Multi-threaded parallel push conflict avoidance and auto-increment version numbering.
   - `src/lib/actions/__tests__/tests.test.ts`: Evaluation test case execution, A/B version comparison, and metric assertion scoring.
@@ -344,9 +359,28 @@ pnpm test src/lib/__tests__/authorization-bola.test.ts
   - `packages/cli/src/__tests__/cli-sqlite.test.ts`: WebAssembly SQLite repository creation, offline snapshot storage, and schema migrations.
   - `packages/core/src/__tests__/`: Bundle serialization, variable interpolation (`{{var}}`), and semantic diff computation.
 
+### Browser E2E (Playwright)
+
+- `pnpm test:e2e` starts a dev server on port `3100` against local PostgreSQL (refuses Neon) and runs the landing + authenticated dashboard specs. It cannot run while another `next dev` holds this directory.
+- Production mode: `pnpm build`, then `pnpm exec playwright test --config playwright.prod.config.ts` — starts `next start -p 3100` instead of a dev server.
+- Dashboard specs sign in through Clerk with the dedicated test user (`E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD`, dev-instance second factor `424242`). Missing credentials make the specs skip visibly, never pass silently.
+
+### Verification Skills (`.agents/skills`)
+
+Project-only skills an agent can invoke for honest proof:
+
+- `full-verify` — runs the complete local gate in order: `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, then the production E2E suite on :3100; refuses non-local databases and reports each command's exit code.
+- `visual-verify` — Playwright screenshots at 1440 and 390 for every route, plus measured checks (one visible h1, no horizontal overflow, 44px phone targets, no sub-12px text, font families, no uppercase-tracked labels, no mono outside literal code).
+
 ---
 
 ## Deployment
+
+### Current Production Status
+
+- Live at [gitforprompts.vercel.app](https://gitforprompts.vercel.app) on Vercel, backed by Neon PostgreSQL (production branch).
+- Deployed with `npx vercel --prod`; a `git push` alone does not create a deployment.
+- Clerk is currently on the **development instance**. Clerk production requires a custom domain you own (a `*.vercel.app` URL cannot hold the required DNS records), so the live-keys swap is deferred until then. To finish later: `clerk deploy --domain <domain>` → add the printed DNS records → set the live `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` in the Vercel production environment → `npx vercel --prod`.
 
 ### Vercel (Production Cloud Platform)
 
@@ -355,9 +389,10 @@ pnpm test src/lib/__tests__/authorization-bola.test.ts
 3. Add the required environment variables:
    - `DATABASE_URL`: Neon pooled PostgreSQL connection string (`-pooler` host).
    - `DATABASE_URL_UNPOOLED`: Neon direct connection string, used by Drizzle Kit for migrations.
-   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` & `CLERK_SECRET_KEY`: Production Clerk keys (`pk_live_...`).
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` & `CLERK_SECRET_KEY`: Clerk keys (live keys once a custom domain exists).
    - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`: Upstash Redis instance.
-4. Deploy.
+   - `CRON_SECRET`: authenticates the scheduled regression-test cron.
+4. Deploy with `npx vercel --prod`.
 
 ### Docker Self-Hosting
 

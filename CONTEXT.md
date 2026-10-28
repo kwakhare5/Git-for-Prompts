@@ -26,7 +26,7 @@
 3. API Keys stored as SHA-256 lookup hash (`keyLookupHash`) — never store plaintext, never show full key after creation
 4. All AI calls in Server Actions or API routes — never in Client Components
 5. `revalidatePath()` after every DB mutation
-6. `font-mono` on ALL prompt text and AI output — prompts are code
+6. Literal code renders in system mono — prompt text, AI output and CLI commands. Everything else (labels, numbers, headings, body) is sans: Plus Jakarta Sans for UI, Instrument Serif 400 for display/section headings.
 7. Rate limiting via Upstash Redis applies to all API Key usage and all public API routes
 8. Webhooks fire after DB commit — always fire-and-forget (`void`), never `await`
 9. All version inserts (create, restore, push) MUST go through `insertNextVersion` — advisory lock is mandatory
@@ -75,18 +75,21 @@ _Schema source of truth: `src/db/schema.ts`_
 | Feature | Status | File |
 |---------|--------|------|
 | Auth (sign-in/sign-up) | 🟢 Live | `app/(auth)/` — Clerk route group |
-| Dashboard | 🟢 Live | `app/(dashboard)/dashboard/page.tsx` + `prompt-repositories-list.tsx` |
-| Create / edit prompt | 🟢 Live | `lib/actions/prompts.ts` + `components/bundle-editor.tsx` |
-| Version diff | 🟢 Live | `components/diff-viewer.tsx` |
-| A/B compare | 🟢 Live | `components/compare-runner.tsx` |
+| Dashboard | 🟢 Live | `app/(dashboard)/dashboard/page.tsx` + `domain/dashboard/prompt-repositories-list.tsx` (sortable table + grid) |
+| Create / edit prompt | 🟢 Live | `lib/actions/prompts.ts` + `domain/prompts/bundle-editor.tsx` |
+| Sample starter bundle | 🟢 Live | `lib/actions/sample.ts` + `domain/prompts/create-sample-prompt-button.tsx` (next-free-name, inline errors) |
+| Version diff | 🟢 Live | `domain/diff/diff-viewer.tsx` |
+| A/B compare | 🟢 Live | `domain/diff/compare-runner.tsx` |
 | Test runner | 🟢 Live | `lib/actions/tests.ts` + `lib/test-runner.ts` |
-| Variable interpolation | 🟢 Live | `lib/variables.ts` + `@gfp/core` |
-| API keys | 🟢 Live | `components/api-keys-manager.tsx` |
+| Variable interpolation | 🟢 Live | `packages/core` + `lib/validations.ts` |
+| API keys | 🟢 Live | `domain/api-keys/api-keys-manager.tsx` |
 | Public API GET | 🟢 Live | `app/api/v1/prompts/[id]/latest/route.ts` |
 | Push API POST | 🟢 Live | `app/api/v1/prompts/[id]/versions/route.ts` |
 | Webhooks | 🟢 Live | `lib/webhooks.ts` + `app/(dashboard)/dashboard/webhooks/` |
 | gfp CLI (SQLite Wasm) | 🟢 Live | `packages/cli/src/index.ts` |
 | Scheduled regression cron | 🟢 Live | `app/api/cron/regression-tests/route.ts` |
+| Landing hero replica | 🟢 Live | `components/website/DashboardHeroScreen.tsx` — real components, inert frame |
+| Verification skills | 🟢 Live | `.agents/skills/full-verify` + `.agents/skills/visual-verify` |
 
 ---
 
@@ -120,31 +123,40 @@ src/
 │       └── cron/regression-tests/       ← Scheduled regression test cron
 ├── components/
 │   ├── domain/
-│   │   ├── dashboard/prompt-repositories-list.tsx ← Real dashboard prompt list
+│   │   ├── dashboard/
+│   │   │   ├── dashboard-overview.tsx    ← Title, metrics strip, empty/list switch
+│   │   │   └── prompt-repositories-list.tsx ← Controls + sortable table + grid (one module)
 │   │   ├── prompts/
 │   │   │   ├── prompt-editor.tsx        ← Monaco editor
-│   │   │   └── version-history.tsx      ← Commit timeline & tags
-│   │   ├── bundle/bundle-editor.tsx     ← Visual bundle editor
-│   │   ├── diff/diff-viewer.tsx         ← Monaco diff
-│   │   ├── compare/compare-runner.tsx   ← A/B comparison runner
-│   │   ├── tests/test-runner.tsx        ← Test suite runner
+│   │   │   ├── bundle-editor.tsx        ← Visual bundle editor
+│   │   │   ├── version-history.tsx      ← Commit timeline & tags
+│   │   │   └── create-sample-prompt-button.tsx ← Starter bundle button
+│   │   ├── diff/
+│   │   │   ├── diff-viewer.tsx          ← Monaco diff
+│   │   │   └── compare-runner.tsx       ← A/B comparison runner
+│   │   ├── testing/test-runner.tsx      ← Test suite runner
 │   │   └── api-keys/api-keys-manager.tsx ← API key management
-│   ├── dashboard/feedback-modal.tsx     ← In-app user feedback widget
-│   ├── website/                         ← HeroSection, BentoFeatures, EngineShowcase, FaqFooter
-│   └── ui-tokens.tsx                    ← Design system primitives
+│   ├── layout/
+│   │   ├── dashboard-sidebar.tsx        ← Sidebar + shell + mobile drawer
+│   │   ├── sidebar-user-button.tsx      ← Clerk account block (avatar + name + email)
+│   │   ├── feedback-modal.tsx           ← In-app feedback widget
+│   │   └── top-header-bar.tsx           ← Sticky breadcrumb bar
+│   └── website/                         ← Landing sections, Navbar, DeveloperFooter, DashboardHeroScreen, ui-tokens
 └── lib/
     ├── actions/
     │   ├── prompts.ts                   ← CRUD + visibility toggle
     │   ├── versions.ts                  ← create, restore (exports insertNextVersion)
+    │   ├── sample.ts                    ← Starter bundle (prompt + v1 + test case, transactional)
     │   ├── tests.ts                     ← test runner actions
     │   └── webhooks.ts                  ← webhook CRUD actions
     ├── api-auth.ts                      ← Shared API key auth module
     ├── security/ssrf.ts                 ← Outbound SSRF firewall & DNS IP-pinning
     ├── test-runner.ts                   ← Deep TestRunner module
     ├── webhooks.ts                      ← HMAC-SHA256 delivery & SSRF protection
-    ├── variables.ts                     ← {{var}} extraction + interpolation
     └── ai.ts                            ← Groq + OpenRouter client
 ```
+
+_Package-level checks: `playwright.config.ts` (dev :3100), `playwright.prod.config.ts` (prod build :3100), `.agents/skills/` (verification skills)._
 
 ---
 
@@ -224,6 +236,12 @@ src/
 | 2026-09-06 | Agentic Web Standards & Content Negotiation | Implement Accept: text/markdown negotiation on /, deploy /llms.txt, live MCP discovery manifest, and machine-readable agent 404 recovery |
 | 2026-09-06 | Trust Anchors, OpenAPI 3.1 & Post-Launch Infra | Static /about, /contact, and /privacy trust pages, RFC 9116 security.txt, OpenAPI 3.1 spec at /openapi.json, CORS for /api/v1/*, IndexNow protocol, and in-app dashboard feedback modal |
 | 2026-09-06 | Content Copy De-Slopping & Terminology Standardization | Overhaul landing page & dashboard copy into direct, human, developer-first language; standardize on 'Prompt' and 'Prompt Bundle' |
+| 2026-12-06 | Neon PostgreSQL cutover | Supabase retired; pooled URL for app traffic, unpooled for Drizzle Kit; tests and E2E refuse hosted hosts |
+| 2026-12-06 | Sans-only type system | Plus Jakarta Sans for every UI element, Instrument Serif 400 for display headings, system mono only for literal code |
+| 2026-12-06 | Dashboard consolidation + blue action colour | One `prompt-repositories-list` module (controls, table, grid) with sortable columns; blue = actions/active, emerald/rose/amber = states |
+| 2026-12-06 | Inert hero replica | Landing hero renders the real dashboard components at a fixed canvas as an `inert` image role; fixture mirrors a populated starter-bundle account |
+| 2026-12-06 | Project verification skills | `.agents/skills/full-verify` and `visual-verify` encode the done-check and measured UI proof |
+| 2026-12-06 | Ship on Clerk development instance | Clerk production needs DNS records on a domain we own; key swap deferred until a custom domain exists |
 
 ---
 
@@ -238,3 +256,8 @@ _Append-only. Never repeat these._
 | 2026-07-24 | `webhooks.ts`: `&&` used instead of Drizzle `and()` | ownerId filter was silently dropped — all users' webhooks fired for every save |
 | 2026-07-24 | `push route`: race condition on `versionNumber` | Two concurrent pushes could both read same max version; fixed with `pg_advisory_xact_lock` |
 | 2026-07-24 | Test isolation: `afterAll` didn't clean `test_results` | FK violation silently swallowed; cleanup now runs in order: results → cases → versions → prompts |
+| 2026-12-06 | Page titles rendered "· Git for Prompts · Git for Prompts" | Root layout template appends the brand; pages now set bare titles |
+| 2026-12-06 | Starter bundle button silently failed after first click | Fixed name `code-reviewer-v3` collided with unique (owner, name); `createSamplePrompt()` picks the next free name and surfaces errors inline |
+| 2026-12-06 | Sidebar showed `v1` for every repository | Layout never fetched version counts; added a left-joined `count(versions.id)` |
+| 2026-12-06 | Hero preview links navigated away and showed staged data | Frame is `inert`; fixture mirrors a populated starter-bundle account (4 prompts / 10 versions / 91%) |
+| 2026-12-06 | Clerk avatar stayed 28px despite size classes | Clerk's unlayered stylesheet won; fixed with a `.cl-userButtonTrigger .cl-avatarBox` override at 44px |
