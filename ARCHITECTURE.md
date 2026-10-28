@@ -70,7 +70,7 @@ git-for-prompts/
 │       ├── package.json
 │       └── tsconfig.json
 │
-├── src/                             # Next.js 16.3.1 cloud SaaS app (16 pages + 8 API route handlers)
+├── src/                             # Next.js 16.3.1 studio app (13 pages + 7 API route handlers)
 │   ├── app/
 │   │   ├── (auth)/                  # Route group — auth pages (sign-in, sign-up)
 │   │   ├── (dashboard)/             # Route group — protected app layout
@@ -90,13 +90,11 @@ git-for-prompts/
 │   │   │           └── tests/       # Test suite runner
 │   │   ├── (landing)/               # Marketing landing page (force-static, sub-50ms TTFB)
 │   │   │   └── page.tsx             # Landing page with interactive hero and showcase
-│   │   ├── about/, contact/, privacy/ # Static trust anchor pages & security policy
-│   │   ├── developers/              # Public API documentation, CLI quickstart, & MCP instructions
+│   │   ├── about/                   # Project story and engineering highlights
 │   │   ├── not-found.tsx            # Agent-friendly 404 with machine-readable recovery paths
 │   │   └── api/
 │   │       ├── markdown/route.ts    # AcceptMarkdown content negotiation handler
 │   │       ├── status/route.ts      # Health check and service status endpoint
-│   │       ├── v1/mcp/route.ts      # Model Context Protocol discovery manifest (serves mcp.json)
 │   │       ├── v1/openapi.json/     # Scoped OpenAPI 3.1 spec with CORS headers
 │   │       ├── v1/prompts/          # REST endpoints: prompt listing and creation
 │   │       ├── v1/prompts/[id]/
@@ -126,7 +124,7 @@ git-for-prompts/
 │       ├── webhooks.ts              # HMAC-SHA256 webhook delivery
 │       └── ai.ts                    # Groq + OpenRouter client
 │
-├── public/                          # Static assets (icon.svg, llms.txt, openapi.json, .well-known/mcp.json)
+├── public/                          # Static assets (icon.svg, openapi.json)
 ├── .agents/skills/                  # Project-only verification skills (full-verify, visual-verify)
 ├── docker-compose.yml               # Local PostgreSQL container configuration
 ├── playwright.config.ts             # E2E harness — dev server on :3100, local Postgres only
@@ -312,8 +310,8 @@ gitforprompts pull <prompt-name>
 | 2026-08 | User-provided API key for local evals | No key storage on our side. User controls their own provider. |
 | 2026-08 | MIT license | Maximum adoption and community trust |
 | 2026-09 | Speed Insights & Edge Caching | Removed RootLayout blocking auth, enabling sub-50ms TTFB static cache HIT |
-| 2026-09 | Agentic Standards & MCP Discovery | Added Accept: text/markdown negotiation, public/llms.txt, and /api/v1/mcp endpoint |
-| 2026-09 | Public Developer Portal & OpenAPI 3.1 | Interactive /developers portal with scoped OpenAPI 3.1 schema and CORS headers |
+| 2026-09 | Agentic Standards & MCP Discovery | Added Accept: text/markdown negotiation; llms.txt and /api/v1/mcp removed 2026-12 with the public-product surface |
+| 2026-09 | Developer Portal & OpenAPI 3.1 | Interactive /developers portal with scoped OpenAPI 3.1 schema and CORS headers; portal removed 2026-12, spec remains at /openapi.json |
 | 2026-10 | Module Decomposition & Ponytail Audit | Decomposed oversized files (>250 LOC) into focused single-responsibility modules |
 | 2026-10 | Hermetic Zero-Mock Verification | 150/150 tests pass hermetically in CI without ambient external API keys |
 | 2026-10 | Semantic Git History Curation | Curated 304 commits to 150 clean semantic commits matching engineering timeline |

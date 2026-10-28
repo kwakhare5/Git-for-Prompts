@@ -6,7 +6,7 @@ type PageShellProps = {
 };
 
 /**
- * Shared outer frame for the /about, /privacy, /contact and /developers pages:
+ * Shared outer frame for standalone content pages:
  * page background, centred 72rem column, 64/80px section rhythm, developer footer.
  */
 export function PageShell({ children }: PageShellProps) {

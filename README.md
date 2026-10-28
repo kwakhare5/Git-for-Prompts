@@ -22,7 +22,7 @@
   <a href="#getting-started">Quickstart</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#testing">Testing</a> &nbsp;·&nbsp;
-  <a href="#deployment">Deployment</a>
+  <a href="#demo-deployment">Demo</a>
 
 </div>
 
@@ -30,7 +30,7 @@
 
 A local-first prompt package manager and version control system for AI engineering. Version, diff, evaluate, and deploy prompts like production code.
 
-Live studio: [gitforprompts.vercel.app](https://gitforprompts.vercel.app)
+Live demo: [gitforprompts.vercel.app](https://gitforprompts.vercel.app) — a portfolio project, not a production service.
 
 Git for Prompts (`gitforprompts`) treats prompt templates, hyperparameter configs, tools, and output schemas as immutable, versioned code units. Keep prompt history in an in-process WebAssembly SQLite database, run regression evaluations in your terminal against your configured provider, and push to a collaborative cloud studio with transactional advisory locks.
 
@@ -42,7 +42,6 @@ Git for Prompts (`gitforprompts`) treats prompt templates, hyperparameter config
 - **Automated Regression Evals**: Execute batch test cases against live models (Groq, OpenRouter, OpenAI, Anthropic, Ollama) and score responses against criteria.
 - **Advisory-Locked Cloud Sync**: Synchronize local prompt snapshots with cloud PostgreSQL using transaction-level advisory locks (`pg_advisory_xact_lock`) to eliminate push collisions.
 - **Zero Plaintext Key Storage**: Cloud API keys are stored as one-way SHA-256 hashes. Local CLI tests execute using your local shell environment variables.
-- **Agent & MCP Ready**: MCP discovery manifest at `/.well-known/mcp.json` (also `/api/v1/mcp`) describes the prompt tool surface for autonomous agents; execution goes through the authenticated REST API. `llms.txt` and Markdown content negotiation round out agent-friendly access.
 - **HMAC-Signed Webhooks**: Fire-and-forget `version.created` payloads with HMAC-SHA256 signatures to trigger downstream deployment pipelines. The `X-GFP-Signature: sha256=<hex>` header is HMAC-SHA256 of the raw body keyed by the SHA-256 hash of the webhook secret, so recipients hash the secret once before verifying.
 
 ---
@@ -147,16 +146,14 @@ Git-for-Prompts/
 │   └── cli/                         # gitforprompts CLI: sql.js WebAssembly SQLite repository, commands (init, add, run, diff, push, pull)
 ├── .agents/skills/                  # Project-only verification skills: full-verify (complete local gate) + visual-verify (measured UI proof)
 ├── src/
-│   ├── app/                         # Next.js 16.3.1 App Router (16 pages + 8 API route handlers)
+│   ├── app/                         # Next.js 16.3.1 App Router (13 pages + 7 API route handlers)
 │   │   ├── (auth)/                  # Clerk authentication flows (sign-in, sign-up)
 │   │   ├── (dashboard)/             # Authenticated workspace layout
 │   │   │   └── dashboard/           # Studio dashboard: prompt repositories, versions, test runner, diff, API keys, webhooks
 │   │   ├── (landing)/               # High-contrast marketing homepage with the inert dashboard replica
-│   │   ├── about/, contact/, privacy/ # Static trust anchor pages & security disclosures
-│   │   ├── developers/              # Public API documentation, CLI quickstart, & MCP instructions
+│   │   ├── about/                   # Project story and engineering highlights
 │   │   └── api/                     # Edge & serverless API route handlers
 │   │       ├── v1/prompts/          # REST endpoints: name resolution, prompt creation, latest snapshot, version commit
-│   │       ├── v1/mcp/              # MCP Server manifest endpoint
 │   │       └── cron/                # Scheduled regression tests handler
 │   ├── components/
 │   │   ├── domain/                  # Studio feature components (prompts/, diff/, testing/, dashboard/, api-keys/)
@@ -164,7 +161,7 @@ Git-for-Prompts/
 │   │   └── website/                 # Landing sections, Navbar, DeveloperFooter, DashboardHeroScreen (inert replica), showcases
 │   ├── db/                          # Drizzle ORM schema definitions and PostgreSQL connection client
 │   └── lib/                         # Server actions, authentication guards, SSRF validator, rate limiting
-├── public/                          # Static assets, icon.svg, llms.txt, openapi.json, .well-known/mcp.json
+├── public/                          # Static assets (icon.svg, openapi.json)
 ├── docker-compose.yml               # Local PostgreSQL container configuration
 ├── playwright.config.ts             # E2E on a dev server (:3100, local Postgres only)
 ├── playwright.prod.config.ts        # E2E on a production build (next start :3100, run pnpm build first)
@@ -374,22 +371,22 @@ Project-only skills an agent can invoke for honest proof:
 
 ---
 
-## Deployment
+## Demo deployment
 
-### Current Production Status
+### Current Demo Status
 
-- Live at [gitforprompts.vercel.app](https://gitforprompts.vercel.app) on Vercel, backed by Neon PostgreSQL (production branch).
+- Live demo at [gitforprompts.vercel.app](https://gitforprompts.vercel.app) on Vercel, backed by Neon PostgreSQL.
 - Deployed with `npx vercel --prod`; a `git push` alone does not create a deployment.
-- Clerk is currently on the **development instance**. Clerk production requires a custom domain you own (a `*.vercel.app` URL cannot hold the required DNS records), so the live-keys swap is deferred until then. To finish later: `clerk deploy --domain <domain>` → add the printed DNS records → set the live `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` in the Vercel production environment → `npx vercel --prod`.
+- Clerk runs on the **development instance**. This is a portfolio project, so no production keys or custom domain are planned.
 
-### Vercel (Production Cloud Platform)
+### Vercel (hosting)
 
 1. Connect your repository to Vercel.
 2. In Project Settings, set Build Command to `pnpm build`.
 3. Add the required environment variables:
    - `DATABASE_URL`: Neon pooled PostgreSQL connection string (`-pooler` host).
    - `DATABASE_URL_UNPOOLED`: Neon direct connection string, used by Drizzle Kit for migrations.
-   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` & `CLERK_SECRET_KEY`: Clerk keys (live keys once a custom domain exists).
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` & `CLERK_SECRET_KEY`: Clerk development-instance keys.
    - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`: Upstash Redis instance.
    - `CRON_SECRET`: authenticates the scheduled regression-test cron.
 4. Deploy with `npx vercel --prod`.

@@ -20,22 +20,11 @@ export default function RootNotFound() {
           </p>
         </div>
 
-        {/* Machine-Readable Recovery Section for AI Agents */}
         <div className="p-4 rounded-xl bg-bg-page border border-zinc-800 text-left font-mono text-xs space-y-2">
           <div className="type-label text-zinc-500">
-            Agent Recovery Links
+            Quick links
           </div>
           <ul className="space-y-1.5 text-blue-400">
-            <li>
-              <a href="/llms.txt" className="hover:underline">
-                → /llms.txt (Agent Instructions &amp; Docs)
-              </a>
-            </li>
-            <li>
-              <Link href="/developers" className="hover:underline">
-                → /developers (Developer Portal &amp; API)
-              </Link>
-            </li>
             <li>
               <a href="/sitemap.xml" className="hover:underline">
                 → /sitemap.xml (Public Routes)
@@ -51,14 +40,21 @@ export default function RootNotFound() {
                 → /dashboard (Prompt Repositories)
               </Link>
             </li>
+            <li>
+              <a
+                href="https://github.com/kwakhare5/Git-for-Prompts"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:underline"
+              >
+                → GitHub Repository
+              </a>
+            </li>
           </ul>
         </div>
 
         <div>
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center h-10 px-6 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-mono font-bold transition-colors shadow-xs"
-          >
+          <Link href="/" className="btn-primary">
             ← Return to Homepage
           </Link>
         </div>

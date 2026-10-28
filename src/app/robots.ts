@@ -12,13 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: [
           '/',
           '/about',
-          '/contact',
-          '/privacy',
-          '/developers',
-          '/llms.txt',
-          '/llms-full.txt',
           '/openapi.json',
-          '/.well-known/',
           '/sign-in',
           '/sign-up',
         ],

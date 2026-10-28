@@ -45,21 +45,18 @@ Every prompt version encapsulates:
 
 - Website & Studio: https://gitforprompts.vercel.app
 - GitHub Repository: https://github.com/kwakhare5/Git-for-Prompts
-- About & Mission: https://gitforprompts.vercel.app/about
-- Contact & Support: https://gitforprompts.vercel.app/contact
-- Privacy Policy: https://gitforprompts.vercel.app/privacy
-- Agent Index: https://gitforprompts.vercel.app/llms.txt
-- Model Context Protocol (MCP): https://gitforprompts.vercel.app/.well-known/mcp.json
+- About: https://gitforprompts.vercel.app/about
+- OpenAPI Spec: https://gitforprompts.vercel.app/openapi.json
 
 ## REST API Reference
 
 Base URL: \`https://gitforprompts.vercel.app/api/v1\`
 Authorization: \`Bearer <gfp_api_key>\`
 
-- \`GET /api/v1/prompts\` — List all prompt repositories.
+- \`GET /api/v1/prompts?name=<name>\` — Resolve a prompt name to its ID.
 - \`GET /api/v1/prompts/:id/latest\` — Fetch latest active version snapshot.
-- \`GET /api/v1/prompts/:id/versions\` — List immutable commit history.
 - \`POST /api/v1/prompts\` — Create new prompt repository.
+- \`POST /api/v1/prompts/:id/versions\` — Push a new immutable version.
 `;
 
 export async function GET() {

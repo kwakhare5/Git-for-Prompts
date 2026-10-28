@@ -403,3 +403,11 @@ At the end of a session with meaningful changes:
 - **Still broken / unproven:** Clerk live keys remain deferred until a custom domain exists; verification-skill scripts are proven on the 2026-12-06 production build but not yet re-run after future changes.
 - **Metric context:** Repo at `d9d1380`; doc sweep run 2026-12-06; Lighthouse 13.7.0 figures referenced from the same-day live run (landing 100/99, about 100/100, developers 100/100, sign-in 96/73).
 - **Engineering references:** `README.md`, `AGENTS.md`, `ARCHITECTURE.md`, `CONTEXT.md`, `CONTRIBUTING.md`, `DESIGN.md`, `e2e/README.md`.
+
+#### Work card: Portfolio scope — public-product surfaces removed
+- **Problem / tension:** The project was framed as a public SaaS (trust pages, developer portal, agent discovery files, launch-gated Clerk decisions) while the actual goal is a resume/portfolio demo.
+- **Change / decision:** Deleted `/privacy`, `/contact`, `/developers`, `public/llms.txt`, `public/llms-full.txt`, `public/.well-known/mcp.json`, `/api/v1/mcp`, and the Google/IndexNow verification files; kept the REST API, OpenAPI spec, and API-keys dashboard. The footer is now brand + GitHub/Contribute/License + copyright. `/about` became an engineering case study. Primary buttons keep the quiet tinted blue; added a muted rose `.btn-danger` for destructive actions. README/AGENTS/ARCHITECTURE/CONTEXT reposition the repo as a portfolio demo with Clerk permanently on the development instance; sitemap, robots, markdown, JSON-LD and the 404 page were cleaned to match.
+- **Proof:** `pnpm test` exit 0, `pnpm lint` exit 0, `pnpm exec tsc --noEmit` exit 0, `pnpm build` exit 0, production Playwright 8/8 passed against `next start` on :3100. Tree now has 13 pages and 7 API route handlers; a `privacy|contact|developers|llms|mcp` sweep over `src` returns no hits.
+- **Still broken / unproven:** The live Vercel site still serves the removed pages until the next `npx vercel --prod`; deployment was not run in this round.
+- **Metric context:** Local PostgreSQL on 5432; 2026-12-06; quiet tinted-blue palette restored after a short-lived solid-blue experiment.
+- **Engineering references:** `src/components/website/DeveloperFooter.tsx`, `src/app/about/page.tsx`, `src/app/globals.css`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/api/markdown/route.ts`, `src/app/not-found.tsx`.

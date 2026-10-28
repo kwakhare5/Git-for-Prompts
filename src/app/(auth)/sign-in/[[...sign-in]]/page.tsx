@@ -87,9 +87,7 @@ export default function SignInPage() {
               <label htmlFor="password" className="type-label text-zinc-300 block">
                 Password
               </label>
-              <Link href="/contact" className="type-small text-zinc-500 hover:text-zinc-300">
-                Forgot password?
-              </Link>
+              <span className="type-small text-zinc-500">Forgot password?</span>
             </div>
             <input
               id="password"

@@ -17,13 +17,6 @@ export function JsonLd() {
           "name": "Karan Wakhare",
           "url": "https://github.com/kwakhare5"
         },
-        "contactPoint": {
-          "@type": "ContactPoint",
-          "contactType": "maintainer support",
-          "email": "kwakhare5@gmail.com",
-          "url": "https://gitforprompts.vercel.app/contact",
-          "availableLanguage": "English",
-        },
       },
       {
         "@type": "WebSite",
