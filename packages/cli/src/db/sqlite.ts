@@ -17,7 +17,6 @@ import type {
   Prompt,
   Version,
   TestCase,
-  TestResult,
 } from '@gfp/core';
 import type { PromptBundle } from '@gfp/core';
 import { runMigrations } from './migrations.js';
@@ -51,7 +50,6 @@ import {
   mapPrompt,
   mapVersion,
   mapTestCase,
-  mapTestResult,
 } from './mappers.js';
 
 // ─── SQLite Adapter ──────────────────────────────────────────────────────────
@@ -197,47 +195,5 @@ export class SqliteStorageAdapter implements StorageAdapter {
     this.save();
     const rows = query(this.db, 'SELECT * FROM test_cases WHERE id = ?', [id]);
     return mapTestCase(rows[0]);
-  }
-
-  // ── Test results ──
-
-  async getTestResults(versionId: string): Promise<TestResult[]> {
-    const rows = query(
-      this.db,
-      'SELECT * FROM test_results WHERE version_id = ? ORDER BY run_at DESC',
-      [versionId]
-    );
-    return rows.map(mapTestResult);
-  }
-
-  async upsertTestResult(result: Omit<TestResult, 'id' | 'runAt'>): Promise<TestResult> {
-    const id = randomUUID();
-    this.db.run(
-      `INSERT INTO test_results (id, version_id, test_case_id, passed, actual_output, score)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(version_id, test_case_id) DO UPDATE SET
-         passed = excluded.passed,
-         actual_output = excluded.actual_output,
-         score = excluded.score,
-         run_at = datetime('now')`,
-      [id, result.versionId, result.testCaseId, result.passed ? 1 : 0, result.actualOutput, result.score ?? null]
-    );
-    this.save();
-
-    const rows = query(
-      this.db,
-      'SELECT * FROM test_results WHERE version_id = ? AND test_case_id = ?',
-      [result.versionId, result.testCaseId]
-    );
-    return mapTestResult(rows[0]);
-  }
-
-  async bulkUpsertTestResults(results: Omit<TestResult, 'id' | 'runAt'>[]): Promise<TestResult[]> {
-    const upserted: TestResult[] = [];
-    for (const result of results) {
-      const r = await this.upsertTestResult(result);
-      upserted.push(r);
-    }
-    return upserted;
   }
 }

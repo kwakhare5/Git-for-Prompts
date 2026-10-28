@@ -47,17 +47,4 @@ export function runMigrations(db: Database): void {
       created_at TEXT DEFAULT (datetime('now'))
     )
   `);
-
-  db.run(`
-    CREATE TABLE IF NOT EXISTS test_results (
-      id TEXT PRIMARY KEY,
-      version_id TEXT NOT NULL REFERENCES versions(id) ON DELETE CASCADE,
-      test_case_id TEXT NOT NULL REFERENCES test_cases(id) ON DELETE CASCADE,
-      passed INTEGER NOT NULL,
-      actual_output TEXT NOT NULL,
-      score INTEGER,
-      run_at TEXT DEFAULT (datetime('now')),
-      UNIQUE(version_id, test_case_id)
-    )
-  `);
 }

@@ -7,14 +7,11 @@ import {
   createVersionSchema,
   restoreVersionSchema,
   createTestCaseSchema,
-  runTestsSchema,
-  runComparisonSchema,
 } from '../validations';
 
 // RFC 4122 compliant UUID v4 strings (Version digit is 4, variant digit is 8/9/a/b)
 const VALID_UUID_1 = '6cf98889-4d6c-4a25-86e6-b4c397fdabcd';
 const VALID_UUID_2 = 'a2b2c2d2-e2f2-4242-82b2-c2d2e2f2a2b2';
-const VALID_UUID_3 = '12345678-1234-4234-8234-123456789abc';
 
 describe('Validation Schemas', () => {
   describe('Prompt Schemas', () => {
@@ -143,19 +140,6 @@ describe('Validation Schemas', () => {
       };
       const parsed = createTestCaseSchema.safeParse(invalid);
       expect(parsed.success).toBe(false);
-    });
-
-    it('validates test run and comparisons schemas', () => {
-      const runParsed = runTestsSchema.safeParse({
-        versionId: VALID_UUID_2,
-      });
-      expect(runParsed.success).toBe(true);
-
-      const compareParsed = runComparisonSchema.safeParse({
-        versionIdA: VALID_UUID_2,
-        versionIdB: VALID_UUID_3,
-      });
-      expect(compareParsed.success).toBe(true);
     });
   });
 });

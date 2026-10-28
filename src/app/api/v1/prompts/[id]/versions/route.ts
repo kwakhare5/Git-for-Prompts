@@ -3,7 +3,6 @@ import { db } from '@/db';
 import { prompts } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { checkRateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
-import { fireWebhooks } from '@/lib/webhooks';
 import { authenticateApiKey } from '@/lib/api-auth';
 import { insertNextVersion } from '@/lib/actions/versions';
 import { createVersionApiSchema, type CreateVersionInput } from '@/lib/validations';
@@ -109,17 +108,6 @@ export async function POST(
         createdBy: ownerId,
       })
     );
-
-    void fireWebhooks(ownerId, {
-      event: 'version.created',
-      promptId,
-      promptName: prompt.name,
-      versionId: newVersion.id,
-      versionNumber: newVersion.versionNumber,
-      commitMessage: newVersion.commitMessage ?? null,
-      variables: newVersion.variables,
-      createdAt: newVersion.createdAt,
-    });
 
     return NextResponse.json(
       {

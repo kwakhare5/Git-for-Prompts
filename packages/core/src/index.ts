@@ -42,21 +42,8 @@ export {
   type Prompt,
   type Version,
   type TestCase,
-  type TestResult,
   type StorageAdapter,
 } from './storage.js';
-
-// Eval: provider interface, test runner, concurrency, JSON extraction
-export {
-  type ChatMessage,
-  type AIProvider,
-  type TestCaseInput,
-  type EvalAttempt,
-  extractJson,
-  runWithConcurrency,
-  runSingleTestCase,
-  runEvaluations,
-} from './eval.js';
 
 // Diff: structural bundle comparison
 export {

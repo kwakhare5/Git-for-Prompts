@@ -3,7 +3,6 @@ import type {
   Prompt,
   Version,
   TestCase,
-  TestResult,
   PromptBundle,
 } from '@gfp/core';
 
@@ -61,18 +60,6 @@ export function mapTestCase(row: RawRow): TestCase {
     inputText: row['input_text'] as string,
     expectedCriteria: row['expected_criteria'] as string,
     createdAt: row['created_at'] as string,
-  };
-}
-
-export function mapTestResult(row: RawRow): TestResult {
-  return {
-    id: row['id'] as string,
-    versionId: row['version_id'] as string,
-    testCaseId: row['test_case_id'] as string,
-    passed: (row['passed'] as number) === 1,
-    actualOutput: row['actual_output'] as string,
-    score: (row['score'] as number) ?? null,
-    runAt: row['run_at'] as string,
   };
 }
 

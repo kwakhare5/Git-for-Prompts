@@ -24,7 +24,6 @@ import { cmdAdd } from './commands/add.js';
 import { cmdList } from './commands/list.js';
 import { cmdHistory } from './commands/history.js';
 import { cmdDiff } from './commands/diff.js';
-import { cmdRun } from './commands/run.js';
 import { cmdAuth } from './commands/auth.js';
 import { cmdPush } from './commands/push.js';
 import { cmdPull } from './commands/pull.js';
@@ -93,19 +92,6 @@ program
   .description('Compare two versions of a prompt')
   .action(async (name: string, v1: string, v2: string) => {
     await cmdDiff(name, v1, v2);
-  });
-
-// ─── run ─────────────────────────────────────────────────────────────────────
-
-program
-  .command('run')
-  .argument('<name>', 'Prompt name')
-  .description('Run eval test cases against the latest version')
-  .option('-p, --provider <name>', 'AI provider (openai, groq, openrouter, ollama)')
-  .option('-m, --model <name>', 'AI model override')
-  .option('-k, --api-key <key>', 'API key for the provider')
-  .action(async (name: string, options) => {
-    await cmdRun(name, options);
   });
 
 // ─── auth ────────────────────────────────────────────────────────────────────

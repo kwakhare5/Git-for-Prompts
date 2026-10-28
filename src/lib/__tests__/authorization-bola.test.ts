@@ -5,9 +5,7 @@ import * as schema from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { updatePrompt, deletePrompt, togglePromptVisibility } from '@/lib/actions/prompts';
 import { createVersion, restoreVersion } from '@/lib/actions/versions';
-import { createTestCase, deleteTestCase, runTestsForVersion } from '@/lib/actions/tests';
 import { deleteApiKey } from '@/lib/actions/api-keys';
-import { deleteWebhook } from '@/lib/actions/webhooks';
 
 // Only mock next/cache to prevent context errors during tests
 vi.mock('next/cache', () => ({
@@ -20,9 +18,7 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
 
   let promptBId: string;
   let versionBId: string;
-  let testCaseBId: string;
   let apiKeyBId: string;
-  let webhookBId: string;
 
   beforeAll(async () => {
     // 1. Seed User B real assets in PostgreSQL
@@ -52,17 +48,6 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
       .set({ currentVersionId: versionBId })
       .where(eq(schema.prompts.id, promptBId));
 
-    const [testCaseB] = await db
-      .insert(schema.testCases)
-      .values({
-        promptId: promptBId,
-        name: 'Secret assertion',
-        inputText: 'User B input',
-        expectedCriteria: 'Must stay private',
-      })
-      .returning();
-    testCaseBId = testCaseB.id;
-
     const [apiKeyB] = await db
       .insert(schema.apiKeys)
       .values({
@@ -74,31 +59,16 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
       })
       .returning();
     apiKeyBId = apiKeyB.id;
-
-    const [webhookB] = await db
-      .insert(schema.webhooks)
-      .values({
-        ownerId: USER_B,
-        url: 'https://example.com/webhook',
-        secretHash: 'webhook_secret_b_hash',
-        label: 'Webhook B',
-      })
-      .returning();
-    webhookBId = webhookB.id;
   });
 
   afterAll(async () => {
     // Clean up all seeded test data
     if (promptBId) {
-      await db.delete(schema.testCases).where(eq(schema.testCases.promptId, promptBId));
       await db.delete(schema.versions).where(eq(schema.versions.promptId, promptBId));
       await db.delete(schema.prompts).where(eq(schema.prompts.id, promptBId));
     }
     if (apiKeyBId) {
       await db.delete(schema.apiKeys).where(eq(schema.apiKeys.id, apiKeyBId));
-    }
-    if (webhookBId) {
-      await db.delete(schema.webhooks).where(eq(schema.webhooks.id, webhookBId));
     }
   });
 
@@ -114,11 +84,7 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
     await expect(togglePromptVisibility(promptBId)).rejects.toThrow('Unauthorized');
     await expect(createVersion({ promptId: promptBId, content: 'hacked' })).rejects.toThrow('Unauthorized');
     await expect(restoreVersion({ promptId: promptBId, versionId: versionBId })).rejects.toThrow('Unauthorized');
-    await expect(createTestCase({ promptId: promptBId, name: 't1', inputText: 'in', expectedCriteria: 'exp' })).rejects.toThrow('Unauthorized');
-    await expect(deleteTestCase(testCaseBId)).rejects.toThrow('Unauthorized');
     await expect(deleteApiKey({ id: apiKeyBId })).rejects.toThrow('Unauthorized');
-    await expect(deleteWebhook(webhookBId)).rejects.toThrow('Unauthorized');
-    await expect(runTestsForVersion(versionBId)).rejects.toThrow('Unauthorized');
   });
 
   it('rejects User A attempting to update User B prompt', async () => {
@@ -144,25 +110,5 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
   it('rejects User A attempting to delete User B API key', async () => {
     vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
     await expect(deleteApiKey({ id: apiKeyBId })).rejects.toThrow();
-  });
-
-  it('rejects User A attempting to delete User B webhook', async () => {
-    vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
-    await expect(deleteWebhook(webhookBId)).rejects.toThrow();
-  });
-
-  it('rejects User A attempting to create test case for User B prompt', async () => {
-    vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
-    await expect(createTestCase({ promptId: promptBId, name: 'eval', inputText: 'hi', expectedCriteria: 'pass' })).rejects.toThrow();
-  });
-
-  it('rejects User A attempting to delete test case owned by User B', async () => {
-    vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
-    await expect(deleteTestCase(testCaseBId)).rejects.toThrow();
-  });
-
-  it('rejects User A attempting to run evaluations for User B version', async () => {
-    vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
-    await expect(runTestsForVersion(versionBId)).rejects.toThrow();
   });
 });

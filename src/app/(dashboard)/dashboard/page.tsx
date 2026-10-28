@@ -1,10 +1,9 @@
 import { getAuthUserId } from "@/lib/auth";
 import { db } from "@/db";
-import { prompts, versions, testResults, apiKeys } from "@/db/schema";
+import { prompts, versions, apiKeys } from "@/db/schema";
 import { eq, desc, count, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { DashboardOverview } from "@/components/domain/dashboard/dashboard-overview";
-import { CreateSamplePromptButton } from "@/components/domain/prompts/create-sample-prompt-button";
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: "Dashboard" };
@@ -35,58 +34,12 @@ async function getPromptsWithStats(userId: string) {
   const versionCountMap = new Map(versionCounts.map((r) => [r.promptId, r.count]));
   const totalVersionCount = versionCounts.reduce((acc, r) => acc + r.count, 0);
 
-  const latestVersionIds = userPrompts
-    .map((p) => p.currentVersionId)
-    .filter((id): id is string => id != null);
-
-  const versionToPromptMap = new Map(
-    userPrompts
-      .filter((p): p is typeof p & { currentVersionId: string } => p.currentVersionId != null)
-      .map((p) => [p.currentVersionId, p.id])
-  );
-
-  const latestTestResults =
-    latestVersionIds.length > 0
-      ? await db
-          .select({
-            versionId: testResults.versionId,
-            testCaseId: testResults.testCaseId,
-            passed: testResults.passed,
-            runAt: testResults.runAt,
-          })
-          .from(testResults)
-          .where(inArray(testResults.versionId, latestVersionIds))
-      : [];
-
-  const latestByKey = new Map<string, { passed: boolean; runAt: Date }>();
-  for (const r of latestTestResults) {
-    const key = `${r.versionId}:${r.testCaseId}`;
-    const existing = latestByKey.get(key);
-    if (!existing || r.runAt > existing.runAt) {
-      latestByKey.set(key, { passed: r.passed, runAt: r.runAt });
-    }
-  }
-
-  const testStatMap = new Map<string, { passed: number; total: number }>();
-  for (const [key, result] of latestByKey) {
-    const versionId = key.split(':')[0];
-    const promptId = versionToPromptMap.get(versionId);
-    if (!promptId) continue;
-    const entry = testStatMap.get(promptId) ?? { passed: 0, total: 0 };
-    entry.total += 1;
-    if (result.passed) entry.passed += 1;
-    testStatMap.set(promptId, entry);
-  }
-
-  const promptsWithStats = userPrompts.map((prompt) => {
-    const tests = testStatMap.get(prompt.id) ?? { passed: 0, total: 0 };
-    return {
-      ...prompt,
-      versionCount: versionCountMap.get(prompt.id) ?? 0,
-      testsPassed: tests.passed,
-      testsTotal: tests.total,
-    };
-  });
+  const promptsWithStats = userPrompts.map((prompt) => ({
+    ...prompt,
+    versionCount: versionCountMap.get(prompt.id) ?? 0,
+    testsPassed: 0,
+    testsTotal: 0,
+  }));
 
   return { promptsWithStats, totalKeys: userApiKeys.length, totalVersionCount };
 }
@@ -121,7 +74,6 @@ export default async function DashboardPage() {
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0 flex-wrap">
-              <CreateSamplePromptButton />
               <Link href="/dashboard/new" className="btn-primary">
                 Create prompt
               </Link>

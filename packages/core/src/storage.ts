@@ -43,16 +43,6 @@ export type TestCase = {
   createdAt: string;
 };
 
-export type TestResult = {
-  id: string;
-  versionId: string;
-  testCaseId: string;
-  passed: boolean;
-  actualOutput: string;
-  score: number | null;
-  runAt: string;
-};
-
 // ─── Storage adapter interface ───────────────────────────────────────────────
 
 export interface StorageAdapter {
@@ -71,9 +61,4 @@ export interface StorageAdapter {
   // Test cases
   listTestCases(promptId: string): Promise<TestCase[]>;
   createTestCase(testCase: Omit<TestCase, 'id' | 'createdAt'>): Promise<TestCase>;
-
-  // Test results
-  getTestResults(versionId: string): Promise<TestResult[]>;
-  upsertTestResult(result: Omit<TestResult, 'id' | 'runAt'>): Promise<TestResult>;
-  bulkUpsertTestResults(results: Omit<TestResult, 'id' | 'runAt'>[]): Promise<TestResult[]>;
 }
