@@ -102,10 +102,12 @@ F7. Small, capped auto-fix (`fix`) — PHASE 2 / OPTIONAL CUT LINE
 - Step 4: Each candidate is compared against the starting version on `dev` via `F2`. Only `BETTER` candidates qualify.
 - Step 5: The single best `BETTER` candidate runs **once** on `held-out`, and the result is reported honestly (including `"no fix worked"`). User decides whether to promote it.
 
-F8. The Grocer study (real-world proof & write-up)
-- Import ~40 real Grocer test cases (plain `inputText` + `expectedCriteria`, via JSON/CSV import) and load ~5–10 Grocer prompt versions (with at least 1 known or planted regression).
-- Run the full honest loop (`F0`–`F6`, plus `F7` if built) on free-tier models (Groq, OpenRouter free models, or local Ollama).
-- Publish a short write-up in the repo with real numbers: how many apparent wins were `CAN'T TELL`, judge Kappa + flip rates, whether `bisect` caught the bad edit, held-out confirmation, and explicit limitations (~40 cases, one app, one judge model).
+F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
+- Run the full honest loop on **two** real-world prompt tasks:
+  1. **Grocer**: ~40 real Grocer test cases (plain `inputText` + `expectedCriteria`, via JSON/CSV import) and ~5–10 Grocer prompt versions (with at least 1 known or planted regression).
+  2. **Second real-world internet case study**: a messy, real-world extraction/classification prompt dataset from an open-source repo or real-world corpus (not a famous memorized benchmark like MMLU/GSM8K) to test generalization beyond a single app.
+- Run both studies on free-tier models (Groq, OpenRouter free models, or local Ollama).
+- Publish a short write-up in the repo with real numbers across both apps: how many apparent wins were `CAN'T TELL`, judge Kappa + flip rates, whether `bisect` caught the bad edit, held-out confirmation, and explicit limits (~40 cases per app, one judge model).
 
 ------------------------------------------------------------
 5. ARCHITECTURE & STORAGE (BOTH CLI + WEB)
@@ -172,8 +174,8 @@ Step 3: CLI `label` + `judge-check` (`F3`) + `bisect` (`F4`)
 - Kappa, order-swap/repeat flips, binary search + hand-verified test fixtures.
 Step 4: Web Studio (`Tests`, `Compare`, `Judge Check`, `Bisect` tabs + streaming runner)
 - Clean entry page, streaming API routes, interactive UI states, and Playwright/integration checks.
-Step 5: `F8` Grocer study & write-up
-- Import ~40 Grocer cases + prompt versions, hand-label ~40 answers, run the full honest loop on free tiers/Ollama, publish write-up & tidy README.
+Step 5: `F8` Dual real-world study (Grocer + second internet dataset) & write-up
+- Import ~40 Grocer cases + versions and ~40 cases from a messy real-world internet prompt dataset, hand-label ~40 answers, run the full honest loop on free tiers/Ollama, publish write-up & tidy README.
 Step 6 (Optional Phase 2 / Cut Line): `F7` small capped auto-fix (`fix` CLI + Web trigger).
 
 ------------------------------------------------------------
@@ -193,7 +195,7 @@ Step 6 (Optional Phase 2 / Cut Line): `F7` small capped auto-fix (`fix` CLI + We
 8. WHAT IT IS NOT
 ------------------------------------------------------------
 - No agent or multi-step trajectory testing. Single-turn prompts only.
-- No synthetic or AI-generated test cases. Real Grocer cases only.
+- No synthetic or AI-generated test cases. Real Grocer and real-world datasets only.
 - No paid API keys. Free tiers (Groq, OpenRouter free models) or local Ollama only.
 - No webhooks, scheduled regression cron jobs, GitHub Actions, or SaaS billing/marketing pitches.
 - No `push`/`pull` sync expansion for test cases or attempt history.
