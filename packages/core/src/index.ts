@@ -81,3 +81,72 @@ export {
   DEFAULT_AI_TIMEOUT_MS,
   DEFAULT_MAX_CONCURRENT_TESTS,
 } from './ai-config.js';
+
+// Eval: provider contract, prompt rendering, judge evaluation, repeat runner
+export {
+  DEFAULT_RUNS_PER_CASE,
+  UNRELIABLE_ERROR_RATE_THRESHOLD,
+  type AIResponse,
+  type AIExecuteParams,
+  type AIProvider,
+  type RenderPromptInput,
+  type RenderedPrompt,
+  renderPromptForCase,
+  judgeVerdictSchema,
+  type ParsedJudgeVerdict,
+  parseJudgeVerdict,
+  type BuildJudgePromptParams,
+  type JudgePrompt,
+  buildJudgePrompt,
+  type EvaluateWithJudgeParams,
+  type JudgeEvaluationResult,
+  evaluateWithJudge,
+  type EvalTestCase,
+  type RunEvaluationOptions,
+  type CaseEvalSummary,
+  type EvaluationSummary,
+  sumNullable,
+  formatCostDuration,
+  summarizeAttempts,
+  runEvaluation,
+} from './eval.js';
+
+// Import: JSON & CSV bulk test-case parser
+export {
+  type ImportFormat,
+  type ImportedTestCase,
+  parseTestCasesImport,
+} from './import.js';
+
+// Stats: bootstrap compare, 50/50 split, Cohen's Kappa & flip rates
+export {
+  type KappaBand,
+  type CaseComparison,
+  type CompareVersionsParams,
+  type CompareResult,
+  type SplitTestCasesOptions,
+  type SplitTestCasesResult,
+  type JudgeAgreementPair,
+  type JudgeAgreementResult,
+  type FlipRatePair,
+  type FlipRateResult,
+  createPrng,
+  groupLatestAttemptsByCase,
+  selectLatestAttempts,
+  compareVersions,
+  splitTestCases,
+  getKappaBand,
+  computeJudgeAgreement,
+  computeFlipRate,
+} from './stats.js';
+
+// Bisect: binary-search regression isolation & word-level diff
+export {
+  type WordDiffSegment,
+  type FieldWordDiff,
+  type BisectStep,
+  type BisectOptions,
+  type BisectResult,
+  diffWords,
+  bisectVersions,
+} from './bisect.js';
