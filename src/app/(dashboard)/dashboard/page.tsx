@@ -1,7 +1,7 @@
 import { getAuthUserId } from "@/lib/auth";
 import { db } from "@/db";
-import { prompts, versions, apiKeys } from "@/db/schema";
-import { eq, desc, count, inArray } from "drizzle-orm";
+import { prompts, versions, apiKeys, attempts } from "@/db/schema";
+import { eq, desc, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { DashboardOverview } from "@/components/domain/dashboard/dashboard-overview";
 
@@ -19,29 +19,88 @@ async function getPromptsWithStats(userId: string) {
 
   const promptIds = userPrompts.map((p) => p.id);
 
-  const [versionCounts, userApiKeys] = await Promise.all([
+  const [promptVersions, userApiKeys] = await Promise.all([
     db
-      .select({ promptId: versions.promptId, count: count() })
+      .select({
+        id: versions.id,
+        promptId: versions.promptId,
+        versionNumber: versions.versionNumber,
+      })
       .from(versions)
       .where(inArray(versions.promptId, promptIds))
-      .groupBy(versions.promptId),
+      .orderBy(desc(versions.versionNumber)),
     db
       .select({ id: apiKeys.id })
       .from(apiKeys)
       .where(eq(apiKeys.ownerId, userId)),
   ]);
 
-  const versionCountMap = new Map(versionCounts.map((r) => [r.promptId, r.count]));
-  const totalVersionCount = versionCounts.reduce((acc, r) => acc + r.count, 0);
+  const versionCountMap = new Map<string, number>();
+  const latestVersionByPrompt = new Map<string, string>();
+  const validVersionIds = new Set<string>();
 
-  const promptsWithStats = userPrompts.map((prompt) => ({
-    ...prompt,
-    versionCount: versionCountMap.get(prompt.id) ?? 0,
-    testsPassed: 0,
-    testsTotal: 0,
-  }));
+  for (const v of promptVersions) {
+    validVersionIds.add(v.id);
+    versionCountMap.set(v.promptId, (versionCountMap.get(v.promptId) ?? 0) + 1);
+    if (!latestVersionByPrompt.has(v.promptId)) {
+      latestVersionByPrompt.set(v.promptId, v.id);
+    }
+  }
 
-  return { promptsWithStats, totalKeys: userApiKeys.length, totalVersionCount };
+  const targetVersionByPrompt = new Map<string, string>();
+  const targetVersionIds: string[] = [];
+
+  for (const prompt of userPrompts) {
+    const candidate =
+      prompt.currentVersionId && validVersionIds.has(prompt.currentVersionId)
+        ? prompt.currentVersionId
+        : latestVersionByPrompt.get(prompt.id);
+
+    if (candidate) {
+      targetVersionByPrompt.set(prompt.id, candidate);
+      targetVersionIds.push(candidate);
+    }
+  }
+
+  const uniqueTargetVersionIds = [...new Set(targetVersionIds)];
+  const statsByVersion = new Map<string, { passed: number; total: number }>();
+
+  if (uniqueTargetVersionIds.length > 0) {
+    const versionAttempts = await db
+      .select({
+        versionId: attempts.versionId,
+        status: attempts.status,
+      })
+      .from(attempts)
+      .where(inArray(attempts.versionId, uniqueTargetVersionIds));
+
+    for (const attempt of versionAttempts) {
+      if (attempt.status === 'error') continue;
+      const current = statsByVersion.get(attempt.versionId) ?? { passed: 0, total: 0 };
+      current.total += 1;
+      if (attempt.status === 'pass') {
+        current.passed += 1;
+      }
+      statsByVersion.set(attempt.versionId, current);
+    }
+  }
+
+  const promptsWithStats = userPrompts.map((prompt) => {
+    const targetVersionId = targetVersionByPrompt.get(prompt.id);
+    const attemptStats = targetVersionId ? statsByVersion.get(targetVersionId) : undefined;
+    return {
+      ...prompt,
+      versionCount: versionCountMap.get(prompt.id) ?? 0,
+      testsPassed: attemptStats?.passed ?? 0,
+      testsTotal: attemptStats?.total ?? 0,
+    };
+  });
+
+  return {
+    promptsWithStats,
+    totalKeys: userApiKeys.length,
+    totalVersionCount: promptVersions.length,
+  };
 }
 
 export default async function DashboardPage() {
