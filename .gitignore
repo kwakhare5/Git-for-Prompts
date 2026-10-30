@@ -75,3 +75,4 @@ next-env.d.ts
 
 # local skill / handoff scratch output (screenshots, notes)
 /.scratch/
+/.worktrees/
