@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
+import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Navbar } from "@/components/website/Navbar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -20,8 +23,15 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   preload: true,
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+  preload: true,
+});
+
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: "#09090b",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -83,8 +93,6 @@ export const metadata: Metadata = {
   },
 };
 
-import { Navbar } from "@/components/website/Navbar";
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -93,14 +101,21 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${instrumentSerif.variable} ${plusJakartaSans.variable}`}
+      className={cn(
+        "dark",
+        instrumentSerif.variable,
+        plusJakartaSans.variable,
+        jetbrainsMono.variable,
+      )}
     >
       <body className="min-h-screen bg-bg-page text-zinc-100 font-sans selection:bg-zinc-100/20 selection:text-zinc-100">
-        <Navbar />
-        {children}
-        <Toaster position="bottom-right" />
-        <Analytics />
-        <SpeedInsights />
+        <TooltipProvider>
+          <Navbar />
+          {children}
+          <Toaster position="bottom-right" />
+          <Analytics />
+          <SpeedInsights />
+        </TooltipProvider>
       </body>
     </html>
   );

@@ -1,40 +1,42 @@
-# Git for Prompts — Design System Specification
+# Git for Prompts — Precision Lab Dark Design System
 
 ## 1. Product Identity & Aesthetics
-- **Aesthetic**: Technical, dark-mode first, minimal, precise, and engineer-focused.
+- **Aesthetic**: Precision Lab Dark — crisp technical editorial, dark-mode first, high-contrast, minimal, and engineer-focused.
 - **Core Principles**:
-  1. Single-level card surface hierarchy (`bg-bg-card` `#141414`).
+  1. Single-level card surface hierarchy (`bg-bg-card` `#111216` with `border-white/10`).
   2. Zero double-card container nesting.
   3. Hardware-accelerated 150ms–200ms snappy micro-interactions.
-  4. 0% AI Slop (zero decorative purple gradients, zero floating blobs, zero icon circles).
+  4. 0% AI Slop (zero decorative violet/purple/lavender gradients, zero floating blobs, zero icon circles).
 
 ---
 
 ## 2. Color Palette & Dark Theme Tokens
 
-| Token | CSS Variable / Class | Hex Value | Usage |
+| Token | CSS Variable / Class | Hex / Value | Usage |
 |---|---|---|---|
-| **Page Background** | `bg-bg-page` | `#0a0a0a` | Main application background surface |
-| **Card Background** | `bg-bg-card` | `#141414` | Primary cards, modals, dropdowns |
-| **Panel Surface** | `bg-bg-panel` | `#1e1e1e` | Code blocks, terminal windows, inner items |
-| **Primary Border** | `border-zinc-800/90` | `#27272a` | Universal card & divider borders |
-| **Hover Border** | `hover:border-zinc-700` | `#3f3f46` | Interactive hover state border |
+| **Page Background** | `bg-bg-page` / `--bg-page` | `#09090b` | Main application background surface |
+| **Elevated Card** | `bg-bg-card` / `--bg-card` | `#111216` | Primary cards, modals, dropdowns (`border-white/10`) |
+| **Inset Panel** | `bg-bg-panel` / `--bg-panel` | `#18181b` | Code blocks, terminal windows, inset items |
+| **Primary Border** | `border-white/10` / `--border-subtle` | `rgba(255, 255, 255, 0.1)` | Universal card & divider borders |
+| **Hover Border** | `hover:border-white/20` | `rgba(255, 255, 255, 0.2)` | Interactive hover state border |
 | **Primary Text** | `text-zinc-100` | `#f4f4f5` | Headlines, titles, high-emphasis text |
 | **Body Text** | `text-zinc-400` | `#a1a1aa` | Supporting descriptions, paragraph copy |
 | **Muted Text** | `text-zinc-500` | `#71717a` | Timestamps, secondary metadata |
 
-### Semantic Badges & Accents
-- **Immutable / Pass / Success**: `emerald-300` (`#6ee7b7`) with `bg-emerald-500/10 border-emerald-500/20`
-- **Fragile / Fail / Delete**: `rose-300` (`#fca5a5`) with `bg-rose-500/10 border-rose-500/20`
-- **Primary / Info / Active**: `blue-300` (`#93c5fd`) with `bg-blue-500/10 border-blue-500/20`
-- **Credentials / Warning**: `amber-300` (`#fcd34d`) with `bg-amber-500/10 border-amber-500/20`
-- **Action buttons / Active navigation** (`.btn-primary`, active nav + repo rows, row action chips): blue tint — `bg-blue-500/12–15`, `border-blue-500/25–35`, `text-blue-200/300`, hover `bg-blue-500/20`. Blue is the only action accent; one accent per surface, states keep emerald/rose/amber semantics.
+### Primary CTAs & Semantic Data Accents
+- **Primary Site Action** (`.btn-site-primary`): crisp `#fafafa` background with `#09090b` ink, `min-h-11`, hover `#e4e4e7`.
+- **Primary Studio Action** (`.btn-primary`): solid cobalt `#2563eb` background, `#ffffff` ink, hover `bg-blue-500` (`#3b82f6`), `min-h-11`.
+- **`BETTER` / Pass Emerald**: `#10b981` (`emerald-500` / `emerald-300` text on `bg-emerald-500/10 border-emerald-500/20`)
+- **`WORSE` / Fail Rose**: `#f43f5e` (`rose-500` / `rose-300` text on `bg-rose-500/10 border-rose-500/20`)
+- **`UNRELIABLE` / Error Amber**: `#f59e0b` (`amber-500` / `amber-300` text on `bg-amber-500/10 border-amber-500/20`)
+- **`CAN'T TELL` Zinc**: `#a1a1aa` (`zinc-400` / `zinc-200` text on `bg-zinc-500/10 border-zinc-700`)
+- **Active / Bisect Cobalt & Cyan**: `#2563eb` / `#38bdf8` (`blue-600` / `sky-400`)
 
 ---
 
 ## 3. Typography Hierarchy
 
-Two typefaces only: Instrument Serif (single weight, true 400) for display and section headings, Plus Jakarta Sans for every UI element, label, number and paragraph. System monospace (`ui-monospace` stack, no webfont) is used only inside literal code, CLI commands, API keys and the Monaco editor — never for labels, buttons or headings.
+Three typefaces: `Instrument Serif` (single weight, true 400) for display and hero/section headings, `Plus Jakarta Sans` for UI copy and controls, and `JetBrains Mono` (`--font-jetbrains-mono`) for CLI commands, diffs, CI numbers, API keys, and the Monaco editor.
 
 | Role | Font Family | Size / Leading | Weight | Usage |
 |---|---|---|---|---|
@@ -48,9 +50,9 @@ Two typefaces only: Instrument Serif (single weight, true 400) for display and s
 | **Small** | `font-sans` | 14px, 1.5 | 400 | Card secondary text `.type-small` |
 | **Labels / Badges** | `font-sans` | 13px, 1.45 | 500 | Sentence case, no tracking `.type-label` |
 | **Numbers / Latency** | `font-sans` | 24–32px, `tabular-nums` | 600 | Pass rates, latencies, dates `.type-number` |
-| **Code / CLI** | system mono | 12–13px | 400/500 | Literal commands, keys, editor only |
+| **Code / CLI / CI** | `font-mono` (`JetBrains Mono`) | 12–13px | 400/500 | Literal commands, diffs, CI intervals, keys, editor |
 
-No 9/10/11px text. No uppercase tracked labels. Allowed weights: 400, 500, 600, 700.
+Minimum text size: `12px` (`0.75rem`). Zero `9px/10px/11px` micro-text. Zero uppercase tracked labels. Allowed weights: 400, 500, 600, 700.
 
 ---
 
@@ -67,19 +69,22 @@ No hover lift on data cards; hover changes border colour only. No glow, blur, gr
 ---
 
 ## 5. Touch Target & Accessibility Standards
-- **Minimum Touch Target**: `44px` height/width on all mobile interactive controls (`min-h-11`).
+- **Minimum Touch Target**: `44px` height/width on all mobile & primary interactive controls (`min-h-11`).
 - **Focus Rings**: Accessible `focus-visible:ring-2 focus-visible:ring-blue-500/50`.
 - **Reduced Motion**: Fallback `@media (prefers-reduced-motion: reduce)` disabling transforms globally.
+- **No Horizontal Overflow**: `overflow-x: clip` / `overflow: clip` on atmospheric section grounds.
 
 ---
 
-## 6. Layout, Spacing & Surfaces
+## 6. Layout, Surfaces, Grounds & Primitives
 
 - **Page grid**: one marketing container, `max-width: 72rem`, horizontal padding 24px desktop / 16px mobile (`.section-shell`). Studio content sits inside the app shell with `p-4 md:p-6`.
-- **Section rhythm**: 80px block padding desktop, 56px mobile (`.section-block`). No mixed `mb-16/mb-28` spacing between sections.
+- **Section rhythm**: 80px block padding desktop, 56px mobile (`.section-block`).
 - **Spacing scale**: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 80. Card padding 24px, compact rows 16px, grid gaps 16–24px.
 - **Radii**: panels 12px (`rounded-xl`), controls 8px (`rounded-lg`), status chips 6px (`rounded-md`). No `rounded-2xl/3xl` cards.
-- **Surfaces**: one fill (`bg-bg-card`) and one 1px border (`zinc-800/90`) per element. Never nest cards inside cards — use dividers or spacing. No box-shadows on content; only floating layers (dropdowns, modals) may use a border.
-- **Primitives**: `.panel`, `.btn-primary` (the blue action button), `.btn-secondary`, `.btn-ghost` in `globals.css`. New UI should reuse these instead of ad-hoc button classes. All three primitives carry `focus-visible` blue rings and 44px min height.
+- **Surfaces**: one fill (`bg-bg-card` `#111216`) and one 1px border (`border-white/10`) per element. Never nest cards inside cards — use dividers or spacing.
+- **Primitives**: `.panel`, `.btn-site-primary`, `.btn-primary` (cobalt `#2563eb`), `.btn-secondary`, `.btn-ghost`, `.btn-danger` in `globals.css`, plus `shadcn/ui` Radix primitives in `src/components/ui/`.
+- **Atmospheric Grounds**: self-contained CSS-only grounds `.bg-halo`, `.bg-ruled`, `.bg-horizon` in `globals.css` using cobalt (`#2563eb`), sky/cyan (`#38bdf8`), and crisp white-alpha rules (zero violet/purple).
+- **Eval Charts**: pure inline SVG + Tailwind components in `src/components/domain/evals/eval-charts.tsx` (`BootstrapForestPlot`, `KappaGauge`, `AttemptStackBar`, `BisectStepRail`) with accessible `aria-label` / screen-reader summaries.
 - **States**: every async surface keeps loading, empty and error states; empty states explain the next action in one sentence plus one control.
 - **Landing hero replica**: one framed `.panel` containing the real dashboard shell on a fixed 1440×900 (390×844) canvas, scaled to fit. The canvas is `inert` with a single `role="img"` — no hover affordance, no focusable links, no navigation from inside the preview.
