@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   DEFAULT_RUNS_PER_CASE,
+  planAttemptBackfill,
   runEvaluation,
   summarizeAttempts,
   type Attempt,
@@ -59,7 +60,11 @@ export async function POST(req: NextRequest) {
       runsPerCase: data.runsPerCase,
     });
 
+    const existingAttempts = await storage.listAttempts(version.id);
+    const plan = planAttemptBackfill(existingAttempts, splitCases, data.runsPerCase, true);
+
     const savedAttempts: Attempt[] = [];
+    let heldOutLogged = false;
 
     await runEvaluation({
       versionId: version.id,
@@ -67,12 +72,21 @@ export async function POST(req: NextRequest) {
       content: version.content,
       testCases: splitCases,
       runsPerCase: data.runsPerCase,
+      runNumberOffsets: plan.runNumberOffsets,
       execProvider,
       judgeProvider,
       signal: req.signal,
       onAttempt: async (attempt, completed, totalCount) => {
         const [saved] = await storage.insertAttempts([attempt]);
         if (saved) {
+          if (data.split === 'held_out' && !heldOutLogged) {
+            heldOutLogged = true;
+            await storage.insertHeldOutRun({
+              promptId: data.promptId,
+              versionId: version.id,
+              compareReportId: null,
+            });
+          }
           savedAttempts.push(saved);
           emit({
             type: 'attempt',
@@ -95,11 +109,13 @@ export async function POST(req: NextRequest) {
     let heldOutRunCount = 0;
 
     if (data.split === 'held_out') {
-      await storage.insertHeldOutRun({
-        promptId: data.promptId,
-        versionId: version.id,
-        compareReportId: null,
-      });
+      if (!heldOutLogged) {
+        await storage.insertHeldOutRun({
+          promptId: data.promptId,
+          versionId: version.id,
+          compareReportId: null,
+        });
+      }
       const heldOutRuns = await storage.listHeldOutRuns(data.promptId);
       heldOutRunCount = heldOutRuns.length;
       heldOutWarning = heldOutRunCount > 1;

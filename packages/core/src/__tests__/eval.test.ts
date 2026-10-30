@@ -5,6 +5,8 @@ import {
   buildJudgePrompt,
   evaluateWithJudge,
   runEvaluation,
+  planAttemptBackfill,
+  summarizeAttemptCosts,
   summarizeAttempts,
   sumNullable,
   formatCostDuration,
@@ -604,6 +606,90 @@ describe('@gfp/core Eval Engine', () => {
       expect(
         formatCostDuration({ tokensIn: null, tokensOut: null, durationMs: null })
       ).toBe('tokens: unknown · duration: unknown');
+    });
+
+    it('summarizeAttemptCosts aggregates execution and judge tokens/duration', () => {
+      const costs = summarizeAttemptCosts([
+        {
+          execTokensIn: 10,
+          execTokensOut: 5,
+          judgeTokensIn: 20,
+          judgeTokensOut: 4,
+          execDurationMs: 100,
+          judgeDurationMs: 50,
+        },
+        {
+          execTokensIn: null,
+          execTokensOut: null,
+          judgeTokensIn: 15,
+          judgeTokensOut: 3,
+          execDurationMs: 80,
+          judgeDurationMs: null,
+        },
+      ]);
+      expect(costs).toEqual({ tokensIn: 45, tokensOut: 12, durationMs: 230 });
+      expect(
+        summarizeAttemptCosts([
+          {
+            execTokensIn: null,
+            execTokensOut: null,
+            judgeTokensIn: null,
+            judgeTokensOut: null,
+            execDurationMs: null,
+            judgeDurationMs: null,
+          },
+        ])
+      ).toEqual({ tokensIn: null, tokensOut: null, durationMs: null });
+    });
+
+    it('planAttemptBackfill computes needed runs and non-colliding runNumberOffsets', async () => {
+      const cases = [
+        { id: 'c1', name: 'case-1', inputText: 'a', expectedCriteria: 'x' },
+        { id: 'c2', name: 'case-2', inputText: 'b', expectedCriteria: 'y' },
+        { id: 'c3', name: 'case-3', inputText: 'c', expectedCriteria: 'z' },
+      ];
+      const existing = [
+        { testCaseId: 'c1', runNumber: 1 },
+        { testCaseId: 'c1', runNumber: 2 },
+        { testCaseId: 'c1', runNumber: 3 },
+        { testCaseId: 'c1', runNumber: 4 },
+        { testCaseId: 'c1', runNumber: 5 },
+        { testCaseId: 'c2', runNumber: 1 },
+        { testCaseId: 'c2', runNumber: 2 },
+      ];
+
+      const backfill = planAttemptBackfill(existing, cases, 5, false);
+      expect(backfill.totalRuns).toBe(8);
+      expect(backfill.groups).toEqual([
+        { neededRuns: 3, testCases: [cases[1]] },
+        { neededRuns: 5, testCases: [cases[2]] },
+      ]);
+      expect(backfill.runNumberOffsets.get('c1')).toBe(5);
+      expect(backfill.runNumberOffsets.get('c2')).toBe(2);
+      expect(backfill.runNumberOffsets.get('c3')).toBeUndefined();
+
+      const freshPlan = planAttemptBackfill(existing, cases, 5, true);
+      expect(freshPlan.totalRuns).toBe(15);
+      expect(freshPlan.groups).toEqual([{ neededRuns: 5, testCases: cases }]);
+      expect(freshPlan.runNumberOffsets.get('c1')).toBe(5);
+      expect(freshPlan.runNumberOffsets.get('c2')).toBe(2);
+
+      const provider = makeProvider(() => ({
+        text: JSON.stringify({ passed: true, reason: 'ok' }),
+        model: 'm',
+        tokensIn: 1,
+        tokensOut: 1,
+        durationMs: 1,
+      }));
+      const summary = await runEvaluation({
+        versionId: 'v1',
+        content: '{{input}}',
+        testCases: [cases[1]],
+        runsPerCase: 3,
+        runNumberOffsets: backfill.runNumberOffsets,
+        execProvider: provider,
+      });
+      expect(summary.attempts.map((a) => a.runNumber)).toEqual([3, 4, 5]);
     });
   });
 });

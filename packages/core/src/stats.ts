@@ -5,6 +5,7 @@
  * Pure TypeScript with zero framework or database dependencies.
  */
 
+import { sumNullable, summarizeStatusCounts } from './eval.js';
 import type {
   Attempt,
   AttemptStatus,
@@ -151,40 +152,18 @@ function percentile(sorted: number[], p: number): number {
   return sorted[lower] * (1 - weight) + sorted[upper] * weight;
 }
 
-function sumNullable(values: (number | null | undefined)[]): number | null {
-  let sum = 0;
-  let hasValue = false;
-  for (const value of values) {
-    if (value !== null && value !== undefined) {
-      sum += value;
-      hasValue = true;
-    }
-  }
-  return hasValue ? sum : null;
-}
-
 function summarizeCaseAttempts(attempts: Attempt[]): {
   passCount: number;
   failCount: number;
   errorCount: number;
   passRate: number | null;
 } {
-  let passCount = 0;
-  let failCount = 0;
-  let errorCount = 0;
-
-  for (const attempt of attempts) {
-    if (attempt.status === 'pass') passCount += 1;
-    else if (attempt.status === 'fail') failCount += 1;
-    else errorCount += 1;
-  }
-
-  const validCount = passCount + failCount;
+  const counts = summarizeStatusCounts(attempts);
   return {
-    passCount,
-    failCount,
-    errorCount,
-    passRate: validCount > 0 ? passCount / validCount : null,
+    passCount: counts.passed,
+    failCount: counts.failed,
+    errorCount: counts.errors,
+    passRate: counts.passRate,
   };
 }
 

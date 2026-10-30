@@ -4,6 +4,8 @@ import {
   bisectVersions,
   compareVersions,
   DEFAULT_RUNS_PER_CASE,
+  selectLatestAttempts,
+  summarizeAttemptCosts,
   type Attempt,
   type BisectStep,
   type Version,
@@ -138,9 +140,18 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const devCaseIds = new Set(devCases.map((c) => c.id));
+    const usedAttempts: Attempt[] = [];
+    for (const allAttempts of attemptsCache.values()) {
+      const devOnly = allAttempts.filter((a) => devCaseIds.has(a.testCaseId));
+      usedAttempts.push(...selectLatestAttempts(devOnly, data.runsPerCase));
+    }
+    const costs = summarizeAttemptCosts(usedAttempts);
+
     emit({
       type: 'done',
       result,
+      costs,
     });
   }, headers);
 }

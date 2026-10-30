@@ -103,13 +103,28 @@ export {
   evaluateWithJudge,
   type EvalTestCase,
   type RunEvaluationOptions,
+  type StatusCounts,
+  type AttemptCostSummary,
+  type AttemptBackfillGroup,
+  type AttemptBackfillPlan,
   type CaseEvalSummary,
   type EvaluationSummary,
   sumNullable,
+  summarizeStatusCounts,
+  summarizeAttemptCosts,
+  planAttemptBackfill,
   formatCostDuration,
   summarizeAttempts,
   runEvaluation,
 } from './eval.js';
+
+export {
+  type OpenAICompatibleRole,
+  type OpenAICompatibleProviderOptions,
+  parseModelFallbackList,
+  getOpenRouterCandidateModels,
+  createOpenAICompatibleProvider,
+} from './provider-client.js';
 
 // Import: JSON & CSV bulk test-case parser
 export {

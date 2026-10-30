@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { z } from 'zod';
 import {
+  planAttemptBackfill,
   runEvaluation,
   type AIProvider,
   type Attempt,
-  type EvalTestCase,
   type Prompt,
   type TestCase,
   type Version,
@@ -142,22 +142,6 @@ export function createNdjsonStreamResponse(
   });
 }
 
-export function getCasesNeedingRuns(
-  existingAttempts: Attempt[],
-  splitCases: TestCase[],
-  runsPerCase: number,
-  fresh: boolean
-): TestCase[] {
-  if (fresh) return splitCases;
-
-  const countsByCase = new Map<string, number>();
-  for (const attempt of existingAttempts) {
-    countsByCase.set(attempt.testCaseId, (countsByCase.get(attempt.testCaseId) ?? 0) + 1);
-  }
-
-  return splitCases.filter((tc) => (countsByCase.get(tc.id) ?? 0) < runsPerCase);
-}
-
 export async function ensureVersionAttempts(params: {
   storage: PostgresStorageAdapter;
   version: Version;
@@ -181,21 +165,17 @@ export async function ensureVersionAttempts(params: {
     onAttemptSaved,
   } = params;
 
-  const existing = fresh ? [] : await storage.listAttempts(version.id);
-  const casesToRun: EvalTestCase[] = getCasesNeedingRuns(
-    existing,
-    splitCases,
-    runsPerCase,
-    fresh
-  );
+  const existing = await storage.listAttempts(version.id);
+  const plan = planAttemptBackfill(existing, splitCases, runsPerCase, fresh);
 
-  if (casesToRun.length > 0) {
+  for (const group of plan.groups) {
     await runEvaluation({
       versionId: version.id,
       bundle: version.bundle,
       content: version.content,
-      testCases: casesToRun,
-      runsPerCase,
+      testCases: group.testCases,
+      runsPerCase: group.neededRuns,
+      runNumberOffsets: plan.runNumberOffsets,
       execProvider,
       judgeProvider,
       signal,

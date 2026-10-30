@@ -555,17 +555,6 @@
   transform: scale(0.97);
 }
 
-.card-interactive {
-  transition: transform 200ms var(--ease-out-custom), border-color 200ms var(--ease-out-custom), box-shadow 200ms var(--ease-out-custom);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .card-interactive:hover {
-    transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.2);
-  }
-}
-
 .tab-interactive {
   cursor: pointer;
   transition: transform 150ms var(--ease-out-custom), background-color 150ms var(--ease-out-custom), color 150ms var(--ease-out-custom), border-color 150ms var(--ease-out-custom);
@@ -586,7 +575,6 @@
 /* Reduced Motion Fallback */
 @media (prefers-reduced-motion: reduce) {
   .btn-interactive,
-  .card-interactive,
   .tab-interactive,
   .icon-pop,
   .bg-halo::before,

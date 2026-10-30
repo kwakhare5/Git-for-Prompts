@@ -17,10 +17,58 @@ import type {
 
 export type RawRow = Record<string, unknown>;
 
+function readString(row: RawRow, key: string): string {
+  const val = row[key];
+  if (typeof val !== 'string') {
+    throw new Error(`Expected string column "${key}", received ${typeof val}`);
+  }
+  return val;
+}
+
+function readNullableString(row: RawRow, key: string): string | null {
+  const val = row[key];
+  if (val === null || val === undefined) return null;
+  if (typeof val !== 'string') {
+    throw new Error(`Expected nullable string column "${key}", received ${typeof val}`);
+  }
+  return val;
+}
+
+function readNumber(row: RawRow, key: string): number {
+  const val = row[key];
+  const num = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(num)) {
+    throw new Error(`Expected finite number column "${key}", received ${String(val)}`);
+  }
+  return num;
+}
+
+function readNullableNumber(row: RawRow, key: string): number | null {
+  const val = row[key];
+  if (val === null || val === undefined) return null;
+  const num = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(num)) {
+    throw new Error(`Expected nullable finite number column "${key}", received ${String(val)}`);
+  }
+  return num;
+}
+
+function readEnum<T extends string>(row: RawRow, key: string, allowed: readonly T[]): T {
+  const val = readString(row, key);
+  if ((allowed as readonly string[]).includes(val)) {
+    return val as T;
+  }
+  throw new Error(`Unexpected value "${val}" for column "${key}"`);
+}
+
 export function parseBundle(raw: string | null): PromptBundle | null {
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as PromptBundle;
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as PromptBundle;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -29,7 +77,11 @@ export function parseBundle(raw: string | null): PromptBundle | null {
 export function parseVariables(raw: string | null): string[] {
   if (!raw) return [];
   try {
-    return JSON.parse(raw) as string[];
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === 'string');
+    }
+    return [];
   } catch {
     return [];
   }
@@ -37,119 +89,121 @@ export function parseVariables(raw: string | null): string[] {
 
 export function mapPrompt(row: RawRow): Prompt & { cloudPromptId: string | null } {
   return {
-    id: row['id'] as string,
-    name: row['name'] as string,
-    description: (row['description'] as string) ?? null,
-    currentVersionId: (row['current_version_id'] as string) ?? null,
-    cloudPromptId: (row['cloud_prompt_id'] as string) ?? null,
-    createdAt: row['created_at'] as string,
-    updatedAt: row['updated_at'] as string,
+    id: readString(row, 'id'),
+    name: readString(row, 'name'),
+    description: readNullableString(row, 'description'),
+    currentVersionId: readNullableString(row, 'current_version_id'),
+    cloudPromptId: readNullableString(row, 'cloud_prompt_id'),
+    createdAt: readString(row, 'created_at'),
+    updatedAt: readString(row, 'updated_at'),
   };
 }
 
 export function mapVersion(row: RawRow): Version {
   return {
-    id: row['id'] as string,
-    promptId: row['prompt_id'] as string,
-    versionNumber: row['version_number'] as number,
-    content: row['content'] as string,
-    bundle: parseBundle(row['bundle'] as string | null),
-    commitMessage: (row['commit_message'] as string) ?? null,
-    variables: parseVariables(row['variables'] as string | null),
-    createdBy: row['created_by'] as string,
-    createdAt: row['created_at'] as string,
+    id: readString(row, 'id'),
+    promptId: readString(row, 'prompt_id'),
+    versionNumber: readNumber(row, 'version_number'),
+    content: readString(row, 'content'),
+    bundle: parseBundle(readNullableString(row, 'bundle')),
+    commitMessage: readNullableString(row, 'commit_message'),
+    variables: parseVariables(readNullableString(row, 'variables')),
+    createdBy: readString(row, 'created_by'),
+    createdAt: readString(row, 'created_at'),
   };
 }
 
 export function mapTestCase(row: RawRow): TestCase {
+  const rawSplit = readNullableString(row, 'split');
+  const split: TestSplit = rawSplit === 'held_out' ? 'held_out' : 'dev';
   return {
-    id: row['id'] as string,
-    promptId: row['prompt_id'] as string,
-    name: row['name'] as string,
-    inputText: row['input_text'] as string,
-    expectedCriteria: row['expected_criteria'] as string,
-    split: ((row['split'] as string) ?? 'dev') as TestSplit,
-    createdAt: row['created_at'] as string,
+    id: readString(row, 'id'),
+    promptId: readString(row, 'prompt_id'),
+    name: readString(row, 'name'),
+    inputText: readString(row, 'input_text'),
+    expectedCriteria: readString(row, 'expected_criteria'),
+    split,
+    createdAt: readString(row, 'created_at'),
   };
 }
 
 export function mapAttempt(row: RawRow): Attempt {
   return {
-    id: row['id'] as string,
-    versionId: row['version_id'] as string,
-    testCaseId: row['test_case_id'] as string,
-    runNumber: Number(row['run_number']),
-    status: row['status'] as AttemptStatus,
-    actualOutput: (row['actual_output'] as string) ?? null,
-    judgeReason: (row['judge_reason'] as string) ?? null,
-    errorMessage: (row['error_message'] as string) ?? null,
-    execModel: (row['exec_model'] as string) ?? null,
-    judgeModel: (row['judge_model'] as string) ?? null,
-    execTokensIn: row['exec_tokens_in'] === null ? null : Number(row['exec_tokens_in']),
-    execTokensOut: row['exec_tokens_out'] === null ? null : Number(row['exec_tokens_out']),
-    judgeTokensIn: row['judge_tokens_in'] === null ? null : Number(row['judge_tokens_in']),
-    judgeTokensOut: row['judge_tokens_out'] === null ? null : Number(row['judge_tokens_out']),
-    execDurationMs: row['exec_duration_ms'] === null ? null : Number(row['exec_duration_ms']),
-    judgeDurationMs: row['judge_duration_ms'] === null ? null : Number(row['judge_duration_ms']),
-    createdAt: row['created_at'] as string,
+    id: readString(row, 'id'),
+    versionId: readString(row, 'version_id'),
+    testCaseId: readString(row, 'test_case_id'),
+    runNumber: readNumber(row, 'run_number'),
+    status: readEnum<AttemptStatus>(row, 'status', ['pass', 'fail', 'error']),
+    actualOutput: readNullableString(row, 'actual_output'),
+    judgeReason: readNullableString(row, 'judge_reason'),
+    errorMessage: readNullableString(row, 'error_message'),
+    execModel: readNullableString(row, 'exec_model'),
+    judgeModel: readNullableString(row, 'judge_model'),
+    execTokensIn: readNullableNumber(row, 'exec_tokens_in'),
+    execTokensOut: readNullableNumber(row, 'exec_tokens_out'),
+    judgeTokensIn: readNullableNumber(row, 'judge_tokens_in'),
+    judgeTokensOut: readNullableNumber(row, 'judge_tokens_out'),
+    execDurationMs: readNullableNumber(row, 'exec_duration_ms'),
+    judgeDurationMs: readNullableNumber(row, 'judge_duration_ms'),
+    createdAt: readString(row, 'created_at'),
   };
 }
 
 export function mapHumanLabel(row: RawRow): HumanLabel {
   return {
-    id: row['id'] as string,
-    attemptId: row['attempt_id'] as string,
-    label: row['label'] as HumanLabelValue,
-    createdAt: row['created_at'] as string,
+    id: readString(row, 'id'),
+    attemptId: readString(row, 'attempt_id'),
+    label: readEnum<HumanLabelValue>(row, 'label', ['pass', 'fail']),
+    createdAt: readString(row, 'created_at'),
   };
 }
 
 export function mapJudgeCheck(row: RawRow): JudgeCheck {
   return {
-    id: row['id'] as string,
-    promptId: row['prompt_id'] as string,
-    judgeModel: row['judge_model'] as string,
-    sampleSize: Number(row['sample_size']),
-    rawAgreement: Number(row['raw_agreement']),
-    cohensKappa: Number(row['cohens_kappa']),
-    orderSwapFlipRate: Number(row['order_swap_flip_rate']),
-    repeatFlipRate: Number(row['repeat_flip_rate']),
-    tokensIn: row['tokens_in'] === null ? null : Number(row['tokens_in']),
-    tokensOut: row['tokens_out'] === null ? null : Number(row['tokens_out']),
-    durationMs: row['duration_ms'] === null ? null : Number(row['duration_ms']),
-    createdAt: row['created_at'] as string,
+    id: readString(row, 'id'),
+    promptId: readString(row, 'prompt_id'),
+    judgeModel: readString(row, 'judge_model'),
+    sampleSize: readNumber(row, 'sample_size'),
+    rawAgreement: readNumber(row, 'raw_agreement'),
+    cohensKappa: readNumber(row, 'cohens_kappa'),
+    orderSwapFlipRate: readNumber(row, 'order_swap_flip_rate'),
+    repeatFlipRate: readNumber(row, 'repeat_flip_rate'),
+    tokensIn: readNullableNumber(row, 'tokens_in'),
+    tokensOut: readNullableNumber(row, 'tokens_out'),
+    durationMs: readNullableNumber(row, 'duration_ms'),
+    createdAt: readString(row, 'created_at'),
   };
 }
 
 export function mapCompareReport(row: RawRow): CompareReport {
   return {
-    id: row['id'] as string,
-    promptId: row['prompt_id'] as string,
-    versionAId: row['version_a_id'] as string,
-    versionBId: row['version_b_id'] as string,
-    split: row['split'] as TestSplit,
-    runsPerCase: Number(row['runs_per_case']),
-    verdict: row['verdict'] as CompareVerdict,
-    gapPoints: Number(row['gap_points']),
-    ciLow: Number(row['ci_low']),
-    ciHigh: Number(row['ci_high']),
-    errorRateA: Number(row['error_rate_a']),
-    errorRateB: Number(row['error_rate_b']),
-    totalTokensIn: row['total_tokens_in'] === null ? null : Number(row['total_tokens_in']),
-    totalTokensOut: row['total_tokens_out'] === null ? null : Number(row['total_tokens_out']),
-    totalDurationMs: row['total_duration_ms'] === null ? null : Number(row['total_duration_ms']),
-    weakJudgeWarning: Number(row['weak_judge_warning']) === 1,
-    createdAt: row['created_at'] as string,
+    id: readString(row, 'id'),
+    promptId: readString(row, 'prompt_id'),
+    versionAId: readString(row, 'version_a_id'),
+    versionBId: readString(row, 'version_b_id'),
+    split: readEnum<TestSplit>(row, 'split', ['dev', 'held_out']),
+    runsPerCase: readNumber(row, 'runs_per_case'),
+    verdict: readEnum<CompareVerdict>(row, 'verdict', ['BETTER', 'WORSE', 'CANT_TELL', 'UNRELIABLE']),
+    gapPoints: readNumber(row, 'gap_points'),
+    ciLow: readNumber(row, 'ci_low'),
+    ciHigh: readNumber(row, 'ci_high'),
+    errorRateA: readNumber(row, 'error_rate_a'),
+    errorRateB: readNumber(row, 'error_rate_b'),
+    totalTokensIn: readNullableNumber(row, 'total_tokens_in'),
+    totalTokensOut: readNullableNumber(row, 'total_tokens_out'),
+    totalDurationMs: readNullableNumber(row, 'total_duration_ms'),
+    weakJudgeWarning: readNumber(row, 'weak_judge_warning') === 1,
+    createdAt: readString(row, 'created_at'),
   };
 }
 
 export function mapHeldOutRun(row: RawRow): HeldOutRun {
   return {
-    id: row['id'] as string,
-    promptId: row['prompt_id'] as string,
-    versionId: row['version_id'] as string,
-    compareReportId: (row['compare_report_id'] as string) ?? null,
-    createdAt: row['created_at'] as string,
+    id: readString(row, 'id'),
+    promptId: readString(row, 'prompt_id'),
+    versionId: readString(row, 'version_id'),
+    compareReportId: readNullableString(row, 'compare_report_id'),
+    createdAt: readString(row, 'created_at'),
   };
 }
 

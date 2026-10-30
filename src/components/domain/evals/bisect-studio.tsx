@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertTriangle, GitBranch, Square } from 'lucide-react';
 import {
   DEFAULT_RUNS_PER_CASE,
+  type AttemptCostSummary,
   type BisectResult,
   type BisectStep,
   type FieldWordDiff,
@@ -25,6 +26,7 @@ import {
 import { consumeNdjsonStream, isAbortError } from './stream-ndjson';
 import { BisectStepRail } from './eval-charts';
 import {
+  CostDurationSummary,
   ProviderOverridesControl,
   VerdictBadge,
   formatPercent,
@@ -42,7 +44,7 @@ type BisectStreamEvent =
   | { type: 'status'; message: string; versionNumber: number }
   | { type: 'attempt'; versionNumber: number }
   | { type: 'step'; step: BisectStep }
-  | { type: 'done'; result: BisectResult };
+  | { type: 'done'; result: BisectResult; costs?: AttemptCostSummary };
 
 interface BisectStudioProps {
   promptId: string;
@@ -115,6 +117,7 @@ export function BisectStudio({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [steps, setSteps] = useState<BisectStep[]>([]);
   const [result, setResult] = useState<BisectResult | null>(null);
+  const [costs, setCosts] = useState<AttemptCostSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -125,6 +128,7 @@ export function BisectStudio({
 
     setError(null);
     setResult(null);
+    setCosts(null);
     setSteps([]);
     setStatusMessage('Starting binary search on dev split...');
     setIsRunning(true);
@@ -153,6 +157,7 @@ export function BisectStudio({
             );
           } else if (event.type === 'done') {
             setResult(event.result);
+            setCosts(event.costs ?? null);
             setStatusMessage(null);
           }
         },
@@ -414,13 +419,22 @@ export function BisectStudio({
       {/* Streaming Steps Trace: Visual Step Rail + Detailed Breakdown */}
       {displayedSteps.length > 0 && (
         <section className="panel border-white/10 p-6 space-y-5">
-          <div className="space-y-1">
-            <h2 className="type-h3 text-zinc-100">
-              Bisect Comparison Steps ({displayedSteps.length})
-            </h2>
-            <p className="type-small text-zinc-400">
-              Paired bootstrap checks executed during this binary search.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="type-h3 text-zinc-100">
+                Bisect Comparison Steps ({displayedSteps.length})
+              </h2>
+              <p className="type-small text-zinc-400">
+                Paired bootstrap checks executed during this binary search.
+              </p>
+            </div>
+            {costs && (
+              <CostDurationSummary
+                tokensIn={costs.tokensIn}
+                tokensOut={costs.tokensOut}
+                durationMs={costs.durationMs}
+              />
+            )}
           </div>
 
           <BisectStepRail

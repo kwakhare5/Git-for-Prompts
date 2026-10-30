@@ -5,7 +5,7 @@
  *   gitforprompts test-add <name> --test-name "Happy path" --input "user message" --criteria "should respond politely"
  *
  * After adding test cases, run:
- *   gitforprompts run <name> --provider openai --api-key sk-...
+ *   gitforprompts run <name> --provider groq --api-key gsk_...
  */
 
 import { getDbPath } from '../config.js';
@@ -60,7 +60,7 @@ export async function cmdTestAdd(name: string, options: TestAddOptions): Promise
     console.log(`  \x1b[90mInput:    ${testCase.inputText}\x1b[0m`);
     console.log(`  \x1b[90mCriteria: ${testCase.expectedCriteria}\x1b[0m`);
     console.log('');
-    console.log(`\x1b[90mRun tests with: gitforprompts run ${name} --provider openai --api-key sk-...\x1b[0m`);
+    console.log(`\x1b[90mRun tests with: gitforprompts run ${name} --provider groq --api-key gsk_...\x1b[0m`);
   } finally {
     adapter.close();
   }

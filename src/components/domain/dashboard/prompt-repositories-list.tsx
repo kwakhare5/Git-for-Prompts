@@ -216,13 +216,13 @@ export function PromptRepositoriesList({ prompts }: { prompts: PromptWithStats[]
             placeholder="Search prompts by name or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/60 transition-colors"
+            className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg pl-3.5 pr-16 py-2.5 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/60 transition-colors"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-9 px-2 type-label text-zinc-400 hover:text-zinc-100 cursor-pointer"
+              className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 px-2.5 type-label text-zinc-400 hover:text-zinc-100 cursor-pointer"
             >
               Clear
             </button>

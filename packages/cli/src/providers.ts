@@ -1,21 +1,22 @@
 /**
  * Providers — native fetch-based AIProvider implementations for Groq, OpenRouter, and Ollama.
  *
- * Zero external HTTP/SDK dependencies. Measures real durationMs and extracts token
- * usage strictly from provider responses (returning null when omitted — never fabricated).
+ * Delegates HTTP execution to `@gfp/core`'s `createOpenAICompatibleProvider` so
+ * request shaping, OpenRouter fallbacks, tool-call outputs, token extraction,
+ * and timeouts match the web runner.
  */
 
 import {
+  createOpenAICompatibleProvider,
   DEFAULT_AI_TIMEOUT_MS,
   DEFAULT_GROQ_EVALUATION_MODEL,
   DEFAULT_GROQ_EXECUTION_MODEL,
   DEFAULT_OPENROUTER_EVALUATION_MODEL,
   DEFAULT_OPENROUTER_EXECUTION_MODEL,
+  getOpenRouterCandidateModels,
   GROQ_URL,
   OPENROUTER_URL,
-  type AIExecuteParams,
   type AIProvider,
-  type AIResponse,
 } from '@gfp/core';
 import type { GfpConfig } from './config.js';
 
@@ -46,19 +47,6 @@ export interface ResolvedEvalProviders {
   judgeSpec: ProviderSpec;
   execProvider: AIProvider;
   judgeProvider: AIProvider;
-}
-
-interface OpenAIChatCompletionResponse {
-  model?: unknown;
-  choices?: Array<{
-    message?: {
-      content?: unknown;
-    };
-  }>;
-  usage?: {
-    prompt_tokens?: unknown;
-    completion_tokens?: unknown;
-  };
 }
 
 export function normalizeProviderName(raw: string): SupportedProvider {
@@ -103,7 +91,8 @@ export function getProviderEndpoint(provider: SupportedProvider): string {
   if (provider === 'groq') return GROQ_URL;
   if (provider === 'openrouter') return OPENROUTER_URL;
   const baseUrl = (process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL).replace(/\/+$/, '');
-  return `${baseUrl}/v1/chat/completions`;
+  const normalizedBase = baseUrl.replace(/\/v1$/i, '');
+  return `${normalizedBase}/v1/chat/completions`;
 }
 
 export function assertProviderCredentials(spec: ProviderSpec, role: 'execution' | 'judge'): void {
@@ -117,103 +106,37 @@ export function assertProviderCredentials(spec: ProviderSpec, role: 'execution' 
   );
 }
 
-function buildChatMessages(params: AIExecuteParams): Array<{ role: 'system' | 'user'; content: string }> {
-  const messages: Array<{ role: 'system' | 'user'; content: string }> = [];
-  if (params.systemPrompt && params.systemPrompt.length > 0) {
-    messages.push({ role: 'system', content: params.systemPrompt });
-  }
-  messages.push({ role: 'user', content: params.userPrompt });
-  return messages;
-}
-
-function parseOptionalTokenCount(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
 export function createFetchAIProvider(
   spec: ProviderSpec,
   role: 'execution' | 'judge' = 'execution'
 ): AIProvider {
-  return {
-    async generate(params: AIExecuteParams): Promise<AIResponse> {
-      assertProviderCredentials(spec, role);
+  const isOpenRouter = spec.providerName === 'openrouter';
+  const fallbackRole = role === 'judge' ? 'evaluation' : 'execution';
+  const envFallbackRaw =
+    role === 'judge'
+      ? process.env.OPENROUTER_FALLBACK_EVALUATION_MODELS
+      : process.env.OPENROUTER_FALLBACK_EXECUTION_MODELS;
+  const fallbackModels = isOpenRouter
+    ? getOpenRouterCandidateModels(spec.model, fallbackRole, undefined, envFallbackRaw)
+    : undefined;
 
-      const payload: Record<string, unknown> = {
-        model: spec.model,
-        messages: buildChatMessages(params),
-      };
-
-      if (params.temperature !== undefined) payload.temperature = params.temperature;
-      if (params.maxTokens !== undefined) payload.max_tokens = params.maxTokens;
-      if (params.topP !== undefined) payload.top_p = params.topP;
-
-      if (params.responseFormat) {
-        if (params.responseFormat.type === 'json_object') {
-          payload.response_format = { type: 'json_object' };
-        } else if (params.responseFormat.type === 'json_schema' && params.responseFormat.schema) {
-          payload.response_format = {
-            type: 'json_schema',
-            json_schema: params.responseFormat.schema,
-          };
+  return createOpenAICompatibleProvider({
+    providerName: spec.providerName,
+    endpoint: spec.endpoint,
+    model: spec.model,
+    apiKey: spec.apiKey,
+    requiresApiKey: spec.requiresApiKey,
+    headers: isOpenRouter
+      ? {
+          'HTTP-Referer': 'https://gitforprompts.vercel.app',
+          'X-Title': 'Git for Prompts',
         }
-      }
-
-      if (params.tools && params.tools.length > 0) {
-        payload.tools = params.tools.map((tool) => ({
-          type: 'function',
-          function: {
-            name: tool.name,
-            description: tool.description,
-            parameters: tool.parameters,
-          },
-        }));
-      }
-
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      if (spec.apiKey) {
-        headers.Authorization = `Bearer ${spec.apiKey}`;
-      }
-
-      const startedAt = Date.now();
-      const response = await fetch(spec.endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(DEFAULT_AI_TIMEOUT_MS),
-      });
-      const durationMs = Math.max(0, Date.now() - startedAt);
-
-      if (!response.ok) {
-        let detail = '';
-        try {
-          detail = (await response.text()).trim();
-        } catch {
-          // Ignore body read failures; status code is reported below.
-        }
-        const suffix = detail ? `: ${detail.slice(0, 300)}` : '';
-        throw new Error(`${spec.providerName} API error (${response.status})${suffix}`);
-      }
-
-      const data = (await response.json()) as OpenAIChatCompletionResponse;
-      const content = data.choices?.[0]?.message?.content;
-      if (typeof content !== 'string') {
-        throw new Error(`${spec.providerName} returned an empty or non-text completion.`);
-      }
-
-      const responseModel =
-        typeof data.model === 'string' && data.model.trim().length > 0 ? data.model : spec.model;
-
-      return {
-        text: content,
-        model: responseModel,
-        tokensIn: parseOptionalTokenCount(data.usage?.prompt_tokens),
-        tokensOut: parseOptionalTokenCount(data.usage?.completion_tokens),
-        durationMs,
-      };
-    },
-  };
+      : undefined,
+    timeoutMs: DEFAULT_AI_TIMEOUT_MS,
+    fallbackModels,
+    retryOn429And5xx: isOpenRouter,
+    onBeforeRequest: () => assertProviderCredentials(spec, role),
+  });
 }
 
 function nonEmpty(value: string | undefined): string | undefined {

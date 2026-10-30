@@ -316,11 +316,38 @@ export type RunEvaluationOptions = {
   content?: string | null;
   testCases: EvalTestCase[];
   runsPerCase?: number;
+  runNumberOffsets?: ReadonlyMap<string, number>;
   concurrency?: number;
   execProvider: AIProvider;
   judgeProvider?: AIProvider;
   onAttempt?: (attempt: NewAttemptInput, completed: number, total: number) => void | Promise<void>;
   signal?: AbortSignal;
+};
+
+export type StatusCounts = {
+  passed: number;
+  failed: number;
+  errors: number;
+  valid: number;
+  total: number;
+  passRate: number | null;
+};
+
+export type AttemptCostSummary = {
+  tokensIn: number | null;
+  tokensOut: number | null;
+  durationMs: number | null;
+};
+
+export type AttemptBackfillGroup<T extends EvalTestCase = EvalTestCase> = {
+  neededRuns: number;
+  testCases: T[];
+};
+
+export type AttemptBackfillPlan<T extends EvalTestCase = EvalTestCase> = {
+  groups: AttemptBackfillGroup<T>[];
+  totalRuns: number;
+  runNumberOffsets: Map<string, number>;
 };
 
 export type CaseEvalSummary<T extends NewAttemptInput = NewAttemptInput> = {
@@ -396,6 +423,95 @@ export function formatCostDuration(stats: {
 }
 
 /**
+ * Count pass, fail, and error attempts while computing non-error pass rate.
+ */
+export function summarizeStatusCounts(
+  attempts: ReadonlyArray<Pick<NewAttemptInput, 'status'>>
+): StatusCounts {
+  let passed = 0;
+  let failed = 0;
+  let errors = 0;
+
+  for (const attempt of attempts) {
+    if (attempt.status === 'pass') passed += 1;
+    else if (attempt.status === 'fail') failed += 1;
+    else errors += 1;
+  }
+
+  const valid = passed + failed;
+  return {
+    passed,
+    failed,
+    errors,
+    valid,
+    total: attempts.length,
+    passRate: valid > 0 ? passed / valid : null,
+  };
+}
+
+/**
+ * Aggregate execution + judge tokens and duration across attempts while preserving `null` when unknown.
+ */
+export function summarizeAttemptCosts(
+  attempts: ReadonlyArray<
+    Pick<
+      NewAttemptInput,
+      'execTokensIn' | 'judgeTokensIn' | 'execTokensOut' | 'judgeTokensOut' | 'execDurationMs' | 'judgeDurationMs'
+    >
+  >
+): AttemptCostSummary {
+  return {
+    tokensIn: sumNullable(attempts.flatMap((a) => [a.execTokensIn, a.judgeTokensIn])),
+    tokensOut: sumNullable(attempts.flatMap((a) => [a.execTokensOut, a.judgeTokensOut])),
+    durationMs: sumNullable(attempts.flatMap((a) => [a.execDurationMs, a.judgeDurationMs])),
+  };
+}
+
+/**
+ * Plan backfill/fresh runs for a split and compute per-case `runNumber` offsets
+ * so appending attempts never collides with existing `runNumber` values.
+ */
+export function planAttemptBackfill<T extends EvalTestCase>(
+  existingAttempts: ReadonlyArray<Pick<NewAttemptInput, 'testCaseId' | 'runNumber'>>,
+  splitCases: ReadonlyArray<T>,
+  runsPerCase: number,
+  fresh = false
+): AttemptBackfillPlan<T> {
+  const splitCaseIds = new Set(splitCases.map((tc) => tc.id));
+  const countsByCase = new Map<string, number>();
+  const runNumberOffsets = new Map<string, number>();
+
+  for (const attempt of existingAttempts) {
+    if (!splitCaseIds.has(attempt.testCaseId)) continue;
+    countsByCase.set(attempt.testCaseId, (countsByCase.get(attempt.testCaseId) ?? 0) + 1);
+    const prevMax = runNumberOffsets.get(attempt.testCaseId) ?? 0;
+    if (attempt.runNumber > prevMax) {
+      runNumberOffsets.set(attempt.testCaseId, attempt.runNumber);
+    }
+  }
+
+  const byNeededRuns = new Map<number, T[]>();
+  let totalRuns = 0;
+
+  for (const tc of splitCases) {
+    const have = fresh ? 0 : (countsByCase.get(tc.id) ?? 0);
+    const needed = Math.max(0, runsPerCase - have);
+    if (needed <= 0) continue;
+
+    totalRuns += needed;
+    const group = byNeededRuns.get(needed) ?? [];
+    group.push(tc);
+    byNeededRuns.set(needed, group);
+  }
+
+  const groups: AttemptBackfillGroup<T>[] = Array.from(byNeededRuns.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([neededRuns, testCases]) => ({ neededRuns, testCases }));
+
+  return { groups, totalRuns, runNumberOffsets };
+}
+
+/**
  * Summarize evaluation attempts per case and overall, excluding `error` attempts from pass rate
  * and flagging `unreliable` when `errorRate > 0.1` (F0, F1, F6).
  */
@@ -417,57 +533,37 @@ export function summarizeAttempts<T extends NewAttemptInput>(
 
   const cases: CaseEvalSummary<T>[] = testCases.map((tc) => {
     const caseAttempts = attemptsByCase.get(tc.id) ?? [];
-    let passed = 0;
-    let failed = 0;
-    let errors = 0;
-
-    for (const attempt of caseAttempts) {
-      if (attempt.status === 'pass') passed += 1;
-      else if (attempt.status === 'fail') failed += 1;
-      else errors += 1;
-    }
-
-    const valid = passed + failed;
+    const counts = summarizeStatusCounts(caseAttempts);
     return {
       testCaseId: tc.id,
       testCaseName: tc.name,
-      passed,
-      failed,
-      errors,
-      total: caseAttempts.length,
-      passRate: valid > 0 ? passed / valid : null,
+      passed: counts.passed,
+      failed: counts.failed,
+      errors: counts.errors,
+      total: counts.total,
+      passRate: counts.passRate,
       attempts: caseAttempts,
     };
   });
 
-  let passedCount = 0;
-  let failedCount = 0;
-  let errorCount = 0;
-
-  for (const attempt of attempts) {
-    if (attempt.status === 'pass') passedCount += 1;
-    else if (attempt.status === 'fail') failedCount += 1;
-    else errorCount += 1;
-  }
-
-  const totalAttempts = attempts.length;
-  const validTotal = passedCount + failedCount;
-  const errorRate = totalAttempts > 0 ? errorCount / totalAttempts : 0;
+  const overall = summarizeStatusCounts(attempts);
+  const costs = summarizeAttemptCosts(attempts);
+  const errorRate = overall.total > 0 ? overall.errors / overall.total : 0;
 
   return {
     versionId,
     runsPerCase,
     totalCases: testCases.length,
-    totalAttempts,
-    passedCount,
-    failedCount,
-    errorCount,
-    passRate: validTotal > 0 ? passedCount / validTotal : null,
+    totalAttempts: overall.total,
+    passedCount: overall.passed,
+    failedCount: overall.failed,
+    errorCount: overall.errors,
+    passRate: overall.passRate,
     errorRate,
     unreliable: errorRate > UNRELIABLE_ERROR_RATE_THRESHOLD,
-    totalTokensIn: sumNullable(attempts.flatMap((a) => [a.execTokensIn, a.judgeTokensIn])),
-    totalTokensOut: sumNullable(attempts.flatMap((a) => [a.execTokensOut, a.judgeTokensOut])),
-    totalDurationMs: sumNullable(attempts.flatMap((a) => [a.execDurationMs, a.judgeDurationMs])),
+    totalTokensIn: costs.tokensIn,
+    totalTokensOut: costs.tokensOut,
+    totalDurationMs: costs.durationMs,
     cases,
     attempts,
   };
@@ -495,6 +591,7 @@ export async function runEvaluation(
     content,
     testCases,
     runsPerCase = DEFAULT_RUNS_PER_CASE,
+    runNumberOffsets,
     concurrency = DEFAULT_MAX_CONCURRENT_TESTS,
     execProvider,
     judgeProvider = execProvider,
@@ -512,8 +609,9 @@ export async function runEvaluation(
 
   const tasks: Array<{ testCase: EvalTestCase; runNumber: number }> = [];
   for (const testCase of testCases) {
-    for (let runNumber = 1; runNumber <= runsPerCase; runNumber += 1) {
-      tasks.push({ testCase, runNumber });
+    const offset = runNumberOffsets?.get(testCase.id) ?? 0;
+    for (let r = 1; r <= runsPerCase; r += 1) {
+      tasks.push({ testCase, runNumber: offset + r });
     }
   }
 

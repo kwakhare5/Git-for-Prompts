@@ -161,16 +161,20 @@ export async function cmdCompare(
       });
       attemptsA = resA.attempts;
 
-      const resB = await ensureVersionAttempts({
-        adapter,
-        version: verB,
-        splitCases,
-        runsPerCase,
-        concurrency,
-        fresh: Boolean(options.fresh),
-        getProviders,
-      });
-      attemptsB = resB.attempts;
+      if (verB.id === verA.id) {
+        attemptsB = attemptsA;
+      } else {
+        const resB = await ensureVersionAttempts({
+          adapter,
+          version: verB,
+          splitCases,
+          runsPerCase,
+          concurrency,
+          fresh: Boolean(options.fresh),
+          getProviders,
+        });
+        attemptsB = resB.attempts;
+      }
     } catch (err) {
       console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
       process.exitCode = 1;

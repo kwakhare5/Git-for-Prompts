@@ -8,6 +8,7 @@
 import {
   DEFAULT_RUNS_PER_CASE,
   formatCostDuration,
+  planAttemptBackfill,
   runEvaluation,
   type AIProvider,
   type Attempt,
@@ -95,56 +96,28 @@ export async function ensureVersionAttempts(params: {
     params;
 
   const existingAll = await adapter.listAttempts(version.id);
-  const splitCaseIds = new Set(splitCases.map((tc) => tc.id));
+  const plan = planAttemptBackfill(existingAll, splitCases, runsPerCase, fresh);
 
-  const existingByCase = new Map<string, Attempt[]>();
-  const maxRunByCase = new Map<string, number>();
-
-  for (const attempt of existingAll) {
-    if (!splitCaseIds.has(attempt.testCaseId)) continue;
-    const list = existingByCase.get(attempt.testCaseId) ?? [];
-    list.push(attempt);
-    existingByCase.set(attempt.testCaseId, list);
-    const prevMax = maxRunByCase.get(attempt.testCaseId) ?? 0;
-    if (attempt.runNumber > prevMax) {
-      maxRunByCase.set(attempt.testCaseId, attempt.runNumber);
-    }
-  }
-
-  const casesByNeededRuns = new Map<number, TestCase[]>();
-  for (const tc of splitCases) {
-    const have = existingByCase.get(tc.id)?.length ?? 0;
-    const needed = fresh ? runsPerCase : Math.max(0, runsPerCase - have);
-    if (needed > 0) {
-      const group = casesByNeededRuns.get(needed) ?? [];
-      group.push(tc);
-      casesByNeededRuns.set(needed, group);
-    }
-  }
-
-  if (casesByNeededRuns.size === 0) {
+  if (plan.groups.length === 0) {
     return { attempts: existingAll, ranNew: false };
   }
 
   const { execProvider, judgeProvider } = getProviders();
 
-  for (const [neededRuns, groupCases] of casesByNeededRuns.entries()) {
+  for (const group of plan.groups) {
     const summary = await runEvaluation({
       versionId: version.id,
       bundle: version.bundle,
       content: version.content,
-      testCases: groupCases,
-      runsPerCase: neededRuns,
+      testCases: group.testCases,
+      runsPerCase: group.neededRuns,
+      runNumberOffsets: plan.runNumberOffsets,
       concurrency,
       execProvider,
       judgeProvider,
     });
 
-    const offsetAttempts = summary.attempts.map((attempt) => ({
-      ...attempt,
-      runNumber: (maxRunByCase.get(attempt.testCaseId) ?? 0) + attempt.runNumber,
-    }));
-    await adapter.insertAttempts(offsetAttempts);
+    await adapter.insertAttempts(summary.attempts);
   }
 
   const updatedAll = await adapter.listAttempts(version.id);
@@ -255,12 +228,16 @@ export async function cmdRun(name: string, options: RunOptions = {}): Promise<vo
       }
     }
 
+    const existingAll = await adapter.listAttempts(version.id);
+    const plan = planAttemptBackfill(existingAll, testCases, runsPerCase, true);
+
     const summary = await runEvaluation({
       versionId: version.id,
       bundle: version.bundle,
       content: version.content,
       testCases,
       runsPerCase,
+      runNumberOffsets: plan.runNumberOffsets,
       concurrency,
       execProvider: resolved.execProvider,
       judgeProvider: resolved.judgeProvider,
