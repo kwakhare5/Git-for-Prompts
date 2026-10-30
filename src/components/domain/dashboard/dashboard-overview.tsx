@@ -95,7 +95,7 @@ export function DashboardOverview({
       value: stats.totalAttempts.toLocaleString(),
       tone: 'text-zinc-100',
       icon: Activity,
-      iconTone: 'text-blue-300',
+      iconTone: 'text-purple-300',
       subtitle:
         stats.totalTokens !== null
           ? `${stats.totalTokens.toLocaleString()} tokens`

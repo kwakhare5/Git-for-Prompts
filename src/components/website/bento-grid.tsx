@@ -109,8 +109,8 @@ export function BentoGrid() {
               changes never hide behind text edits.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md border border-blue-400/25 bg-blue-500/10 text-blue-200 type-label font-medium shrink-0 inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-300 animate-pulse-soft" />
+          <span className="px-2.5 py-1 rounded-md border border-purple-400/25 bg-purple-500/10 text-purple-200 type-label font-medium shrink-0 inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-300 animate-pulse-soft" />
             Tabs 1–3
           </span>
         </div>
@@ -124,8 +124,8 @@ export function BentoGrid() {
               <span
                 className={`block px-2 py-1 rounded transition-colors duration-500 ${
                   pulseTick === 0
-                    ? 'bg-pink-500/20 text-pink-100'
-                    : 'bg-pink-500/10 text-pink-200/80'
+                    ? 'bg-rose-500/20 text-rose-100'
+                    : 'bg-rose-500/10 text-rose-200/80'
                 }`}
               >
                 - Keep fractional weights like 1/2 kg and 250 ml as written.
@@ -159,7 +159,7 @@ export function BentoGrid() {
             </div>
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
               <div className="type-label text-zinc-400">Variables</div>
-              <div className="type-small font-semibold text-blue-300 mt-0.5">
+              <div className="type-small font-semibold text-purple-300 mt-0.5">
                 <code>{'{{input}}'}</code>
               </div>
             </div>
@@ -229,8 +229,8 @@ export function BentoGrid() {
               CAN&apos;T TELL instead of guessing.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md border border-pink-500/25 bg-pink-500/10 text-pink-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse-soft" />
+          <span className="px-2.5 py-1 rounded-md border border-red-500/25 bg-red-500/10 text-red-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse-soft" />
             WORSE · -38 pts
           </span>
         </div>
@@ -290,8 +290,8 @@ export function BentoGrid() {
               exceeds 10% errors.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md border border-pink-500/25 bg-pink-500/10 text-pink-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse-soft" />
+          <span className="px-2.5 py-1 rounded-md border border-red-500/25 bg-red-500/10 text-red-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse-soft" />
             Tab 7 · Bisect
           </span>
         </div>

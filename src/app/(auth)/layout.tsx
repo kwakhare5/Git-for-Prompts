@@ -1,4 +1,3 @@
-import { ClerkProvider } from '@clerk/nextjs';
 import Link from 'next/link';
 import { preconnect } from 'react-dom';
 
@@ -29,7 +28,7 @@ export default function AuthLayout({
     preconnect(clerkOrigin, { crossOrigin: 'anonymous' });
   }
 
-  const content = (
+  return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-bg-page text-zinc-100 px-4 font-sans selection:bg-blue-500/20 selection:text-blue-200">
       <div className="relative z-10 flex w-full flex-col items-center gap-4 max-w-md my-8">
         <Link
@@ -45,11 +44,5 @@ export default function AuthLayout({
         </div>
       </div>
     </div>
-  );
-
-  return publishableKey ? (
-    <ClerkProvider>{content}</ClerkProvider>
-  ) : (
-    content
   );
 }

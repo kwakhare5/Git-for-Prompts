@@ -21,8 +21,8 @@
 :root {
   color-scheme: dark;
   --bg-page: #09090b;
-  --bg-card: #111216;
-  --bg-band: #101116;
+  --bg-card: #111113;
+  --bg-band: #111113;
   --bg-panel: #18181b;
   --border-subtle: rgba(255, 255, 255, 0.1);
   --border-hover: rgba(255, 255, 255, 0.2);
@@ -40,9 +40,9 @@
 
   --background: #09090b;
   --foreground: #f4f4f5;
-  --card: #111216;
+  --card: #111113;
   --card-foreground: #f4f4f5;
-  --popover: #111216;
+  --popover: #111113;
   --popover-foreground: #f4f4f5;
   --primary: #284370;
   --primary-foreground: #ffffff;
@@ -62,7 +62,7 @@
   --chart-4: #f97316;
   --chart-5: #ec4899;
   --radius: 0.5rem;
-  --sidebar: #111216;
+  --sidebar: #111113;
   --sidebar-foreground: #f4f4f5;
   --sidebar-primary: #284370;
   --sidebar-primary-foreground: #ffffff;
@@ -76,9 +76,9 @@
   color-scheme: dark;
   --background: #09090b;
   --foreground: #f4f4f5;
-  --card: #111216;
+  --card: #111113;
   --card-foreground: #f4f4f5;
-  --popover: #111216;
+  --popover: #111113;
   --popover-foreground: #f4f4f5;
   --primary: #284370;
   --primary-foreground: #ffffff;
@@ -97,7 +97,7 @@
   --chart-3: #284370;
   --chart-4: #f97316;
   --chart-5: #ec4899;
-  --sidebar: #111216;
+  --sidebar: #111113;
   --sidebar-foreground: #f4f4f5;
   --sidebar-primary: #284370;
   --sidebar-primary-foreground: #ffffff;
@@ -381,6 +381,15 @@
   padding-block: 6rem;
 }
 
+.hero-section {
+  padding-top: 4rem;
+  padding-bottom: 5rem;
+}
+
+.hero-preview-gap {
+  margin-top: 3.5rem;
+}
+
 .type-landing-display {
   font-family: var(--font-serif);
   font-weight: 400;
@@ -416,6 +425,15 @@
   .landing-section {
     padding-block: 7rem;
   }
+
+  .hero-section {
+    padding-top: 6rem;
+    padding-bottom: 7rem;
+  }
+
+  .hero-preview-gap {
+    margin-top: 4rem;
+  }
 }
 
 @media (max-width: 767px) {
@@ -429,6 +447,15 @@
 
   .landing-section {
     padding-block: 3.5rem;
+  }
+
+  .hero-section {
+    padding-top: 3rem;
+    padding-bottom: 4rem;
+  }
+
+  .hero-preview-gap {
+    margin-top: 2.75rem;
   }
 
   .type-landing-display {

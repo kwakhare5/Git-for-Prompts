@@ -74,7 +74,7 @@ interface CompareStudioProps {
 
 const VERDICT_BANNER_BORDER: Record<CompareVerdict, string> = {
   BETTER: 'border-emerald-500/35',
-  WORSE: 'border-pink-500/35',
+  WORSE: 'border-red-500/35',
   UNRELIABLE: 'border-orange-500/35',
   CANT_TELL: 'border-white/10',
 };

@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { ClerkProvider } from "@clerk/nextjs";
 import { getAuthUserId } from "@/lib/auth";
 import { db } from "@/db";
 import { prompts, versions } from "@/db/schema";
@@ -27,7 +26,7 @@ export default async function DashboardLayout({
     .groupBy(prompts.id, prompts.name, prompts.updatedAt)
     .orderBy(desc(prompts.updatedAt));
 
-  const shell = (
+  return (
     <DashboardShell prompts={userPrompts}>
       <div className="min-h-screen bg-bg-page text-zinc-100 font-sans antialiased flex selection:bg-blue-500/20 selection:text-blue-200">
         {/* Persistent Left Application Sidebar (desktop md+ only; phones use the drawer) */}
@@ -44,11 +43,5 @@ export default async function DashboardLayout({
         </div>
       </div>
     </DashboardShell>
-  );
-
-  return process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
-    <ClerkProvider>{shell}</ClerkProvider>
-  ) : (
-    shell
   );
 }

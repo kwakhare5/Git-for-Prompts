@@ -53,8 +53,8 @@ export const KAPPA_BAND_META: Record<
   weak: {
     label: 'Weak agreement',
     rangeLabel: 'Weak (< 0.40)',
-    textClass: 'text-pink-300',
-    badgeClass: 'bg-pink-500/10 border-pink-500/20 text-pink-300',
+    textClass: 'text-red-300',
+    badgeClass: 'bg-red-500/10 border-red-500/25 text-red-300',
   },
 };
 
@@ -69,7 +69,7 @@ const VERDICT_STYLES: Record<CompareVerdict, { className: string; label: string 
     label: 'BETTER',
   },
   WORSE: {
-    className: 'bg-pink-500/10 border-pink-500/20 text-pink-300',
+    className: 'bg-red-500/10 border-red-500/25 text-red-300',
     label: 'WORSE',
   },
   UNRELIABLE: {
