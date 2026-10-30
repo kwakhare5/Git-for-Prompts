@@ -39,7 +39,7 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
   return (
     <nav
       aria-label="Prompt studio sections"
-      className="flex items-center gap-2 border-b border-zinc-800/90 pb-3 type-label overflow-x-auto"
+      className="flex items-center gap-1.5 border-b border-white/10 pb-3 type-label overflow-x-auto"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;
@@ -49,16 +49,23 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
           <Link
             key={tab.href}
             href={tab.href}
-            className={`flex items-center gap-1.5 px-3.5 min-h-11 rounded-lg font-semibold tab-interactive shrink-0 ${
+            aria-current={isActive ? 'page' : undefined}
+            className={`inline-flex items-center gap-2 px-3.5 min-h-11 rounded-lg font-semibold tab-interactive shrink-0 border ${
               isActive
-                ? 'bg-blue-500/12 text-blue-200 border border-blue-500/30'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel border border-transparent'
+                ? 'bg-blue-600 text-white border-blue-500/80'
+                : 'text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel border-transparent hover:border-white/10'
             }`}
           >
-            <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>{tab.label}</span>
             {tab.badge !== undefined && (
-              <span className="type-number text-xs bg-bg-panel text-zinc-300 border border-zinc-800 px-1.5 py-0.5 rounded-md">
+              <span
+                className={`type-number text-xs px-1.5 py-0.5 rounded-md border tabular-nums ${
+                  isActive
+                    ? 'bg-white/15 text-white border-white/25'
+                    : 'bg-bg-panel text-zinc-300 border-white/10'
+                }`}
+              >
                 {tab.badge}
               </span>
             )}

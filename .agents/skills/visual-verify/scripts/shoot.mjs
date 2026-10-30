@@ -32,15 +32,10 @@ const WIDTHS = [
 
 const ROUTES = [
   '/',
-  '/about',
-  '/contact',
-  '/developers',
-  '/privacy',
   '/sign-in',
   '/dashboard',
   '/dashboard/new',
   '/dashboard/api-keys',
-  '/dashboard/webhooks',
 ];
 
 function parseArgs(argv) {
@@ -401,7 +396,13 @@ async function main() {
     }
 
     if (promptHref) {
-      report.routes.push(promptHref);
+      report.routes.push(
+        promptHref,
+        `${promptHref}/tests`,
+        `${promptHref}/compare`,
+        `${promptHref}/judge-check`,
+        `${promptHref}/bisect`
+      );
     } else if (useAuth && storageState) {
       report.skipped.push('prompt detail flow: no prompt link found on /dashboard');
     }

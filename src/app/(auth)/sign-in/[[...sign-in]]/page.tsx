@@ -1,6 +1,7 @@
 import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { clerkAppearance } from "@/lib/clerk-appearance";
+import { getAuthUserId } from "@/lib/auth";
 import { Lock } from "lucide-react";
 
 export const metadata = { title: "Sign In" };
@@ -30,7 +31,7 @@ function GoogleIcon() {
   );
 }
 
-export default function SignInPage() {
+export default async function SignInPage() {
   if (!hasClerkKeys) {
     return (
       <div className="w-full max-w-md mx-auto p-6 sm:p-8 rounded-xl border border-zinc-800/90 bg-bg-card space-y-6">
@@ -116,6 +117,21 @@ export default function SignInPage() {
             </Link>
           </p>
         </div>
+      </div>
+    );
+  }
+
+  const userId = await getAuthUserId();
+  if (userId) {
+    return (
+      <div className="w-full max-w-md mx-auto p-6 sm:p-8 rounded-xl border border-white/10 bg-bg-card text-center space-y-5">
+        <h1 className="type-h2 text-zinc-100">Already signed in</h1>
+        <p className="type-small text-zinc-400">
+          Your session is active. Continue to your prompt repositories and eval studio.
+        </p>
+        <Link href="/dashboard" className="btn-primary w-full">
+          Open studio
+        </Link>
       </div>
     );
   }

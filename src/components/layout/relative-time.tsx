@@ -27,7 +27,7 @@ export function RelativeTime({ date, className }: { date: Date | string; classNa
   const label = isClient ? getRelativeTimeString(date) : '...';
 
   return (
-    <span className={className ?? 'text-zinc-600 tabular-nums text-xs font-mono'}>
+    <span className={className ?? 'text-zinc-500 tabular-nums text-xs font-sans'}>
       {label}
     </span>
   );

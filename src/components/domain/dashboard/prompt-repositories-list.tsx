@@ -3,6 +3,17 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import type { CompareVerdict } from '@gfp/core';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { AttemptStackBar } from '@/components/domain/evals/eval-charts';
+import { VerdictBadge } from '@/components/domain/evals/eval-ui';
 
 export interface PromptWithStats {
   id: string;
@@ -10,7 +21,10 @@ export interface PromptWithStats {
   description: string | null;
   versionCount: number;
   testsPassed: number;
+  testsFailed?: number;
+  testsError?: number;
   testsTotal: number;
+  latestVerdict?: CompareVerdict | null;
   isPublic: boolean;
   updatedAt?: Date | string;
 }
@@ -21,13 +35,16 @@ type SortKey = 'name' | 'versionCount' | 'tests' | 'isPublic' | 'updatedAt';
 type SortDirection = 'asc' | 'desc';
 
 function passRatio(prompt: PromptWithStats): number {
-  if (prompt.testsTotal === 0) return -1;
-  return prompt.testsPassed / prompt.testsTotal;
+  const failed = prompt.testsFailed ?? 0;
+  const validTotal = prompt.testsPassed + failed;
+  if (validTotal === 0) return -1;
+  return prompt.testsPassed / validTotal;
 }
 
 function updatedTime(prompt: PromptWithStats): number {
   if (!prompt.updatedAt) return 0;
-  const value = prompt.updatedAt instanceof Date ? prompt.updatedAt.getTime() : Date.parse(prompt.updatedAt);
+  const value =
+    prompt.updatedAt instanceof Date ? prompt.updatedAt.getTime() : Date.parse(prompt.updatedAt);
   return Number.isNaN(value) ? 0 : value;
 }
 
@@ -48,20 +65,51 @@ function comparePrompts(a: PromptWithStats, b: PromptWithStats, key: SortKey): n
 
 function VersionBadge({ versionCount }: { versionCount: number }) {
   return (
-    <span className="bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded-md type-label type-number">
+    <span className="bg-bg-panel text-zinc-100 border border-white/10 px-2 py-0.5 rounded-md type-number text-xs">
       v{versionCount}
     </span>
   );
 }
 
-function TestSuiteBadge({ prompt }: { prompt: PromptWithStats }) {
+function TestSuiteCell({ prompt }: { prompt: PromptWithStats }) {
+  const passed = prompt.testsPassed;
+  const failed = prompt.testsFailed ?? Math.max(0, prompt.testsTotal - passed);
+  const errors = prompt.testsError ?? 0;
+  const validTotal = passed + failed;
+
   if (prompt.testsTotal === 0) {
-    return <span className="text-zinc-500 type-label">No evals</span>;
+    return (
+      <div className="flex items-center gap-2.5">
+        <Link
+          href={`/dashboard/prompts/${prompt.id}/tests`}
+          className="inline-flex items-center min-h-11 px-2 text-zinc-300 hover:text-white underline underline-offset-4 type-label"
+        >
+          Tests / Import
+        </Link>
+        {prompt.latestVerdict && <VerdictBadge verdict={prompt.latestVerdict} />}
+      </div>
+    );
   }
+
   return (
-    <span className="text-emerald-300 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md type-label type-number">
-      {prompt.testsPassed}/{prompt.testsTotal} ({Math.round((prompt.testsPassed / prompt.testsTotal) * 100)}%)
-    </span>
+    <div className="flex items-center gap-2.5">
+      <AttemptStackBar
+        passed={passed}
+        failed={failed}
+        errors={errors}
+        height={8}
+        className="w-20 shrink-0"
+      />
+      <span className="type-number text-xs text-zinc-200">
+        {validTotal > 0 ? `${passed}/${validTotal}` : `0/${prompt.testsTotal}`}
+      </span>
+      {errors > 0 && (
+        <span className="type-number text-xs px-1.5 py-0.5 rounded-md border bg-amber-500/10 border-amber-500/20 text-amber-300">
+          {errors} err
+        </span>
+      )}
+      {prompt.latestVerdict && <VerdictBadge verdict={prompt.latestVerdict} />}
+    </div>
   );
 }
 
@@ -71,7 +119,7 @@ function VisibilityBadge({ isPublic }: { isPublic: boolean }) {
       Public
     </span>
   ) : (
-    <span className="type-label bg-bg-panel text-zinc-400 border border-zinc-800/60 px-2 py-0.5 rounded-md">
+    <span className="type-label bg-bg-panel text-zinc-400 border border-white/10 px-2 py-0.5 rounded-md">
       Private
     </span>
   );
@@ -95,7 +143,7 @@ function SortHeader({
   const isActive = activeKey === sortKey;
   const Icon = isActive ? (direction === 'asc' ? ArrowUp : ArrowDown) : ChevronsUpDown;
   return (
-    <th
+    <TableHead
       aria-sort={isActive ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={className}
     >
@@ -107,9 +155,12 @@ function SortHeader({
         }`}
       >
         {label}
-        <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-blue-300' : 'text-zinc-600'}`} strokeWidth={1.5} />
+        <Icon
+          className={`w-3.5 h-3.5 ${isActive ? 'text-sky-400' : 'text-zinc-500'}`}
+          strokeWidth={1.5}
+        />
       </button>
-    </th>
+    </TableHead>
   );
 }
 
@@ -158,59 +209,71 @@ export function PromptRepositoriesList({ prompts }: { prompts: PromptWithStats[]
   return (
     <div className="space-y-4 font-sans">
       {/* Search, filter, and view mode controls */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 panel">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 panel border-white/10">
         <div className="relative flex-1">
           <input
             type="text"
             placeholder="Search prompts by name or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full min-h-11 bg-bg-page border border-zinc-800 rounded-lg px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 transition-colors"
+            className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/60 transition-colors"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-8 px-1.5 type-label text-zinc-500 hover:text-zinc-300 cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-9 px-2 type-label text-zinc-400 hover:text-zinc-100 cursor-pointer"
             >
               Clear
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 type-label">
-          <div className="flex items-center bg-bg-page p-1 rounded-lg border border-zinc-800">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 type-label">
+          <div className="flex items-center bg-bg-panel p-1 rounded-lg border border-white/10">
             <button
+              type="button"
               onClick={() => setVisibilityFilter('all')}
-              className={filterButtonClass(visibilityFilter === 'all', 'bg-blue-500/15 text-blue-200')}
+              className={filterButtonClass(visibilityFilter === 'all', 'bg-blue-600 text-white')}
             >
               All ({prompts.length})
             </button>
             <button
+              type="button"
               onClick={() => setVisibilityFilter('public')}
-              className={filterButtonClass(visibilityFilter === 'public', 'bg-emerald-500/15 text-emerald-300')}
+              className={filterButtonClass(
+                visibilityFilter === 'public',
+                'bg-emerald-500/15 text-emerald-300'
+              )}
             >
               Public ({publicCount})
             </button>
             <button
+              type="button"
               onClick={() => setVisibilityFilter('private')}
-              className={filterButtonClass(visibilityFilter === 'private', 'bg-bg-panel text-zinc-100')}
+              className={filterButtonClass(
+                visibilityFilter === 'private',
+                'bg-bg-card text-zinc-100'
+              )}
             >
               Private ({privateCount})
             </button>
           </div>
 
-          <div className="flex items-center bg-bg-page p-1 rounded-lg border border-zinc-800">
+          <div className="flex items-center bg-bg-panel p-1 rounded-lg border border-white/10">
             <button
+              type="button"
               onClick={() => setViewMode('table')}
               title="Table view"
-              className={filterButtonClass(viewMode === 'table', 'bg-bg-panel text-zinc-100')}
+              className={filterButtonClass(viewMode === 'table', 'bg-bg-card text-zinc-100')}
             >
               Table
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('grid')}
               title="Grid view"
-              className={filterButtonClass(viewMode === 'grid', 'bg-bg-panel text-zinc-100')}
+              className={filterButtonClass(viewMode === 'grid', 'bg-bg-card text-zinc-100')}
             >
               Grid
             </button>
@@ -220,126 +283,196 @@ export function PromptRepositoriesList({ prompts }: { prompts: PromptWithStats[]
 
       {/* List content */}
       {filteredPrompts.length === 0 ? (
-        <div className="text-center border border-zinc-800/90 rounded-xl bg-bg-card text-zinc-400 type-small space-y-3 py-12">
+        <div className="text-center border border-white/10 rounded-xl bg-bg-card text-zinc-400 type-small space-y-3 py-12">
           <p className="text-zinc-400">No prompts match &ldquo;{searchQuery}&rdquo;</p>
           <button
+            type="button"
             onClick={() => setSearchQuery('')}
-            className="min-h-11 px-2 text-blue-300 hover:text-blue-200 font-semibold underline cursor-pointer"
+            className="min-h-11 px-3 text-sky-400 hover:text-sky-300 font-semibold underline cursor-pointer"
           >
             Clear search
           </button>
         </div>
       ) : viewMode === 'table' ? (
-        <div className="panel overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left type-small">
-              <thead className="bg-bg-panel border-b border-zinc-800/90">
-                <tr>
-                  <SortHeader label="Prompt name" sortKey="name" activeKey={sort.key} direction={sort.direction} onSort={toggleSort} className="pl-4" />
-                  <th className="p-4 type-label font-medium text-zinc-400 hidden md:table-cell">Description</th>
-                  <SortHeader label="Version" sortKey="versionCount" activeKey={sort.key} direction={sort.direction} onSort={toggleSort} />
-                  <SortHeader label="Test suite" sortKey="tests" activeKey={sort.key} direction={sort.direction} onSort={toggleSort} />
-                  <SortHeader label="Visibility" sortKey="isPublic" activeKey={sort.key} direction={sort.direction} onSort={toggleSort} />
-                  <th className="p-4 pr-5 text-right type-label font-medium text-zinc-400">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800/60 font-sans">
-                {filteredPrompts.map((prompt) => (
-                  <tr key={prompt.id} className="hover:bg-bg-panel/60 transition-colors">
-                    <td className="p-4 pl-4 font-semibold text-zinc-100 whitespace-nowrap">
+        <div className="panel border-white/10 overflow-hidden">
+          <Table className="type-small">
+            <TableHeader className="bg-bg-panel border-b border-white/10">
+              <TableRow className="border-white/10 hover:bg-transparent">
+                <SortHeader
+                  label="Prompt name"
+                  sortKey="name"
+                  activeKey={sort.key}
+                  direction={sort.direction}
+                  onSort={toggleSort}
+                  className="pl-4 h-auto py-1"
+                />
+                <TableHead className="p-4 type-label font-medium text-zinc-400 hidden md:table-cell h-auto">
+                  Description
+                </TableHead>
+                <SortHeader
+                  label="Version"
+                  sortKey="versionCount"
+                  activeKey={sort.key}
+                  direction={sort.direction}
+                  onSort={toggleSort}
+                  className="h-auto py-1"
+                />
+                <SortHeader
+                  label="Test suite"
+                  sortKey="tests"
+                  activeKey={sort.key}
+                  direction={sort.direction}
+                  onSort={toggleSort}
+                  className="h-auto py-1"
+                />
+                <SortHeader
+                  label="Visibility"
+                  sortKey="isPublic"
+                  activeKey={sort.key}
+                  direction={sort.direction}
+                  onSort={toggleSort}
+                  className="h-auto py-1"
+                />
+                <TableHead className="p-4 pr-5 text-right type-label font-medium text-zinc-400 h-auto">
+                  Actions
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-white/10 font-sans">
+              {filteredPrompts.map((prompt) => (
+                <TableRow
+                  key={prompt.id}
+                  className="border-white/10 hover:bg-bg-panel/60 transition-colors"
+                >
+                  <TableCell className="p-4 pl-4 font-semibold text-zinc-100 whitespace-nowrap">
+                    <Link
+                      href={`/dashboard/prompts/${prompt.id}`}
+                      className="hover:text-sky-400 tab-interactive inline-flex items-center min-h-11"
+                    >
+                      {prompt.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="p-4 text-zinc-400 max-w-xs truncate type-small hidden md:table-cell">
+                    {prompt.description || '—'}
+                  </TableCell>
+                  <TableCell className="p-4 whitespace-nowrap">
+                    <VersionBadge versionCount={prompt.versionCount} />
+                  </TableCell>
+                  <TableCell className="p-4 whitespace-nowrap">
+                    <TestSuiteCell prompt={prompt} />
+                  </TableCell>
+                  <TableCell className="p-4 whitespace-nowrap">
+                    <VisibilityBadge isPublic={prompt.isPublic} />
+                  </TableCell>
+                  <TableCell className="p-3 pr-5 text-right type-label whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1">
                       <Link
                         href={`/dashboard/prompts/${prompt.id}`}
-                        className="hover:text-blue-300 tab-interactive"
-                      >
-                        {prompt.name}
-                      </Link>
-                    </td>
-                    <td className="p-4 text-zinc-400 max-w-xs truncate type-small hidden md:table-cell">
-                      {prompt.description || '—'}
-                    </td>
-                    <td className="p-4 whitespace-nowrap">
-                      <VersionBadge versionCount={prompt.versionCount} />
-                    </td>
-                    <td className="p-4 whitespace-nowrap">
-                      <TestSuiteBadge prompt={prompt} />
-                    </td>
-                    <td className="p-4 whitespace-nowrap">
-                      <VisibilityBadge isPublic={prompt.isPublic} />
-                    </td>
-                    <td className="p-3 pr-5 text-right type-label whitespace-nowrap">
-                      <Link
-                        href={`/dashboard/prompts/${prompt.id}`}
-                        className="inline-flex items-center min-h-11 px-3 rounded-lg bg-blue-500/10 text-blue-200 border border-blue-500/25 hover:bg-blue-500/20 font-semibold tab-interactive"
+                        className="inline-flex items-center min-h-11 px-3 rounded-lg bg-blue-600/15 text-blue-200 border border-blue-500/30 hover:bg-blue-600 hover:text-white font-semibold tab-interactive"
                       >
                         Open studio
                       </Link>
                       <Link
                         href={`/dashboard/prompts/${prompt.id}/edit`}
-                        className="hidden lg:inline-flex items-center min-h-11 px-2 text-zinc-400 hover:text-zinc-200 tab-interactive"
+                        className="hidden lg:inline-flex items-center min-h-11 px-2.5 text-zinc-400 hover:text-zinc-100 tab-interactive"
                       >
                         Edit
                       </Link>
                       <Link
                         href={`/dashboard/prompts/${prompt.id}/diff`}
-                        className="hidden lg:inline-flex items-center min-h-11 px-2 text-zinc-400 hover:text-zinc-200 tab-interactive"
+                        className="hidden lg:inline-flex items-center min-h-11 px-2.5 text-zinc-400 hover:text-zinc-100 tab-interactive"
                       >
                         Diff
                       </Link>
                       <Link
                         href={`/dashboard/prompts/${prompt.id}/tests`}
-                        className="inline-flex items-center min-h-11 px-2 text-emerald-300 hover:text-emerald-200 tab-interactive font-semibold"
+                        className="inline-flex items-center min-h-11 px-2.5 text-emerald-300 hover:text-emerald-200 tab-interactive font-semibold"
                       >
                         Evals
                       </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 font-sans">
-          {filteredPrompts.map((prompt) => (
-            <div
-              key={prompt.id}
-              className="panel p-5 flex flex-col justify-between space-y-4 transition-colors hover:border-zinc-700"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <Link
-                    href={`/dashboard/prompts/${prompt.id}`}
-                    className="type-h3 text-zinc-100 hover:text-blue-300 tab-interactive truncate"
-                  >
-                    {prompt.name}
-                  </Link>
-                  <span className="shrink-0">
-                    <VersionBadge versionCount={prompt.versionCount} />
-                  </span>
-                </div>
-                <p className="type-small text-zinc-400 line-clamp-2 leading-relaxed">
-                  {prompt.description || 'No description provided.'}
-                </p>
-              </div>
+          {filteredPrompts.map((prompt) => {
+            const passed = prompt.testsPassed;
+            const failed = prompt.testsFailed ?? Math.max(0, prompt.testsTotal - passed);
+            const errors = prompt.testsError ?? 0;
+            const validTotal = passed + failed;
 
-              <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <VisibilityBadge isPublic={prompt.isPublic} />
-                  {prompt.testsTotal > 0 ? (
-                    <span className="type-label type-number text-emerald-300">
-                      {Math.round((prompt.testsPassed / prompt.testsTotal) * 100)}% pass
+            return (
+              <div
+                key={prompt.id}
+                className="panel border-white/10 p-5 flex flex-col justify-between space-y-4 transition-colors hover:border-white/20"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/dashboard/prompts/${prompt.id}`}
+                      className="type-h3 text-zinc-100 hover:text-sky-400 tab-interactive truncate"
+                    >
+                      {prompt.name}
+                    </Link>
+                    <span className="shrink-0">
+                      <VersionBadge versionCount={prompt.versionCount} />
                     </span>
-                  ) : (
-                    <span className="type-label text-zinc-500">No evals</span>
-                  )}
+                  </div>
+                  <p className="type-small text-zinc-400 line-clamp-2 leading-relaxed">
+                    {prompt.description || 'No description provided.'}
+                  </p>
                 </div>
 
-                <Link href={`/dashboard/prompts/${prompt.id}`} className="btn-primary btn-interactive">
-                  Open studio
-                </Link>
+                <div className="space-y-3 pt-3 border-t border-white/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <VisibilityBadge isPublic={prompt.isPublic} />
+                    {prompt.latestVerdict && <VerdictBadge verdict={prompt.latestVerdict} />}
+                  </div>
+
+                  {prompt.testsTotal > 0 ? (
+                    <div className="flex items-center gap-2.5">
+                      <AttemptStackBar
+                        passed={passed}
+                        failed={failed}
+                        errors={errors}
+                        height={8}
+                        className="flex-1"
+                      />
+                      <span className="type-number text-xs text-zinc-200 shrink-0">
+                        {validTotal > 0 ? `${passed}/${validTotal}` : `0/${prompt.testsTotal}`}
+                      </span>
+                      {errors > 0 && (
+                        <span className="type-number text-xs text-amber-300 shrink-0">
+                          {errors} err
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="type-label text-zinc-500">No evaluation attempts recorded yet.</p>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <Link
+                      href={`/dashboard/prompts/${prompt.id}/tests`}
+                      className="btn-secondary px-3"
+                    >
+                      Tests / Import
+                    </Link>
+                    <Link
+                      href={`/dashboard/prompts/${prompt.id}`}
+                      className="btn-primary btn-interactive"
+                    >
+                      Open studio
+                    </Link>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
