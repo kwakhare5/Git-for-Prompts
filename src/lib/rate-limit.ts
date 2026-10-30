@@ -13,10 +13,10 @@
 // ─── In-process fallback (dev / no Redis) ────────────────────────────────────
 
 export const inProcessCounts = new Map<string, { count: number; resetAt: number }>();
-export const MAP_CLEANUP_THRESHOLD = 500;
+const MAP_CLEANUP_THRESHOLD = 500;
 const IN_PROCESS_WINDOW_MS = 60_000; // 1 minute
 
-export function cleanupExpiredInProcessEntries(now: number = Date.now()): number {
+function cleanupExpiredInProcessEntries(now: number = Date.now()): number {
   let cleaned = 0;
   for (const [k, record] of inProcessCounts.entries()) {
     if (record.resetAt <= now) {
@@ -97,7 +97,7 @@ export interface RateLimitResult {
 }
 
 /**
- * Standard RFC headers for rate limiting and deprecation signaling.
+ * Standard RFC headers for rate limiting.
  */
 export function getRateLimitHeaders(result: RateLimitResult): Record<string, string> {
   const nowSeconds = Math.ceil(Date.now() / 1000);

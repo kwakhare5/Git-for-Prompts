@@ -1,8 +1,3 @@
-/* ═════════════════════════════════════════════════════════════════════
-   GIT FOR PROMPTS — PRECISION LAB DARK TOKENS & RUNTIME STYLESHEET
-   Full Specification & Guidelines: DESIGN.md
-   ═════════════════════════════════════════════════════════════════════ */
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -27,27 +22,29 @@
   color-scheme: dark;
   --bg-page: #09090b;
   --bg-card: #111216;
+  --bg-band: #101116;
   --bg-panel: #18181b;
   --border-subtle: rgba(255, 255, 255, 0.1);
   --border-hover: rgba(255, 255, 255, 0.2);
 
   --accent-highlight: #10b981;
   --accent-highlight-hover: #059669;
+  --accent-yellow: #fde047;
+  --accent-orange: #f97316;
+  --accent-pink: #ec4899;
   --surface-card: var(--bg-card);
   --surface-panel: var(--bg-panel);
 
-  /* Motion Tokens (Emil Kowalski Design Eng) */
   --ease-out-custom: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
 
-  /* Precision Lab Dark semantic tokens for shadcn/ui */
   --background: #09090b;
   --foreground: #f4f4f5;
   --card: #111216;
   --card-foreground: #f4f4f5;
   --popover: #111216;
   --popover-foreground: #f4f4f5;
-  --primary: #2563eb;
+  --primary: #284370;
   --primary-foreground: #ffffff;
   --secondary: #18181b;
   --secondary-foreground: #e4e4e7;
@@ -58,21 +55,21 @@
   --destructive: #f43f5e;
   --border: rgba(255, 255, 255, 0.1);
   --input: rgba(255, 255, 255, 0.14);
-  --ring: rgba(37, 99, 235, 0.6);
+  --ring: rgba(125, 162, 224, 0.45);
   --chart-1: #10b981;
-  --chart-2: #38bdf8;
-  --chart-3: #2563eb;
-  --chart-4: #f59e0b;
-  --chart-5: #f43f5e;
+  --chart-2: #fde047;
+  --chart-3: #284370;
+  --chart-4: #f97316;
+  --chart-5: #ec4899;
   --radius: 0.5rem;
   --sidebar: #111216;
   --sidebar-foreground: #f4f4f5;
-  --sidebar-primary: #2563eb;
+  --sidebar-primary: #284370;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #18181b;
   --sidebar-accent-foreground: #f4f4f5;
   --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: rgba(37, 99, 235, 0.6);
+  --sidebar-ring: rgba(125, 162, 224, 0.45);
 }
 
 .dark {
@@ -83,7 +80,7 @@
   --card-foreground: #f4f4f5;
   --popover: #111216;
   --popover-foreground: #f4f4f5;
-  --primary: #2563eb;
+  --primary: #284370;
   --primary-foreground: #ffffff;
   --secondary: #18181b;
   --secondary-foreground: #e4e4e7;
@@ -94,20 +91,20 @@
   --destructive: #f43f5e;
   --border: rgba(255, 255, 255, 0.1);
   --input: rgba(255, 255, 255, 0.14);
-  --ring: rgba(37, 99, 235, 0.6);
+  --ring: rgba(125, 162, 224, 0.45);
   --chart-1: #10b981;
-  --chart-2: #38bdf8;
-  --chart-3: #2563eb;
-  --chart-4: #f59e0b;
-  --chart-5: #f43f5e;
+  --chart-2: #fde047;
+  --chart-3: #284370;
+  --chart-4: #f97316;
+  --chart-5: #ec4899;
   --sidebar: #111216;
   --sidebar-foreground: #f4f4f5;
-  --sidebar-primary: #2563eb;
+  --sidebar-primary: #284370;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #18181b;
   --sidebar-accent-foreground: #f4f4f5;
   --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: rgba(37, 99, 235, 0.6);
+  --sidebar-ring: rgba(125, 162, 224, 0.45);
 }
 
 @theme inline {
@@ -175,21 +172,18 @@
   font-weight: 400;
 }
 
-/* ─── One type scale for every surface ─────────────────────────────────
-   Display 72/44 · H1 48/32 · H2 32/24 · H3 18/16 · page title 24
-   Lead 20/18 · body 16 · small 14 · label 13 · numbers tabular */
 .type-display {
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: 4.5rem;
-  line-height: 1.05;
+  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+  line-height: 1.08;
   letter-spacing: -0.015em;
 }
 
 .type-h1 {
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: 3rem;
+  font-size: 2.25rem;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
@@ -197,29 +191,22 @@
 .type-h2 {
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: 2rem;
+  font-size: 1.75rem;
   line-height: 1.15;
 }
 
 .type-h3 {
   font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 1.125rem;
+  font-size: 1rem;
   line-height: 1.3;
 }
 
 .type-page-title {
   font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 1.5rem;
-  line-height: 1.25;
-}
-
-.type-lead {
-  font-family: var(--font-sans);
-  font-weight: 400;
   font-size: 1.25rem;
-  line-height: 1.5;
+  line-height: 1.25;
 }
 
 .type-body {
@@ -250,36 +237,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ─── Surface & control primitives ─────────────────────────────────────
-   One fill/border level per element, no shadows, 12px panel radius,
-   8px control radius, 44px minimum interactive height. */
+@layer components {
 .panel {
   background-color: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.75rem;
-}
-
-.btn-site-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding-inline: 1.125rem;
-  border-radius: 0.5rem;
-  border: 1px solid #fafafa;
-  background-color: #fafafa;
-  color: #09090b;
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 150ms var(--ease-out-custom), border-color 150ms var(--ease-out-custom);
-}
-
-.btn-site-primary:hover {
-  background-color: #e4e4e7;
-  border-color: #e4e4e7;
 }
 
 .btn-primary {
@@ -288,10 +250,10 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding-inline: 1rem;
+  padding-inline: 1.125rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(59, 130, 246, 0.75);
-  background-color: #2563eb;
+  border: 1px solid rgba(125, 162, 224, 0.35);
+  background-color: #284370;
   color: #ffffff;
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -301,23 +263,21 @@
 }
 
 .btn-primary:hover {
-  background-color: #3b82f6;
-  border-color: #60a5fa;
+  background-color: #325287;
+  border-color: rgba(147, 197, 253, 0.45);
 }
 
-.btn-primary:disabled,
-.btn-site-primary:disabled {
+.btn-primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.btn-site-primary:focus-visible,
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible,
 .btn-ghost:focus-visible,
 .btn-danger:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.6);
+  box-shadow: 0 0 0 2px rgba(125, 162, 224, 0.45);
 }
 
 .btn-secondary {
@@ -328,9 +288,9 @@
   min-height: 2.75rem;
   padding-inline: 1rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background-color: transparent;
-  color: #e4e4e7;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: var(--bg-panel);
+  color: #f4f4f5;
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 500;
@@ -339,8 +299,8 @@
 }
 
 .btn-secondary:hover {
-  background-color: var(--bg-panel);
-  border-color: rgba(255, 255, 255, 0.22);
+  background-color: #27272a;
+  border-color: rgba(255, 255, 255, 0.24);
 }
 
 .btn-ghost {
@@ -372,7 +332,7 @@
   padding-inline: 1rem;
   border-radius: 0.5rem;
   border: 1px solid rgba(244, 63, 94, 0.35);
-  background-color: rgba(244, 63, 94, 0.08);
+  background-color: rgba(244, 63, 94, 0.1);
   color: #fda4af;
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -382,131 +342,80 @@
 }
 
 .btn-danger:hover {
-  background-color: rgba(244, 63, 94, 0.16);
+  background-color: rgba(244, 63, 94, 0.18);
   border-color: rgba(244, 63, 94, 0.6);
   color: #fecdd3;
 }
 
-/* One page grid for marketing surfaces. */
+@media (min-width: 768px) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger {
+    min-height: 2.25rem;
+  }
+
+  .btn-primary {
+    padding-inline: 0.9375rem;
+  }
+
+  .btn-secondary,
+  .btn-danger {
+    padding-inline: 0.875rem;
+  }
+}
+}
+
 .section-shell {
   width: 100%;
-  max-width: 72rem;
+  max-width: 75rem;
   margin-inline: auto;
-  padding-inline: 1.5rem;
+  padding-inline: 2rem;
 }
 
-/* One vertical rhythm: 80px desktop, 56px mobile. */
 .section-block {
-  padding-block: 5rem;
+  padding-block: 3.5rem;
 }
 
-/* ─── Precision Lab Dark Atmospheric Grounds (CSS-only, zero violet) ──── */
-.bg-halo,
-.bg-ruled,
-.bg-horizon {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  overflow-x: clip;
+.landing-section {
+  padding-block: 6rem;
 }
 
-/* 1. Halo: crisp cobalt & sky-cyan radial light behind the heading */
-.bg-halo {
-  --halo-x: 50%;
-  --halo-y: 34%;
-  --g-fade: 120px;
+.type-landing-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 4rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
-.bg-halo::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(36% 42% at var(--halo-x) var(--halo-y), rgba(37, 99, 235, 0.22), transparent 72%),
-    radial-gradient(68% 72% at var(--halo-x) var(--halo-y), rgba(37, 99, 235, 0.1), transparent 78%),
-    radial-gradient(32% 36% at calc(var(--halo-x) + 18%) calc(var(--halo-y) + 14%), rgba(56, 189, 248, 0.12), transparent 74%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent);
+.type-landing-h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 3rem;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
 }
 
-/* 2. Ruled: precision grid aligned to the 72rem section container */
-.bg-ruled {
-  --g-fade: 120px;
+.type-landing-statement {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 2.125rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
-.bg-ruled::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(50% 44% at 50% 0%, rgba(37, 99, 235, 0.16), transparent 75%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent);
+.type-landing-lead {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 1.125rem;
+  line-height: 1.6;
 }
 
-.bg-ruled::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  bottom: 0;
-  pointer-events: none;
-  box-sizing: border-box;
-  --rule: rgba(255, 255, 255, 0.06);
-  --cell: 72px;
-  left: max(1.5rem, calc((100% - 72rem) / 2));
-  right: max(1.5rem, calc((100% - 72rem) / 2));
-  border-right: 1px solid var(--rule);
-  background:
-    linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / var(--cell) var(--cell) space repeat,
-    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / var(--cell) var(--cell) repeat;
-  -webkit-mask-image:
-    linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent),
-    radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 92%),
-    radial-gradient(ellipse 46% 34% at 50% 38%, transparent 40%, #000 100%);
-  mask-image:
-    linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent),
-    radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 92%),
-    radial-gradient(ellipse 46% 34% at 50% 38%, transparent 40%, #000 100%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-}
-
-/* 3. Horizon: curved dark horizon with a sharp cobalt/cyan rim */
-.bg-horizon::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: min(100%, 640px);
-  pointer-events: none;
-  background:
-    radial-gradient(28% 80px at 50% calc(100% - 140px), rgba(56, 189, 248, 0.22), transparent),
-    radial-gradient(56% 90px at 50% 100%, rgba(37, 99, 235, 0.24), transparent 74%),
-    radial-gradient(110% 90% at 50% 100%, rgba(37, 99, 235, 0.12), transparent 78%);
-}
-
-.bg-horizon::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  translate: -50% 0;
-  width: max(170%, 1200px);
-  bottom: -560px;
-  height: 700px;
-  pointer-events: none;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  background: radial-gradient(60% 100% at 50% 0, rgba(37, 99, 235, 0.2), #09090b 72%);
-  border-top: 2px solid rgba(56, 189, 248, 0.65);
-  box-shadow: 0 -12px 56px -8px rgba(37, 99, 235, 0.45), 0 -1px 16px rgba(56, 189, 248, 0.35);
-  -webkit-mask-image: linear-gradient(90deg, transparent 5%, #000 36%, #000 64%, transparent 95%);
-  mask-image: linear-gradient(90deg, transparent 5%, #000 36%, #000 64%, transparent 95%);
+@media (min-width: 1024px) {
+  .landing-section {
+    padding-block: 7rem;
+  }
 }
 
 @media (max-width: 767px) {
@@ -515,37 +424,46 @@
   }
 
   .section-block {
+    padding-block: 2.5rem;
+  }
+
+  .landing-section {
     padding-block: 3.5rem;
   }
 
-  .bg-ruled::after {
-    --cell: 48px;
-    left: 1rem;
-    right: 1rem;
+  .type-landing-display {
+    font-size: 2.375rem;
+  }
+
+  .type-landing-h2 {
+    font-size: 1.875rem;
+  }
+
+  .type-landing-statement {
+    font-size: 1.5rem;
+  }
+
+  .type-landing-lead {
+    font-size: 1rem;
   }
 
   .type-display {
-    font-size: 2.75rem;
+    font-size: 2.25rem;
   }
 
   .type-h1 {
-    font-size: 2rem;
+    font-size: 1.75rem;
   }
 
   .type-h2 {
-    font-size: 1.5rem;
+    font-size: 1.375rem;
   }
 
   .type-h3 {
     font-size: 1rem;
   }
-
-  .type-lead {
-    font-size: 1.125rem;
-  }
 }
 
-/* Master Interactive Motion Utilities */
 .btn-interactive {
   cursor: pointer;
   transition: transform 150ms var(--ease-out-custom), background-color 150ms var(--ease-out-custom), border-color 150ms var(--ease-out-custom), box-shadow 150ms var(--ease-out-custom);
@@ -572,16 +490,90 @@
   transform: scale(1.18);
 }
 
-/* Reduced Motion Fallback */
+@keyframes gfpRiseIn {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes gfpPulseSoft {
+  0%, 100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes gfpCursorBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes gfpBeamSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes gfpSplitShimmer {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-rise-in {
+  animation: gfpRiseIn 480ms var(--ease-out-custom) both;
+}
+
+.animate-rise-in-delay-1 {
+  animation: gfpRiseIn 520ms var(--ease-out-custom) 70ms both;
+}
+
+.animate-rise-in-delay-2 {
+  animation: gfpRiseIn 560ms var(--ease-out-custom) 140ms both;
+}
+
+.animate-pulse-soft {
+  animation: gfpPulseSoft 2.4s ease-in-out infinite;
+}
+
+.animate-cursor-blink {
+  animation: gfpCursorBlink 1.1s steps(1, end) infinite;
+}
+
+.animate-beam-sweep {
+  animation: gfpBeamSweep 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-split-shimmer {
+  animation: gfpSplitShimmer 3.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-interactive,
   .tab-interactive,
   .icon-pop,
-  .bg-halo::before,
-  .bg-ruled::before,
-  .bg-ruled::after,
-  .bg-horizon::before,
-  .bg-horizon::after {
+  .animate-rise-in,
+  .animate-rise-in-delay-1,
+  .animate-rise-in-delay-2,
+  .animate-pulse-soft,
+  .animate-cursor-blink,
+  .animate-beam-sweep,
+  .animate-split-shimmer {
     transform: none !important;
     animation: none !important;
     transition: none !important;
@@ -592,13 +584,6 @@
   }
 }
 
-/* Clerk avatar trigger: meet the 44px touch-target rule */
-.cl-userButtonTrigger .cl-avatarBox {
-  width: 2.75rem;
-  height: 2.75rem;
-}
-
-/* Custom Thin Dark Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -616,7 +601,6 @@
   background: #3f3f46;
 }
 
-/* Global Skeleton Shimmer Primitive */
 .skeleton {
   background-color: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.1);

@@ -10,39 +10,9 @@ import { handleActionError } from '@/lib/action-error';
 import { extractVariables, extractBundleVariables, extractContentFromBundle, type PromptBundle } from '@gfp/core';
 import { checkRateLimit } from '@/lib/rate-limit';
 
-// Type of the transaction object drizzle hands to a `db.transaction(async (tx) => ...)`
-// callback. Derived from `db.transaction` itself (not hardcoded against Drizzle's
-// internal generics), so it stays correct across driver/version changes.
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// insertNextVersion — shared by createVersion and restoreVersion.
-//
-// Both callers need the exact same "read the highest version number for this
-// prompt, insert version N+1, point the prompt at it" sequence. It used to be
-// duplicated in full in both functions; extracted here so there's one place
-// to reason about correctness.
-//
-// RACE CONDITION FIX:
-// The original code wrapped the read-increment-insert in a `db.transaction`
-// and called that "race-condition protection." Under Postgres's default
-// READ COMMITTED isolation, a transaction boundary alone does NOT prevent two
-// concurrent transactions from both reading the same "current max version"
-// before either commits — the `versions_prompt_version_unique` index would
-// only turn that race into a hard 23505 unique-violation error at insert
-// time (surfaced to the user as "Failed to create version," losing their
-// edit) rather than actually preventing it.
-//
-// It also couldn't have worked for a prompt's very first version at all:
-// `SELECT ... FOR UPDATE` — the standard row-locking fix — has no row to
-// lock when zero versions exist yet, so two concurrent first-saves would
-// still race regardless.
-//
-// `pg_advisory_xact_lock` fixes both cases. It takes a lock keyed off a hash
-// of promptId (not a table row), so it works identically whether this is
-// version 1 or version 500, is held only for the transaction's lifetime, and
-// releases automatically on commit or rollback — no cleanup code needed.
-// ─────────────────────────────────────────────────────────────────────────────
+// Keyed by promptId hash (not row locks) so concurrent version 1 and N+1 inserts serialize safely.
 export async function insertNextVersion(
   tx: Tx,
   params: {
@@ -64,7 +34,6 @@ export async function insertNextVersion(
 
   const nextVersionNumber = (lastVersion?.versionNumber ?? 0) + 1;
 
-  // If a bundle is provided, derive content + variables from it; otherwise use raw content string.
   const resolvedContent = params.bundle
     ? extractContentFromBundle(params.bundle)
     : params.content;

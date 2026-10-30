@@ -1,7 +1,6 @@
-import { getAuthUserId } from '@/lib/auth';
 import { resolveEvalProviderConfig } from '@/lib/ai-provider';
 import { createPostgresStorage } from '@/lib/db-storage';
-import { loadPromptPage, promptPageMetadata } from '@/lib/prompt-page';
+import { loadPromptPageWithUser, promptPageMetadata } from '@/lib/prompt-page';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
 import { CompareStudio } from '@/components/domain/evals/compare-studio';
 
@@ -22,9 +21,9 @@ export default async function PromptComparePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const prompt = await loadPromptPage(id);
-  const userId = await getAuthUserId();
-  if (!prompt || !userId) return null;
+  const loaded = await loadPromptPageWithUser(id);
+  if (!loaded) return null;
+  const { prompt, userId } = loaded;
 
   const storage = createPostgresStorage(userId);
   const [versions, testCases, reports, latestJudgeCheck, heldOutRuns] = await Promise.all([

@@ -39,10 +39,9 @@ Git for Prompts (`gitforprompts`) treats prompt templates, hyperparameter config
 - **Local-First SQLite Engine**: Snapshots, history, and diffs stay local. `npx gitforprompts init` provisions a WebAssembly-powered SQLite database in `.gitforprompts/` with zero native compilation dependencies.
 - **Structured Prompt Bundles**: Versions track system prompts, user templates, variable interpolation (`{{var}}`), model parameters (provider, model, temperature, topP, maxTokens), tools, and response format schemas.
 - **Monaco Diff Engine**: Visual side-by-side comparison with inline additions, deletions, variable highlights, and model config differences.
-- **Automated Regression Evals**: Execute batch test cases against live models (Groq, OpenRouter, OpenAI, Anthropic, Ollama) and score responses against criteria.
+- **Automated Repeat-N Evals & Calibration**: Split test cases 50/50 (`dev` and `held_out`), run repeat evaluations (`-n`), compare prompt versions with bootstrap confidence intervals, check LLM judge agreement against human labels (Cohen's Kappa), and binary-search regressions with `bisect`.
 - **Advisory-Locked Cloud Sync**: Synchronize local prompt snapshots with cloud PostgreSQL using transaction-level advisory locks (`pg_advisory_xact_lock`) to eliminate push collisions.
-- **Zero Plaintext Key Storage**: Cloud API keys are stored as one-way SHA-256 hashes. Local CLI tests execute using your local shell environment variables.
-- **HMAC-Signed Webhooks**: Fire-and-forget `version.created` payloads with HMAC-SHA256 signatures to trigger downstream deployment pipelines. The `X-GFP-Signature: sha256=<hex>` header is HMAC-SHA256 of the raw body keyed by the SHA-256 hash of the webhook secret, so recipients hash the secret once before verifying.
+- **Zero Plaintext Key Storage**: Cloud API keys (`gfp_live_*`) are stored as one-way SHA-256 hashes. Local CLI tests execute using your local environment variables.
 
 ---
 
@@ -142,30 +141,30 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ```
 Git-for-Prompts/
 ├── packages/
-│   ├── core/                        # @gfp/core: Domain bundle types, diff calculation, variable interpolation
-│   └── cli/                         # gitforprompts CLI: sql.js WebAssembly SQLite repository, commands (init, add, run, diff, push, pull)
-├── .agents/skills/                  # Project-only verification skills: full-verify (complete local gate) + visual-verify (measured UI proof)
+│   ├── core/                        # @gfp/core: Bundles, diff, bisect, stats (Kappa & bootstrap compare), repeat eval runner
+│   └── cli/                         # gitforprompts CLI: sql.js Wasm SQLite repo, offline version & eval commands
+├── .agents/skills/                  # Project-only verification skills: full-verify + visual-verify
 ├── src/
-│   ├── app/                         # Next.js 16.3.1 App Router (13 pages + 7 API route handlers)
+│   ├── app/                         # Next.js 16.3.1 App Router
 │   │   ├── (auth)/                  # Clerk authentication flows (sign-in, sign-up)
 │   │   ├── (dashboard)/             # Authenticated workspace layout
-│   │   │   └── dashboard/           # Studio dashboard: prompt repositories, versions, test runner, diff, API keys, webhooks
-│   │   ├── (landing)/               # High-contrast marketing homepage with the inert dashboard replica
-│   │   ├── about/                   # Project story and engineering highlights
-│   │   └── api/                     # Edge & serverless API route handlers
-│   │       ├── v1/prompts/          # REST endpoints: name resolution, prompt creation, latest snapshot, version commit
-│   │       └── cron/                # Scheduled regression tests handler
+│   │   │   └── dashboard/           # Prompt list, new prompt, API keys, prompt studio (overview/edit/diff/tests/compare/judge-check/bisect)
+│   │   ├── (landing)/               # Landing page with inert studio preview
+│   │   └── api/
+│   │       ├── evals/               # NDJSON streaming endpoints: run, compare, judge-check, bisect
+│   │       ├── status/              # Health check endpoint
+│   │       └── v1/prompts/          # REST endpoints: list/resolve, create, latest snapshot, version commit
 │   ├── components/
-│   │   ├── domain/                  # Studio feature components (prompts/, diff/, testing/, dashboard/, api-keys/)
-│   │   ├── layout/                  # Dashboard sidebar + shell, account button, feedback modal, header bars, relative time
-│   │   └── website/                 # Landing sections, Navbar, DeveloperFooter, DashboardHeroScreen (inert replica), showcases
-│   ├── db/                          # Drizzle ORM schema definitions and PostgreSQL connection client
-│   └── lib/                         # Server actions, authentication guards, SSRF validator, rate limiting
-├── public/                          # Static assets (icon.svg, openapi.json)
+│   │   ├── auth/                    # Clerk auth panel + local dev fallback
+│   │   ├── domain/                  # Studio feature modules (prompts/, diff/, evals/, dashboard/, api-keys/)
+│   │   ├── layout/                  # Dashboard sidebar, account button, header breadcrumbs
+│   │   └── website/                 # Landing sections, Navbar, hero-eval-preview (inert), tokens
+│   ├── db/                          # Drizzle ORM schema and PostgreSQL client
+│   └── lib/                         # Server actions, auth guards, eval orchestration, rate limiting
 ├── docker-compose.yml               # Local PostgreSQL container configuration
 ├── playwright.config.ts             # E2E on a dev server (:3100, local Postgres only)
 ├── playwright.prod.config.ts        # E2E on a production build (next start :3100, run pnpm build first)
-└── vitest.config.ts                 # Hermetic Vitest test runner configuration (295 passing tests)
+└── vitest.config.ts                 # Hermetic Vitest test runner configuration (27 files, 277 tests)
 ```
 
 ### Request Lifecycle
@@ -173,12 +172,10 @@ Git-for-Prompts/
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Developer / Agent
+    actor User as Developer / CLI
     participant Web as Next.js Web / API (/api/v1)
     participant Auth as Clerk / API Key Auth
-    participant SSRF as SSRF Firewall (ssrf.ts)
     participant DB as PostgreSQL (Drizzle ORM)
-    participant Model as LLM Provider (Groq / OpenRouter)
 
     User->>Web: POST /api/v1/prompts/:id/versions (Commit Version)
     Web->>Auth: Assert getAuthUserId() / SHA-256 API Key
@@ -196,79 +193,27 @@ sequenceDiagram
 Local CLI (.gitforprompts/ SQLite Wasm)
    │
    ├── npx gitforprompts add    → Writes version snapshot to local SQLite
-   ├── npx gitforprompts run    → Executes test cases against local environment LLM keys
+   ├── npx gitforprompts run    → Executes repeat-N test runs against local env LLM keys
    └── npx gitforprompts push   → Serializes bundle and calls POST /api/v1/prompts/:id/versions
                                      │
                                      ▼
                                Cloud PostgreSQL (Advisory Transaction Lock)
                                      │
-                                     ├── Serves GET /api/v1/prompts/:id/latest (Production API)
-                                     └── Triggers HMAC-SHA256 webhooks to subscriber URLs
+                                     └── Serves GET /api/v1/prompts/:id/latest (Production API)
 ```
 
 ### Database Schema
 
 ```
-prompts
-├── id (uuid, PK)
-├── name (varchar(255), unique per owner)
-├── description (text)
-├── owner_id (varchar(255), Clerk userId, indexed)
-├── is_public (boolean, default: false)
-├── current_version_id (uuid, FK → versions.id)
-├── test_schedule (varchar(10), 'daily' | 'weekly' | null)
-├── last_scheduled_test_at (timestamp)
-├── created_at (timestamp)
-└── updated_at (timestamp)
-
-versions (Immutable snapshots)
-├── id (uuid, PK)
-├── prompt_id (uuid, FK → prompts.id, cascade)
-├── version_number (integer, sequential 1, 2, 3...)
-├── content (text, prompt string / user template)
-├── bundle (jsonb, PromptBundle: systemPrompt, modelConfig, tools, responseFormat)
-├── commit_message (varchar(500))
-├── created_by (varchar(255), Clerk userId)
-├── created_at (timestamp)
-└── variables (text[], extracted {{var}} tags)
-
-test_cases
-├── id (uuid, PK)
-├── prompt_id (uuid, FK → prompts.id, cascade)
-├── name (varchar(255))
-├── input_text (text, input payload)
-├── expected_criteria (text, evaluation assertion rule)
-└── created_at (timestamp)
-
-test_results
-├── id (uuid, PK)
-├── version_id (uuid, FK → versions.id, cascade)
-├── test_case_id (uuid, FK → test_cases.id, cascade)
-├── passed (boolean)
-├── actual_output (text)
-├── score (integer 0-100)
-└── run_at (timestamp)
-
-api_keys
-├── id (uuid, PK)
-├── owner_id (varchar(255), Clerk userId)
-├── name (varchar(255))
-├── key_prefix (varchar(10), "gfp_live_")
-├── key_lookup_hash (varchar(64), SHA-256 for O(1) query)
-├── scopes (text[], ['prompts:read', 'prompts:write', 'versions:write'])
-├── revoked_at (timestamp, soft deletion)
-├── expires_at (timestamp, optional expiry)
-├── last_used_at (timestamp)
-└── created_at (timestamp)
-
-webhooks
-├── id (uuid, PK)
-├── owner_id (varchar(255), Clerk userId)
-├── prompt_id (uuid, nullable: null = global account events)
-├── url (varchar(2048), SSRF validated)
-├── secret_hash (varchar(64), SHA-256 HMAC secret hash)
-├── label (varchar(255))
-└── created_at (timestamp)
+prompts             → id, name, description, owner_id, is_public, current_version_id, created_at, updated_at
+versions            → id, prompt_id, version_number, content, bundle (jsonb), commit_message, created_by, created_at, variables[]
+test_cases          → id, prompt_id, name, input_text, expected_criteria, split ('dev' | 'held_out'), created_at
+attempts            → id, version_id, test_case_id, run_number, status ('pass' | 'fail' | 'error'), actual_output, judge_reason, error_message, models, token/duration metrics, created_at
+human_labels        → id, attempt_id (unique), label ('pass' | 'fail' | 'skip'), created_at
+judge_checks        → id, prompt_id, judge_model, sample_size, raw_agreement, cohens_kappa, order_swap_flip_rate, repeat_flip_rate, created_at
+compare_reports     → id, prompt_id, version_a_id, version_b_id, split, runs_per_case, verdict, gap_points, ci_low, ci_high, error_rate_a, error_rate_b, weak_judge_warning, created_at
+held_out_runs       → id, prompt_id, version_id, compare_report_id, created_at
+api_keys            → id, owner_id, name, key_prefix ('gfp_live_'), key_hash, key_lookup_hash (SHA-256), scopes[], revoked_at, expires_at, last_used_at, created_at
 ```
 
 ---
@@ -293,7 +238,6 @@ webhooks
 | `OPENROUTER_API_KEY` | OpenRouter LLM API key used as fallback for evaluations | — |
 | `UPSTASH_REDIS_REST_URL` | Upstash Redis URL for distributed rate limiting | In-memory fallback if unset |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis token | In-memory fallback if unset |
-| `CRON_SECRET` | Secret token to authenticate scheduled cron triggers | — |
 | `NEXT_PUBLIC_APP_URL` | Canonical URL of the web platform | `http://localhost:3000` |
 | `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` | Dedicated Clerk test user for Playwright (test-only, never shipped) | — |
 
@@ -325,7 +269,7 @@ Tests run only against local PostgreSQL. The suite refuses to start if `DATABASE
 ### Running Tests
 
 ```bash
-# Run all 295 integration & unit tests (27 files)
+# Run all 277 integration & unit tests (27 files)
 pnpm test
 
 # Run tests in watch mode during development
@@ -335,26 +279,25 @@ pnpm test -- --watch
 pnpm test src/lib/__tests__/authorization-bola.test.ts
 ```
 
-### Test Organization (27 Test Files, 295 Passing Tests)
+### Test Organization (27 Test Files, 277 Passing Tests)
 
 - **Security & Authorization**:
-  - `src/lib/__tests__/authorization-bola.test.ts`: Cross-tenant Broken Object Level Authorization (BOLA) security matrix verifying tenant isolation across prompts, versions, API keys, test cases, and webhooks.
+  - `src/lib/__tests__/authorization-bola.test.ts`: Cross-tenant Broken Object Level Authorization (BOLA) security matrix verifying tenant isolation across prompts, versions, API keys, and test cases.
   - `src/lib/__tests__/api-auth.test.ts`: SHA-256 API key authentication, scope permissions, and expiration checks against live PostgreSQL.
-  - `src/lib/__tests__/api-key-lifecycle.test.ts`: Key generation limits (`MAX_ACTIVE_KEYS_PER_USER = 10`), revocation, and `lastUsedAt` write-throttling.
-  - `src/lib/__tests__/ssrf.test.ts`: SSRF defense testing blocking private RFC1918 subnets, loopbacks, AWS/GCP metadata (`169.254.169.254`), and non-HTTP schemes.
-  - `src/lib/__tests__/rate-limit.test.ts`: Upstash Redis rate limiting and in-memory fallback guards.
+  - `src/lib/__tests__/api-key-lifecycle.test.ts`: Key generation limits (`MAX_ACTIVE_KEYS_PER_USER = 10`) and soft-revocation checks.
+  - `src/lib/__tests__/rate-limit.test.ts`: Upstash Redis rate limiting and deterministic in-process eviction fallback.
 - **Database & Server Actions**:
-  - `src/lib/__tests__/actions.test.ts`: Server action mutations for prompt repositories, bundles, versions, and webhooks.
-  - `src/lib/actions/__tests__/sample.test.ts`: Starter-bundle action; three consecutive calls create distinct names (`code-reviewer-v3`, `-2`, `-3`) against the unique `(owner, name)` index.
+  - `src/lib/actions/__tests__/actions.test.ts`: Server action mutations for prompt repositories, bundles, and versions.
+  - `src/lib/actions/__tests__/test-cases.test.ts`: Bulk JSON/CSV test case imports and seeded dev/held-out splitting.
+  - `src/lib/__tests__/db-storage.test.ts`: PostgreSQL `StorageAdapter` persistence for attempts, labels, judge checks, compares, and held-out logs.
   - `src/lib/__tests__/database-correctness.test.ts`: Advisory locking (`pg_advisory_xact_lock`) and JSONB bundle preservation.
-  - `src/lib/__tests__/concurrency.test.ts`: Multi-threaded parallel push conflict avoidance and auto-increment version numbering.
-  - `src/lib/actions/__tests__/tests.test.ts`: Evaluation test case execution, A/B version comparison, and metric assertion scoring.
+  - `src/lib/__tests__/concurrency.test.ts`: Parallel push conflict avoidance and sequential version numbering.
 - **REST APIs & Schemas**:
-  - `src/app/api/v1/prompts/__tests__/`: REST endpoint verification for prompt creation, version retrieval, and variable interpolation.
+  - `src/lib/__tests__/api-prompts.test.ts`, `api-prompts-latest.test.ts`, `api-prompt-versions.test.ts`: REST endpoint verification for prompt creation, version retrieval, and pushes.
   - `src/lib/__tests__/validations.test.ts`: Zod schema validation rules for inputs, model hyperparameters, and bundles.
 - **CLI & Core Engine**:
-  - `packages/cli/src/__tests__/cli-sqlite.test.ts`: WebAssembly SQLite repository creation, offline snapshot storage, and schema migrations.
-  - `packages/core/src/__tests__/`: Bundle serialization, variable interpolation (`{{var}}`), and semantic diff computation.
+  - `packages/cli/src/__tests__/`: SQLite Wasm repository lifecycle, local/remote commands, and CLI eval runners (`run`, `compare`, `label`, `judge-check`, `bisect`).
+  - `packages/core/src/__tests__/`: Bundle serialization, variable interpolation (`{{var}}`), diffing, bulk import, statistics (`compareVersions`, `computeJudgeAgreement`, `computeFlipRate`), repeat-N evals, and bisect.
 
 ### Browser E2E (Playwright)
 
@@ -388,7 +331,6 @@ Project-only skills an agent can invoke for honest proof:
    - `DATABASE_URL_UNPOOLED`: Neon direct connection string, used by Drizzle Kit for migrations.
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` & `CLERK_SECRET_KEY`: Clerk development-instance keys.
    - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`: Upstash Redis instance.
-   - `CRON_SECRET`: authenticates the scheduled regression-test cron.
 4. Deploy with `npx vercel --prod`.
 
 ### Docker Self-Hosting

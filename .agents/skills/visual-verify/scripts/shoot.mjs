@@ -3,9 +3,10 @@
  * Visual verification harness for Git for Prompts.
  *
  * Captures full-page screenshots at 1440x900 and 390x844 for every route and
- * measures: visible h1 count, horizontal overflow, 44px touch targets, text
- * under 12px, font families (Plus Jakarta Sans / Instrument Serif / mono only
- * in code) and uppercase letter-spaced labels.
+ * measures: visible h1 count, horizontal overflow, interactive target heights
+ * (44px mobile / 24px WCAG 2.2 AA desktop), text under 12px, font families
+ * (Plus Jakarta Sans / Instrument Serif / mono only in code) and uppercase
+ * letter-spaced labels.
  *
  * Usage:
  *   node .agents/skills/visual-verify/scripts/shoot.mjs \
@@ -179,7 +180,8 @@ function audit() {
     violations.push(`overflow: documentElement.scrollWidth ${scrollWidth} > innerWidth ${innerWidth}`);
   }
 
-  // 3. Interactive controls are at least 44px tall.
+  // 3. Interactive controls: >= 44px tall on mobile (< 768px), >= 24px tall on desktop (WCAG 2.2 AA).
+  const minTargetHeight = innerWidth < 768 ? 44 : 24;
   const controlSelector =
     'a[href], button, input:not([type="hidden"]), select, textarea, ' +
     '[role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="switch"]';
@@ -189,13 +191,15 @@ function audit() {
       const rect = el.getBoundingClientRect();
       return { el, height: Math.round(rect.height), width: Math.round(rect.width) };
     })
-    .filter((item) => item.height < 44);
+    .filter((item) => item.height < minTargetHeight);
   if (undersized.length > 0) {
     const examples = undersized
       .slice(0, 3)
       .map((item) => `${snippet(item.el)} ${item.width}x${item.height}`)
       .join('; ');
-    violations.push(`touch: ${undersized.length} control(s) under 44px tall (e.g. ${examples})`);
+    violations.push(
+      `touch: ${undersized.length} control(s) under ${minTargetHeight}px tall (e.g. ${examples})`
+    );
   }
 
   // 4. No visible text below 12px.

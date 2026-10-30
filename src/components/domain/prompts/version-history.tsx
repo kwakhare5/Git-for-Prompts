@@ -47,14 +47,14 @@ export function VersionHistory({
 
   if (versions.length === 0) {
     return (
-      <div className="py-8 text-center text-zinc-500 font-sans">
+      <div className="py-8 text-center text-zinc-400 font-sans">
         <p className="type-small">No versions yet.</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col divide-y divide-zinc-800/60 font-sans">
+    <div className="flex flex-col divide-y divide-white/10 font-sans">
       {error && (
         <p role="alert" className="type-small text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2 mb-2">
           {error}
@@ -71,19 +71,20 @@ export function VersionHistory({
             key={v.id}
             className={`py-3 pl-3 border-l-2 transition-colors ${
               isActive
-                ? 'border-l-zinc-400'
+                ? 'border-l-blue-400/70'
                 : 'border-l-transparent hover:border-l-zinc-700'
             }`}
           >
-            <div
+            <button
+              type="button"
               onClick={() => onVersionSelect?.(v.id)}
-              className="cursor-pointer space-y-1.5"
+              className="w-full text-left cursor-pointer space-y-1.5 min-h-11 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
             >
               <div className="flex items-center justify-between">
-                <span className="type-label type-number bg-zinc-100/10 text-zinc-100 border border-zinc-800 px-2 py-0.5 rounded-md">
+                <span className="type-label type-number bg-bg-panel text-zinc-100 border border-white/10 px-2 py-0.5 rounded-md">
                   v{v.versionNumber}
                 </span>
-                <span className="type-label type-number text-zinc-500">
+                <span className="type-label type-number text-zinc-400">
                   <RelativeTime date={v.createdAt} />
                 </span>
               </div>
@@ -93,27 +94,29 @@ export function VersionHistory({
               {v.bundle && (() => {
                 const label = `${v.bundle.modelConfig?.provider ?? ''}/${v.bundle.modelConfig?.model ?? ''}`;
                 return label !== '/' ? (
-                  <span className="type-label text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded-md inline-block">
+                  <span className="type-label text-zinc-300 bg-bg-panel border border-white/10 px-2 py-0.5 rounded-md inline-block font-mono text-xs">
                     {label}
                   </span>
                 ) : null;
               })()}
-            </div>
+            </button>
 
             {!isLatest && (
-              <div className="mt-2.5 pt-2 border-t border-zinc-800/60 flex items-center justify-between">
+              <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between">
                 {isConfirming ? (
                   <>
-                    <span className="text-zinc-400 type-label">Restore v{v.versionNumber}?</span>
+                    <span className="text-zinc-300 type-label">Restore v{v.versionNumber}?</span>
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={() => handleRestore(v.id)}
                         disabled={isPending}
-                        className="btn-primary btn-interactive"
+                        className="btn-danger btn-interactive"
                       >
                         {isPending ? 'Restoring…' : 'Confirm'}
                       </button>
                       <button
+                        type="button"
                         onClick={() => setConfirmRestoreId(null)}
                         disabled={isPending}
                         className="btn-ghost"
@@ -124,8 +127,9 @@ export function VersionHistory({
                   </>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => handleRestore(v.id)}
-                    className="min-h-11 type-label text-zinc-400 hover:text-blue-300 tab-interactive"
+                    className="min-h-11 type-label text-zinc-400 hover:text-zinc-100 tab-interactive"
                   >
                     Restore this version
                   </button>

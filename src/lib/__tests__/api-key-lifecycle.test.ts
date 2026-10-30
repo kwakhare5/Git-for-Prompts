@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterAll, beforeEach } from 'vitest';
 import * as authModule from '@/lib/auth';
 import { generateApiKey, revokeApiKey } from '@/lib/actions/api-keys';
-import { touchApiKeyLastUsed } from '@/lib/api-auth';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -12,7 +11,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
 
-describe('Stage 2C — API Key Lifecycle & Limits (Real DB)', () => {
+describe('API Key Lifecycle & Limits (Real DB)', () => {
   const TEST_USER = `user_keys_${Date.now()}`;
   const createdKeyIds: string[] = [];
 
@@ -85,41 +84,5 @@ describe('Stage 2C — API Key Lifecycle & Limits (Real DB)', () => {
 
     expect(updated).toBeDefined();
     expect(updated.revokedAt).toBeInstanceOf(Date);
-  });
-
-  it('throttles lastUsedAt updates within 10-minute window in real database', async () => {
-    const [key] = await db
-      .insert(schema.apiKeys)
-      .values({
-        ownerId: TEST_USER,
-        name: 'Throttled Key',
-        keyPrefix: 'gfp_live_',
-        keyHash: `hash_thrt_${Date.now()}`,
-        keyLookupHash: `lookup_thrt_${Date.now()}`,
-      })
-      .returning();
-    createdKeyIds.push(key.id);
-
-    // 1. Recently updated 2 minutes ago -> should NOT trigger DB update
-    const recentDate = new Date(Date.now() - 2 * 60 * 1000);
-    await touchApiKeyLastUsed(key.id, recentDate);
-
-    const [unmodified] = await db
-      .select({ lastUsedAt: schema.apiKeys.lastUsedAt })
-      .from(schema.apiKeys)
-      .where(eq(schema.apiKeys.id, key.id));
-
-    expect(unmodified.lastUsedAt).toBeNull();
-
-    // 2. Updated 15 minutes ago -> SHOULD trigger DB update
-    const oldDate = new Date(Date.now() - 15 * 60 * 1000);
-    await touchApiKeyLastUsed(key.id, oldDate);
-
-    const [modified] = await db
-      .select({ lastUsedAt: schema.apiKeys.lastUsedAt })
-      .from(schema.apiKeys)
-      .where(eq(schema.apiKeys.id, key.id));
-
-    expect(modified.lastUsedAt).toBeInstanceOf(Date);
   });
 });

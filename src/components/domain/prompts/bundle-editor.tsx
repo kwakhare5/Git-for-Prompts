@@ -11,6 +11,7 @@ type Tab = 'prompt' | 'model' | 'variables';
 
 export interface BundleEditorProps {
   initialBundle: PromptBundle | null;
+  onChange?: (next: PromptBundle) => void;
   onSave: (bundle: PromptBundle, commitMessage: string) => void;
   onCancel: () => void;
   isPending?: boolean;
@@ -34,6 +35,7 @@ function makeDefault(): PromptBundle {
 
 export function BundleEditor({
   initialBundle,
+  onChange,
   onSave,
   onCancel,
   isPending = false,
@@ -46,17 +48,28 @@ export function BundleEditor({
 
   const detectedVariables = useMemo(() => extractBundleVariables(bundle), [bundle]);
 
+  const updateBundle = useCallback(
+    (updater: (prev: PromptBundle) => PromptBundle) => {
+      setBundle((prev) => {
+        const next = updater(prev);
+        onChange?.(next);
+        return next;
+      });
+    },
+    [onChange]
+  );
+
   const updateModelConfig = useCallback(
     <K extends keyof PromptBundle['modelConfig']>(
       key: K,
       value: PromptBundle['modelConfig'][K]
     ) => {
-      setBundle((prev) => ({
+      updateBundle((prev) => ({
         ...prev,
         modelConfig: { ...prev.modelConfig, [key]: value },
       }));
     },
-    []
+    [updateBundle]
   );
 
   function handleSave() {
@@ -69,12 +82,12 @@ export function BundleEditor({
     }
   }
 
-  const tabMinHeight = parseInt(height) * 2 + 'px';
+  const tabMinHeight = parseInt(height, 10) * 2 + 'px';
 
   return (
     <div className="flex flex-col gap-3 font-sans">
       <div className="panel overflow-hidden">
-        <div className="flex flex-col sm:flex-row items-center justify-between bg-bg-page border-b border-zinc-800/90 px-4 py-2.5 gap-3 type-label">
+        <div className="flex flex-col sm:flex-row items-center justify-between bg-bg-panel border-b border-white/10 px-4 py-2.5 gap-3 type-label">
           <div className="flex items-center gap-1.5">
             {(['prompt', 'model', 'variables'] as Tab[]).map((tab) => (
               <button
@@ -82,15 +95,15 @@ export function BundleEditor({
                 id={`bundle-editor-tab-${tab}`}
                 type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`min-h-11 px-3 capitalize rounded-lg font-semibold tab-interactive ${
-                  activeTab === tab 
-                    ? 'bg-blue-500/10 text-blue-300 border border-blue-500/20' 
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel'
+                className={`min-h-11 px-3 capitalize rounded-lg font-semibold tab-interactive border ${
+                  activeTab === tab
+                    ? 'bg-primary text-primary-foreground border-blue-400/35'
+                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-bg-card border-transparent'
                 }`}
               >
                 {tab}
                 {tab === 'variables' && detectedVariables.length > 0 && (
-                  <span className="ml-1.5 type-label type-number bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded-md">
+                  <span className="ml-1.5 type-number text-xs bg-white/15 text-zinc-100 border border-white/20 px-1.5 py-0.5 rounded-md">
                     {detectedVariables.length}
                   </span>
                 )}
@@ -106,10 +119,11 @@ export function BundleEditor({
               value={commitMessage}
               onChange={(e) => setCommitMessage(e.target.value)}
               maxLength={500}
-              className="flex-1 sm:w-64 min-h-11 type-small bg-bg-panel border border-zinc-800/60 rounded-lg px-3 text-zinc-100 placeholder:text-zinc-500 outline-none"
+              className="flex-1 sm:w-64 min-h-11 type-small bg-bg-card border border-white/10 rounded-lg px-3 text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-blue-500/60"
             />
             <button
               id="bundle-editor-save-btn"
+              type="button"
               onClick={handleSave}
               disabled={isPending}
               className="btn-primary btn-interactive disabled:opacity-50"
@@ -117,6 +131,7 @@ export function BundleEditor({
               {isPending ? 'Saving…' : 'Save Version'}
             </button>
             <button
+              type="button"
               onClick={onCancel}
               disabled={isPending}
               className="btn-ghost tab-interactive"
@@ -127,7 +142,7 @@ export function BundleEditor({
         </div>
 
         {activeTab === 'prompt' && (
-          <BundlePromptTab bundle={bundle} onChange={setBundle} height={height} />
+          <BundlePromptTab bundle={bundle} onChange={updateBundle} height={height} />
         )}
         {activeTab === 'model' && (
           <BundleModelTab bundle={bundle} onUpdateModelConfig={updateModelConfig} minHeight={tabMinHeight} />
@@ -138,7 +153,9 @@ export function BundleEditor({
       </div>
 
       {validationError && (
-        <p role="alert" className="type-small text-rose-300 px-1">{validationError}</p>
+        <p role="alert" className="type-small text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
+          {validationError}
+        </p>
       )}
     </div>
   );

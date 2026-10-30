@@ -26,9 +26,14 @@ gitforprompts history system-prompt
 # Diff versions side-by-side
 gitforprompts diff system-prompt 1 2
 
-# Add a test case and run evaluations
-gitforprompts test-add system-prompt
-gitforprompts run system-prompt
+# Import cases, split 50/50 dev/held-out, and run repeat-N evals
+gitforprompts test-import system-prompt cases.json
+gitforprompts split system-prompt --seed 42
+gitforprompts run system-prompt -n 5 --split dev
+gitforprompts compare system-prompt 1 2 -n 5 --split dev
+gitforprompts label system-prompt
+gitforprompts judge-check system-prompt
+gitforprompts bisect system-prompt 1 2 -n 5 --split dev
 
 # Connect and sync with the Cloud Dashboard
 gitforprompts auth gfp_live_your_api_key
@@ -48,7 +53,13 @@ gitforprompts pull system-prompt
 | `gitforprompts history <name>` | Show commit history, hashes, and change logs |
 | `gitforprompts diff <name> <v1> <v2>` | Compare two versions side-by-side |
 | `gitforprompts test-add <name>` | Add an eval test case with variables and assertions |
-| `gitforprompts run <name>` | Execute evaluations against test cases |
+| `gitforprompts test-import <name> <file>` | Bulk import test cases from JSON or CSV |
+| `gitforprompts split <name>` | Split test cases 50/50 into `dev` and `held_out` |
+| `gitforprompts run <name>` | Run repeat-N evaluations against dev or held-out cases |
+| `gitforprompts compare <name> <vA> <vB>` | Bootstrap statistical comparison between two versions |
+| `gitforprompts label <name> [version]` | Interactive human pass/fail/skip labeling (`p/f/s/q`) |
+| `gitforprompts judge-check <name>` | Measure judge agreement (Cohen's Kappa) and flip rates |
+| `gitforprompts bisect <name> <goodV> <badV>` | Binary-search prompt history to isolate regressions |
 | `gitforprompts auth <api-key>` | Save API key for cloud synchronization |
 | `gitforprompts push <name>` | Push local prompt bundle to the cloud platform |
 | `gitforprompts pull <name>` | Pull cloud prompt to local SQLite repository |

@@ -1,463 +1,354 @@
 import Link from 'next/link';
-import { ArrowRight, GitBranch, ShieldCheck, Terminal } from 'lucide-react';
-import type { BisectStep, Version } from '@gfp/core';
 import {
-  BisectStepRail,
-  KappaGauge,
-} from '@/components/domain/evals/eval-charts';
-import { LuckVsProofSimulator } from '@/components/website/luck-vs-proof-simulator';
+  ArrowRight,
+  ChevronDown,
+  Code2,
+  HelpCircle,
+  KeyRound,
+  Keyboard,
+  ShieldCheck,
+  Terminal,
+  Zap,
+} from 'lucide-react';
+import { BentoGrid } from '@/components/website/bento-grid';
+import { HeroEvalPreview } from '@/components/website/hero-eval-preview';
+import { HowItWorksAnimated } from '@/components/website/how-it-works-animated';
 import { CliCopyButton, GithubIcon } from '@/components/website/ui-tokens';
 
 export const dynamic = 'force-static';
 
-function demoVersion(versionNumber: number): Version {
-  return {
-    id: `demo-v${versionNumber}`,
-    promptId: 'demo-grocer',
-    versionNumber,
-    content: '',
-    bundle: null,
-    commitMessage: null,
-    variables: ['orderText'],
-    createdBy: 'demo',
-    createdAt: '2026-12-07T00:00:00.000Z',
-  };
-}
+const CLI_SESSION = `$ npx gitforprompts init
+Initialized .gitforprompts/bundles.db
 
-function demoCompareResult(
-  versionAId: string,
-  versionBId: string,
-  passRateA: number,
-  passRateB: number,
-  verdict: 'WORSE' | 'CANT_TELL',
-  ciLow: number,
-  ciHigh: number
-) {
-  const gapPoints = Math.round((passRateB - passRateA) * 100);
-  return {
-    versionAId,
-    versionBId,
-    split: 'dev' as const,
-    runsPerCase: 5,
-    verdict,
-    gapPoints,
-    ciLow,
-    ciHigh,
-    passRateA,
-    passRateB,
-    pairedCases: 20,
-    totalCases: 20,
-    errorRateA: 0,
-    errorRateB: 0,
-    errorCountA: 0,
-    errorCountB: 0,
-    totalAttemptsA: 100,
-    totalAttemptsB: 100,
-    totalTokensIn: null,
-    totalTokensOut: null,
-    totalDurationMs: null,
-    weakJudgeWarning: false,
-    perCase: [],
-  };
-}
+$ gfp test-import grocer-router studies/grocer/cases.json
+Imported 40 test cases into dev
 
-const DEMO_V2 = demoVersion(2);
-const DEMO_V3 = demoVersion(3);
-const DEMO_V4 = demoVersion(4);
-const DEMO_V5 = demoVersion(5);
+$ gfp split grocer-router
+Locked split: 20 dev · 20 held-out
 
-const DEMO_BISECT_STEPS: BisectStep[] = [
-  {
-    versionA: DEMO_V2,
-    versionB: DEMO_V5,
-    result: demoCompareResult('demo-v2', 'demo-v5', 0.86, 0.52, 'WORSE', -47, -21),
-  },
-  {
-    versionA: DEMO_V2,
-    versionB: DEMO_V3,
-    result: demoCompareResult('demo-v2', 'demo-v3', 0.86, 0.85, 'CANT_TELL', -10, 8),
-  },
-  {
-    versionA: DEMO_V3,
-    versionB: DEMO_V5,
-    result: demoCompareResult('demo-v3', 'demo-v5', 0.85, 0.52, 'WORSE', -45, -19),
-  },
-  {
-    versionA: DEMO_V3,
-    versionB: DEMO_V4,
-    result: demoCompareResult('demo-v3', 'demo-v4', 0.85, 0.54, 'WORSE', -43, -18),
-  },
-];
+$ gfp run grocer-router -n 5
+v10: 16/20 cases (80% valid, 0 errors) · 48,120 tokens
 
-const CLI_WORKFLOW_COMMANDS = [
+$ gfp compare grocer-router 3 4 -n 5
+WORSE (-38 pts · 95% CI -52 to -24)
+
+$ gfp bisect grocer-router 1 5 -n 5
+Found bad edit at v4 (diff printed below)`;
+
+const STUDIO_SPECS = [
   {
-    cmd: 'gfp test-import grocer cases.csv',
-    detail: 'Bulk import real test cases from JSON or CSV',
+    title: 'Monaco editor and word-level diffs',
+    body: 'Edit system prompts, user templates, model parameters, and placeholders together, then inspect diffs between any two snapshots.',
+    icon: Code2,
+    iconClass: 'text-blue-300',
   },
   {
-    cmd: 'gfp split grocer',
-    detail: 'Lock a one-time 50/50 dev and held-out split',
+    title: 'Live streaming evaluation runs',
+    body: 'Each test attempt saves to Postgres as it finishes so slower free-tier models never hit request timeouts.',
+    icon: Zap,
+    iconClass: 'text-emerald-300',
   },
   {
-    cmd: 'gfp run grocer -n 5',
-    detail: 'Run 5 repeats per case and keep every attempt',
+    title: 'Keyboard-driven human labeling',
+    body: 'Review saved replies with P, F, and S shortcuts before running agreement and flip-rate checks.',
+    icon: Keyboard,
+    iconClass: 'text-orange-300',
   },
   {
-    cmd: 'gfp compare grocer 3 4 -n 5',
-    detail: '2,000-resample paired bootstrap 95% CI verdict',
+    title: 'Scoped REST API delivery',
+    body: 'Fetch the latest version at runtime using Bearer keys and GET /api/v1/prompts/:id/latest.',
+    icon: KeyRound,
+    iconClass: 'text-yellow-300',
+  },
+] as const;
+
+const FAQS = [
+  {
+    q: 'Who is Git for Prompts built for?',
+    a: 'Anyone editing single-turn AI prompts who wants clear evidence after each edit instead of sending two or three messages by hand and hoping nothing broke.',
   },
   {
-    cmd: 'gfp label grocer 4',
-    detail: 'Hand-label saved model outputs pass, fail, or skip',
+    q: "Why does compare sometimes say CAN'T TELL instead of picking a winner?",
+    a: 'Small test sets and noisy model replies often overlap by chance. Rather than claiming a fake win, compare runs 2,000 paired bootstrap resamples and only reports BETTER or WORSE when the full 95% confidence range clears zero.',
   },
   {
-    cmd: 'gfp judge-check grocer',
-    detail: 'Check Cohen’s kappa plus order-swap and repeat flips',
+    q: 'How are judge timeouts or malformed JSON handled?',
+    a: 'Broken judge responses or failed API calls are recorded as errors rather than fake failures. They are excluded from pass rates, shown explicitly, and any run with more than 10% errors is marked UNRELIABLE.',
   },
   {
-    cmd: 'gfp bisect grocer 2 5 -n 5',
-    detail: 'Binary-search versions and print the culprit word diff',
+    q: 'Do I need paid API keys to use the CLI or web studio?',
+    a: 'No. Both work with free-tier Groq or OpenRouter models as well as local Ollama, and let you configure the execution model and judge model independently.',
+  },
+  {
+    q: 'How does the 50/50 split prevent overfitting?',
+    a: 'Splitting locks half of your test cases into held-out once and routes new cases to dev by default. Routine compares and bisect use dev, and running held-out more than once triggers a visible caution banner.',
+  },
+  {
+    q: 'Can I keep everything local without creating an account?',
+    a: 'Yes. Running npx gitforprompts init stores prompt versions, test cases, attempts, human labels, and bisect results locally in SQLite (.gitforprompts/bundles.db) with zero cloud dependency.',
   },
 ] as const;
 
 export default function Home() {
   return (
     <main className="bg-bg-page text-zinc-100 overflow-x-clip">
-      {/* Screen 1: Hero + Luck vs. Proof Simulator */}
-      <section className="bg-halo bg-ruled border-b border-white/10">
-        <div className="section-shell section-block">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            <div className="lg:col-span-5 space-y-6 min-w-0">
-              <p className="type-label text-zinc-400">
-                Git for Prompts · Honest Evals &amp; Regression Bisecting
-              </p>
+      {/* 1. Unified Hero + Full-Size Exact Dashboard Replica */}
+      <section className="pt-14 pb-24 lg:pt-20 lg:pb-32 border-b border-white/10">
+        <div className="section-shell">
+          <div className="max-w-4xl mx-auto text-center space-y-6 animate-rise-in">
+            <h1 className="font-serif type-landing-display text-zinc-100">
+              Prompt version control,
+              <br className="hidden sm:inline" /> built for repeat evals
+            </h1>
 
-              <h1 className="type-h1 text-zinc-100">
-                Proof over guesswork for your AI prompts.
-              </h1>
+            <p className="type-landing-lead text-zinc-400 max-w-2xl mx-auto animate-rise-in-delay-1">
+              AI replies change from run to run. Save every prompt edit, test each case multiple
+              times, verify your AI judge, and pinpoint the exact edit that broke things.
+            </p>
 
-              <p className="type-body text-zinc-400 leading-relaxed">
-                AI answers change from run to run, so testing a prompt once proves nothing. Run repeat evaluations without hiding judge errors, check AI judge agreement against your own labels, and bisect the exact edit that broke quality.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/dashboard"
-                  className="btn-site-primary btn-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
-                >
-                  <span>Open studio</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                </Link>
-                <CliCopyButton command="npx gitforprompts init" />
-              </div>
-
-              <div className="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3 type-small text-zinc-400">
-                <div>
-                  <span className="text-zinc-200 font-medium block">
-                    CLI + Web Studio
-                  </span>
-                  <span>Shared @gfp/core engine across SQLite and Postgres</span>
-                </div>
-                <div>
-                  <span className="text-zinc-200 font-medium block">
-                    Zero paid keys required
-                  </span>
-                  <span>Runs on Groq, OpenRouter free models, or local Ollama</span>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2 animate-rise-in-delay-2">
+              <Link href="/dashboard" className="btn-primary btn-interactive !min-h-11 !px-6">
+                <span>Open studio</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
+              <CliCopyButton command="npx gitforprompts init" />
             </div>
+          </div>
 
-            <div className="lg:col-span-7 min-w-0">
-              <LuckVsProofSimulator />
-            </div>
+          <div id="studio-preview" className="mt-16 lg:mt-20 animate-rise-in-delay-2">
+            <HeroEvalPreview />
           </div>
         </div>
       </section>
 
-      {/* Screen 2: 3-Card Bento (Judge Calibration F3, Dev/Held-Out Split F5, Regression Bisect F4) */}
-      <section className="border-b border-white/10">
-        <div className="section-shell section-block space-y-8">
-          <div className="max-w-2xl space-y-3">
-            <h2 className="type-h2 text-zinc-100">
-              Check the judge, protect held-out data, isolate bad edits.
+      {/* 2. Asymmetric 6-Column Feature Bento Grid with Motion Graphics */}
+      <section id="features" className="landing-section border-b border-white/10">
+        <div className="section-shell">
+          <div className="max-w-2xl mx-auto text-center space-y-4">
+            <h2 className="font-serif type-landing-h2 text-zinc-100">
+              Built like Git for code, paired with repeat prompt testing
             </h2>
-            <p className="type-body text-zinc-400">
-              Every comparison enforces error isolation, judge calibration checks, and a strict split between tuning data and final verification.
+            <p className="type-landing-lead text-zinc-400">
+              Saved snapshots, repeat runs, confidence intervals, and judge checks in one workflow.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Bento Card 1: Judge Calibration (F3) */}
-            <article className="panel p-6 flex flex-col justify-between gap-6 min-w-0">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="type-h3 text-zinc-100">Judge calibration</h3>
-                  <span className="type-label text-xs px-2 py-0.5 rounded-md border border-white/10 text-zinc-300">
-                    F3
-                  </span>
-                </div>
-                <p className="type-small text-zinc-400">
-                  Hand-label ~40 saved model outputs, then measure agreement with the AI judge plus order-swap and repeat consistency.
-                </p>
+          <div className="mt-14 lg:mt-16">
+            <BentoGrid />
+          </div>
+        </div>
+      </section>
 
-                <KappaGauge kappa={0.74} band="good" />
-              </div>
+      {/* 3. Animated Open How It Works Section (No Giant Box) */}
+      <section id="how-it-works" className="landing-section border-b border-white/10">
+        <div className="section-shell">
+          <div className="max-w-2xl space-y-4">
+            <h2 className="font-serif type-landing-h2 text-zinc-100">How it works in four steps</h2>
+            <p className="type-landing-lead text-zinc-400">
+              Every step records tokens, timing, and error counts without hiding missing data.
+            </p>
+          </div>
 
-              <dl className="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1">
-                  <dt className="type-label text-zinc-400">Raw agreement</dt>
-                  <dd className="type-number text-lg text-zinc-100">87.5%</dd>
-                </div>
-                <div className="space-y-1">
-                  <dt className="type-label text-zinc-400">Order-swap flip</dt>
-                  <dd className="type-number text-lg text-zinc-100">5.0%</dd>
-                </div>
-                <div className="space-y-1">
-                  <dt className="type-label text-zinc-400">Plain repeat flip</dt>
-                  <dd className="type-number text-lg text-zinc-100">2.5%</dd>
-                </div>
-              </dl>
-            </article>
+          <div className="mt-14 lg:mt-16">
+            <HowItWorksAnimated />
+          </div>
+        </div>
+      </section>
 
-            {/* Bento Card 2: Dev / Held-Out Split (F5) */}
-            <article className="panel p-6 flex flex-col justify-between gap-6 min-w-0">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="type-h3 text-zinc-100">Dev and held-out split</h3>
-                  <span className="type-label text-xs px-2 py-0.5 rounded-md border border-white/10 text-zinc-300">
-                    F5
-                  </span>
-                </div>
-                <p className="type-small text-zinc-400">
-                  Randomly split cases 50/50 once. Routine compares and bisects stay on dev; any test added later defaults to dev so held-out stays frozen.
-                </p>
+      {/* 4. Terminal & REST API Showcase */}
+      <section id="cli" className="landing-section border-b border-white/10">
+        <div className="section-shell">
+          <div className="max-w-2xl space-y-4">
+            <h2 className="font-serif type-landing-h2 text-zinc-100">
+              Use in your terminal or web studio
+            </h2>
+            <p className="type-landing-lead text-zinc-400">
+              Work offline in SQLite from the CLI, or open the web studio for Monaco diffs, live
+              streaming runs, and charts.
+            </p>
+          </div>
 
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between type-label text-xs text-zinc-300 tabular-nums">
-                    <span>dev (20 cases · 50%)</span>
-                    <span>held-out (20 cases · 50%)</span>
+          <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card overflow-hidden min-w-0">
+              <div className="h-11 border-b border-white/10 bg-bg-panel px-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-400/60" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-yellow-400/60" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/60" />
                   </div>
-                  <div
-                    role="img"
-                    aria-label="50 percent dev split and 50 percent frozen held-out split"
-                    className="h-2.5 w-full rounded-full overflow-hidden flex border border-white/10"
-                  >
-                    <div className="w-1/2 bg-blue-600" />
-                    <div className="w-1/2 bg-emerald-500" />
+                  <div className="flex items-center gap-2">
+                    <Terminal className="w-4 h-4 text-orange-300 shrink-0" strokeWidth={1.5} />
+                    <span className="type-small font-semibold text-zinc-100">Terminal session</span>
                   </div>
                 </div>
+                <code className="font-mono text-xs text-emerald-300/90">npx gitforprompts</code>
               </div>
 
-              <div className="pt-4 border-t border-white/10 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 type-small">
-                  <span className="text-zinc-400 inline-flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" strokeWidth={1.5} />
-                    Single-look guard (<code className="font-mono text-xs text-zinc-200">held_out_runs</code>)
-                  </span>
-                  <span className="type-label text-xs text-emerald-300 tabular-nums">
-                    1 of 1 clean run
-                  </span>
-                </div>
-                <p className="type-small text-zinc-400">
-                  Evaluating the held-out split more than once logs an explicit overfitting warning across the studio and CLI.
-                </p>
-              </div>
-            </article>
-
-            {/* Bento Card 3: Regression Bisect (F4) */}
-            <article className="panel p-6 lg:col-span-2 space-y-5 min-w-0">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1.5 max-w-2xl">
-                  <div className="flex items-center gap-2.5">
-                    <GitBranch className="w-4 h-4 text-sky-400 shrink-0" strokeWidth={1.5} />
-                    <h3 className="type-h3 text-zinc-100">Regression bisect</h3>
-                  </div>
-                  <p className="type-small text-zinc-400">
-                    Binary-search between a known-good prompt and a broken version using paired bootstrap checks. Halts cleanly on CAN&apos;T TELL or &gt;10% errors instead of guessing.
-                  </p>
-                </div>
-                <span className="type-label text-xs px-2 py-0.5 rounded-md border border-white/10 text-zinc-300">
-                  F4
-                </span>
-              </div>
-
-              <div className="pt-4 border-t border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-7 min-w-0">
-                  <BisectStepRail
-                    steps={DEMO_BISECT_STEPS}
-                    culpritVersionNumber={4}
+              <pre className="p-6 lg:p-7 font-mono text-xs sm:text-[13px] leading-relaxed text-zinc-200 overflow-x-auto">
+                <code>
+                  {CLI_SESSION}
+                  <span
+                    aria-hidden="true"
+                    className="inline-block w-2 h-3.5 bg-emerald-300/80 align-middle ml-1 animate-cursor-blink"
                   />
-                </div>
-
-                <div className="lg:col-span-5 min-w-0 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="type-label text-zinc-200 font-medium">
-                      Culprit word diff (v3 → v4)
-                    </span>
-                    <code className="font-mono text-xs text-sky-300">
-                      systemPrompt
-                    </code>
-                  </div>
-
-                  <pre className="bg-bg-panel border border-white/10 rounded-lg p-4 font-mono text-xs leading-relaxed text-zinc-300 overflow-x-auto">
-                    <code>
-                      <span className="block text-zinc-400">
-                        Extract item names and quantities from customer messages.
-                      </span>
-                      <span className="block bg-rose-500/15 text-rose-300 px-1 -mx-1 rounded">
-                        - Preserve fractional units like 1/2 kg and 250 ml as written.
-                      </span>
-                      <span className="block bg-emerald-500/15 text-emerald-300 px-1 -mx-1 rounded">
-                        + Round all item quantities up to whole integer units.
-                      </span>
-                    </code>
-                  </pre>
-
-                  <p className="type-small text-zinc-400">
-                    Reuses stored <code className="font-mono text-xs text-zinc-200">dev</code> attempts when N runs already exist, or pass <code className="font-mono text-xs text-zinc-200">--fresh</code> to re-run from scratch.
-                  </p>
-                </div>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Screen 3: CLI Workflow + Dual Real-World Study Harness */}
-      <section className="bg-horizon border-b border-white/10">
-        <div className="section-shell section-block space-y-8">
-          <div className="max-w-2xl space-y-3">
-            <h2 className="type-h2 text-zinc-100">
-              One workflow across CLI and two real-world studies.
-            </h2>
-            <p className="type-body text-zinc-400">
-              Run the full loop locally with SQLite or in the web studio with Postgres, and measure prompt edits on messy real-world tasks rather than synthetic cases.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* CLI command sequence */}
-            <div className="panel p-6 lg:col-span-7 min-w-0 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-zinc-300 shrink-0" strokeWidth={1.5} />
-                  <h3 className="type-h3 text-zinc-100">CLI evaluation loop</h3>
-                </div>
-                <code className="font-mono text-xs text-zinc-400">
-                  packages/cli
                 </code>
-              </div>
-
-              <ol className="divide-y divide-white/10 border-t border-white/10">
-                {CLI_WORKFLOW_COMMANDS.map((item) => (
-                  <li
-                    key={item.cmd}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"
-                  >
-                    <code className="font-mono text-xs sm:text-[13px] text-zinc-100 break-words">
-                      <span className="text-zinc-500 select-none">$ </span>
-                      {item.cmd}
-                    </code>
-                    <span className="type-small text-zinc-400 sm:text-right">
-                      {item.detail}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              </pre>
             </div>
 
-            {/* Dual Real-World Study Harness (F8) */}
-            <div className="panel p-6 lg:col-span-5 min-w-0 space-y-5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="type-h3 text-zinc-100">Dual real-world study</h3>
-                <span className="type-label text-xs px-2 py-0.5 rounded-md border border-white/10 text-zinc-300">
-                  F8
-                </span>
+            <div className="lg:col-span-5 min-w-0 space-y-4">
+              <div className="flex items-center gap-2.5 pb-1">
+                <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" strokeWidth={1.5} />
+                <h3 className="type-h3 text-zinc-100 text-lg">Web Studio &amp; REST API</h3>
               </div>
 
-              <div className="space-y-4 divide-y divide-white/10 border-t border-white/10 pt-4">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="type-small font-semibold text-zinc-100">
-                      1. Grocer order parsing
-                    </span>
-                    <span className="type-label text-xs text-zinc-400">
-                      ~40 real cases
-                    </span>
-                  </div>
-                  <p className="type-small text-zinc-400">
-                    Turns natural grocery messages like &ldquo;2 kg onions and a litre of milk&rdquo; into structured order items across 5–10 prompt versions with a planted regression.
-                  </p>
-                </div>
-
-                <div className="pt-4 space-y-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="type-small font-semibold text-zinc-100">
-                      2. Open-World Triage
-                    </span>
-                    <span className="type-label text-xs text-zinc-400">
-                      ~40 real cases
-                    </span>
-                  </div>
-                  <p className="type-small text-zinc-400">
-                    A messy extraction and classification task from real-world data (never memorized benchmarks like MMLU or GSM8K) to test generalization beyond one app.
-                  </p>
-                </div>
-
-                <div className="pt-4 space-y-1.5">
-                  <span className="type-label text-zinc-300 block">
-                    Honest scope &amp; limits
-                  </span>
-                  <p className="type-small text-zinc-400">
-                    Single-turn prompts only. ~20 dev / ~20 held-out cases produce wide confidence intervals and frequent <code className="font-mono text-xs text-zinc-200">CAN&apos;T TELL</code> verdicts — by design, so noise is never sold as a win.
-                  </p>
-                </div>
-              </div>
+              <ul className="divide-y divide-white/10 border-t border-b border-white/10">
+                {STUDIO_SPECS.map((spec) => {
+                  const Icon = spec.icon;
+                  return (
+                    <li key={spec.title} className="py-5 space-y-1.5">
+                      <div className="flex items-center gap-2 type-h3 text-zinc-100">
+                        <Icon className={`w-4 h-4 shrink-0 ${spec.iconClass}`} strokeWidth={1.5} />
+                        <span>{spec.title}</span>
+                      </div>
+                      <p className="type-small text-zinc-400 leading-relaxed pl-6">{spec.body}</p>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Screen 4: Minimal Honest Footer */}
-      <footer className="bg-bg-page">
-        <div className="section-shell py-12 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <p className="type-small font-semibold text-zinc-100">
-                Git for Prompts · MIT License
-              </p>
-              <p className="type-small text-zinc-400">
-                Portfolio and learning project for prompt versioning, repeat evals, judge calibration, and bisecting.
+      {/* 5. Large Sticky FAQ */}
+      <section id="faq" className="landing-section border-b border-white/10">
+        <div className="section-shell">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-10 lg:gap-14 items-start">
+            <div className="lg:sticky lg:top-24 space-y-4">
+              <div className="inline-flex items-center gap-2 type-label text-yellow-300">
+                <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
+                <span>Answers</span>
+              </div>
+              <h2 className="font-serif type-landing-h2 text-zinc-100">Questions</h2>
+              <p className="type-landing-lead text-zinc-400 max-w-sm">
+                Details on single-turn scope, repeat-run math, free-tier models, and test-set
+                protection.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <Link
-                href="/dashboard"
-                className="btn-secondary btn-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
-              >
-                Open studio
+            <div className="divide-y divide-white/10 border-t border-b border-white/10">
+              {FAQS.map((item) => (
+                <details key={item.q} className="group">
+                  <summary className="list-none cursor-pointer py-6 min-h-14 flex items-center justify-between gap-6 text-[17px] font-medium text-zinc-100 hover:text-white leading-snug">
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className="w-5 h-5 text-zinc-400 shrink-0 transition-transform duration-200 group-open:rotate-180"
+                      strokeWidth={1.5}
+                    />
+                  </summary>
+                  <p className="pb-6 text-[15px] text-zinc-400 leading-relaxed pr-8">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Concise Closing CTA */}
+      <section className="py-24 lg:py-32 border-b border-white/10">
+        <div className="section-shell">
+          <div className="max-w-2xl mx-auto text-center space-y-6">
+            <div className="flex items-center justify-center gap-2" aria-hidden="true">
+              <span className="w-2 h-2 rounded-full bg-blue-300/80 animate-pulse-soft" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400/80 animate-pulse-soft" />
+              <span className="w-2 h-2 rounded-full bg-orange-400/80 animate-pulse-soft" />
+              <span className="w-2 h-2 rounded-full bg-yellow-300/80 animate-pulse-soft" />
+            </div>
+            <h2 className="font-serif type-landing-h2 text-zinc-100">Ready to test your prompts?</h2>
+            <p className="type-landing-lead text-zinc-400">
+              Run locally in SQLite or open the browser studio.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link href="/dashboard" className="btn-primary btn-interactive !min-h-11 !px-6">
+                <span>Open studio</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
               <a
                 href="https://github.com/kwakhare5/Git-for-Prompts"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-ghost tab-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+                className="btn-secondary tab-interactive !min-h-11 !px-5"
               >
-                <GithubIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                <GithubIcon className="w-4 h-4 text-orange-300 shrink-0" />
                 <span>GitHub</span>
               </a>
             </div>
           </div>
+        </div>
+      </section>
 
-          <p className="pt-6 border-t border-white/10 type-small text-zinc-400 leading-relaxed">
-            Honest positioning &amp; prior art: Git for Prompts does not replace full production evaluation platforms — if you need a mature production tool, use{' '}
-            <span className="text-zinc-200">promptfoo</span>,{' '}
-            <span className="text-zinc-200">Inspect</span>, or{' '}
-            <span className="text-zinc-200">Langfuse</span>. Inspired by prior work including{' '}
-            <span className="text-zinc-200">prompt-bisect</span> and{' '}
-            <span className="text-zinc-200">GEPA</span> (Agrawal et al., 2025).
-          </p>
+      {/* Footer with Credits */}
+      <footer className="bg-bg-page py-12">
+        <div className="section-shell flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-small">
+            <span className="inline-flex items-center gap-2 font-semibold text-zinc-100">
+              <span className="w-2 h-2 rounded-full bg-emerald-400/80" aria-hidden="true" />
+              Git for Prompts
+            </span>
+            <span className="text-zinc-600">·</span>
+            <span className="text-zinc-300">Built by Karan Wakhare</span>
+            <span className="text-zinc-600">·</span>
+            <span className="text-zinc-400">MIT License</span>
+          </div>
+
+          <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-5 gap-y-2 type-small">
+            <Link
+              href="/#studio-preview"
+              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
+            >
+              Preview
+            </Link>
+            <Link
+              href="/#features"
+              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
+            >
+              Features
+            </Link>
+            <Link
+              href="/#how-it-works"
+              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
+            >
+              How it works
+            </Link>
+            <Link
+              href="/#cli"
+              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
+            >
+              CLI
+            </Link>
+            <Link
+              href="/#faq"
+              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
+            >
+              FAQ
+            </Link>
+          </nav>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link href="/dashboard" className="btn-primary btn-interactive">
+              Open studio
+            </Link>
+            <a
+              href="https://github.com/kwakhare5/Git-for-Prompts"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary tab-interactive"
+            >
+              <GithubIcon className="w-4 h-4 text-zinc-300 shrink-0" />
+              <span>GitHub</span>
+            </a>
+          </div>
         </div>
       </footer>
     </main>

@@ -1,0 +1,12 @@
+{
+  "systemPrompt": "You triage consumer financial complaints.\nRead the complaint and return JSON only with keys:\n{\"product\": string, \"issue\": string, \"priority\": \"low\"|\"medium\"|\"high\", \"summary\": string}",
+  "userTemplate": "Triage the following consumer complaint:\n\n{{input}}",
+  "modelConfig": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "temperature": 0.2
+  },
+  "responseFormat": {
+    "type": "json_object"
+  }
+}

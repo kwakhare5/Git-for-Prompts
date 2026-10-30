@@ -1,20 +1,6 @@
 /**
- * Shared API key authentication for v1 API routes.
- *
- * Both `GET /api/v1/prompts/[id]/latest` and `POST /api/v1/prompts/[id]/versions`
- * implement the identical 5-step auth sequence. This module hides that sequence
- * behind a single deep interface — one call site per route instead of 30 lines
- * of duplicated auth logic.
- *
- * Interface:
- *   authenticateApiKey(req) → { ownerId, keyId } | NextResponse (401)
- *
- * The caller checks `instanceof NextResponse` and returns early on auth failure.
- * On success it gets { ownerId, keyId } and proceeds with its real logic.
- *
- * Seam note: two callers already exist (latest, versions). A third (e.g. a
- * future DELETE /prompts route) gets auth for free. The seam is real, not
- * speculative.
+ * Shared Bearer API key authentication for /api/v1 routes.
+ * Returns `{ ownerId, keyId, scopes }` on success or a 401/403 `NextResponse` on failure.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -100,7 +86,7 @@ export async function authenticateApiKey(
       {
         error: 'Invalid or expired API key',
         code: 'REVOKED_API_KEY',
-        hint: 'This API key has been revoked. Generate a new key in the Developer Portal.',
+        hint: 'This API key has been revoked. Generate a new key in /dashboard/api-keys.',
       },
       { status: 401 }
     );
@@ -112,7 +98,7 @@ export async function authenticateApiKey(
       {
         error: 'Invalid or expired API key',
         code: 'EXPIRED_API_KEY',
-        hint: 'This API key has expired. Generate a new key in the Developer Portal.',
+        hint: 'This API key has expired. Generate a new key in /dashboard/api-keys.',
       },
       { status: 401 }
     );

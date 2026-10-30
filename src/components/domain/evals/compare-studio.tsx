@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, GitCompare, Square } from 'lucide-react';
@@ -32,6 +32,8 @@ import {
   CostDurationSummary,
   HeldOutWarningBanner,
   ProviderOverridesControl,
+  RunsPerCaseInput,
+  SplitToggle,
   VerdictBadge,
   formatPercent,
   formatSignedPoints,
@@ -72,8 +74,8 @@ interface CompareStudioProps {
 
 const VERDICT_BANNER_BORDER: Record<CompareVerdict, string> = {
   BETTER: 'border-emerald-500/35',
-  WORSE: 'border-rose-500/35',
-  UNRELIABLE: 'border-amber-500/35',
+  WORSE: 'border-pink-500/35',
+  UNRELIABLE: 'border-orange-500/35',
   CANT_TELL: 'border-white/10',
 };
 
@@ -115,6 +117,7 @@ export function CompareStudio({
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const versionMap = useMemo(() => new Map(versions.map((v) => [v.id, v])), [versions]);
   const caseMap = useMemo(() => new Map(testCases.map((tc) => [tc.id, tc])), [testCases]);
@@ -219,21 +222,21 @@ export function CompareStudio({
       : 0;
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-5 font-sans">
       <HeldOutWarningBanner count={heldOutRunCount} />
 
       {hasWeakJudge && (
-        <Alert className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <Alert className="rounded-xl border border-orange-500/30 bg-orange-500/10 p-4 text-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" strokeWidth={1.5} />
+            <AlertTriangle className="w-5 h-5 text-orange-300 shrink-0 mt-0.5" strokeWidth={1.5} />
             <div className="space-y-1">
-              <AlertTitle className="type-small font-semibold text-amber-200">
-                Weak judge warning — Cohen&apos;s Kappa is{' '}
+              <AlertTitle className="type-small font-semibold text-orange-200">
+                Weak judge warning — agreement score (κ) is{' '}
                 {latestJudgeCheck ? latestJudgeCheck.cohensKappa.toFixed(2) : '< 0.40'}
               </AlertTitle>
-              <AlertDescription className="type-small text-amber-300/90">
-                Your latest judge calibration scored below 0.40 agreement with human labels. Treat
-                comparison verdicts cautiously.
+              <AlertDescription className="type-small text-orange-300/90">
+                Your AI judge disagreed often with your hand labels. Check the Judge Check tab
+                before trusting this comparison.
               </AlertDescription>
             </div>
           </div>
@@ -247,13 +250,13 @@ export function CompareStudio({
       )}
 
       {/* Comparison Launcher */}
-      <section className="panel border-white/10 p-6 space-y-5">
+      <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="type-h3 text-zinc-100">Paired Bootstrap Comparison</h2>
+            <h2 className="type-h3 text-zinc-100">Compare Two Versions</h2>
             <p className="type-small text-zinc-400">
-              Compares Version B against baseline Version A using 2,000 paired case-level bootstrap
-              resamples (95% CI).
+              Checks whether Version B truly beat Version A across 2,000 resampled tests (95%
+              range), or if the difference could be luck.
             </p>
           </div>
           <div className="shrink-0">
@@ -288,7 +291,7 @@ export function CompareStudio({
               value={versionAId}
               disabled={isRunning}
               onChange={(e) => setVersionAId(e.target.value)}
-              className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
+              className="w-full min-h-11 md:min-h-9 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
             >
               {sortedAsc.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -305,7 +308,7 @@ export function CompareStudio({
               value={versionBId}
               disabled={isRunning}
               onChange={(e) => setVersionBId(e.target.value)}
-              className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
+              className="w-full min-h-11 md:min-h-9 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
             >
               {sortedAsc.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -315,65 +318,33 @@ export function CompareStudio({
             </select>
           </label>
 
-          <div className="space-y-1.5">
-            <span className="type-label text-zinc-400 block">Split</span>
-            <div className="grid grid-cols-2 bg-bg-panel p-1 rounded-lg border border-white/10">
-              <button
-                type="button"
-                disabled={isRunning}
-                onClick={() => setSplit('dev')}
-                className={`min-h-11 px-2.5 rounded-md type-label font-semibold tab-interactive ${
-                  split === 'dev' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-zinc-100'
-                }`}
-              >
-                Dev ({devCases.length})
-              </button>
-              <button
-                type="button"
-                disabled={isRunning}
-                onClick={() => setSplit('held_out')}
-                className={`min-h-11 px-2.5 rounded-md type-label font-semibold tab-interactive ${
-                  split === 'held_out'
-                    ? 'bg-amber-500/20 text-amber-200'
-                    : 'text-zinc-400 hover:text-zinc-100'
-                }`}
-              >
-                Held-out ({heldOutCases.length})
-              </button>
-            </div>
-          </div>
+          <SplitToggle
+            label="Split"
+            value={split}
+            devCount={devCases.length}
+            heldOutCount={heldOutCases.length}
+            disabled={isRunning}
+            onChange={setSplit}
+          />
 
-          <label className="space-y-1.5 block">
-            <span className="type-label text-zinc-400 block">Runs per case (N)</span>
-            <input
-              aria-label="Runs per case"
-              type="number"
-              min={1}
-              max={20}
-              value={runsPerCase}
-              disabled={isRunning}
-              onChange={(e) => {
-                const parsed = Number.parseInt(e.target.value, 10);
-                if (Number.isFinite(parsed)) {
-                  setRunsPerCase(Math.max(1, Math.min(20, parsed)));
-                }
-              }}
-              className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3 type-small font-mono tabular-nums text-zinc-100 focus:outline-none focus:border-blue-500/60"
-            />
-          </label>
+          <RunsPerCaseInput
+            value={runsPerCase}
+            disabled={isRunning}
+            onChange={setRunsPerCase}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2.5 min-h-11 cursor-pointer">
+          <label className="inline-flex items-center gap-2.5 min-h-11 md:min-h-8 cursor-pointer">
             <input
               type="checkbox"
               checked={fresh}
               disabled={isRunning}
               onChange={(e) => setFresh(e.target.checked)}
-              className="w-4 h-4 rounded border-white/20 bg-bg-panel accent-blue-600"
+              className="w-4 h-4 rounded border-white/20 bg-bg-panel accent-[#284370]"
             />
             <span className="type-small text-zinc-300">
-              Force fresh runs (ignore stored attempts for these versions)
+              Re-run from scratch (ignore saved attempts)
             </span>
           </label>
         </div>
@@ -394,7 +365,7 @@ export function CompareStudio({
                   : `Running missing attempts (${progress.phase === 'versionB' ? 'Version B' : 'Version A'})...`}
               </span>
               {progress.total > 0 && (
-                <span className="font-mono text-xs text-sky-400 font-semibold tabular-nums">
+                <span className="font-mono text-xs text-blue-300 font-semibold tabular-nums">
                   {progress.completed} / {progress.total} ({progressPct}%)
                 </span>
               )}
@@ -402,7 +373,7 @@ export function CompareStudio({
             {progress.total > 0 && (
               <Progress
                 value={progressPct}
-                className="h-2 bg-bg-panel border border-white/10 [&_[data-slot=progress-indicator]]:bg-blue-600"
+                className="h-2 bg-bg-panel border border-white/10 [&_[data-slot=progress-indicator]]:bg-primary"
               />
             )}
           </div>
@@ -417,7 +388,7 @@ export function CompareStudio({
 
       {/* Active Result Verdict Banner + Bootstrap Forest Plot */}
       {activeResult && (
-        <section className={`panel p-6 space-y-5 ${VERDICT_BANNER_BORDER[activeResult.verdict]}`}>
+        <section className={`panel p-4 md:p-5 space-y-4 ${VERDICT_BANNER_BORDER[activeResult.verdict]}`}>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-3">
@@ -460,20 +431,20 @@ export function CompareStudio({
             <div className="bg-bg-panel p-3.5">
               <div className="type-label text-zinc-400">Version A pass rate</div>
               <div className="type-number text-2xl text-zinc-100 mt-1">
-                {formatPercent(activeResult.passRateA)}
+                {activeResult.pairedCases === 0 ? '—' : formatPercent(activeResult.passRateA)}
               </div>
             </div>
             <div className="bg-bg-panel p-3.5">
               <div className="type-label text-zinc-400">Version B pass rate</div>
               <div className="type-number text-2xl text-zinc-100 mt-1">
-                {formatPercent(activeResult.passRateB)}
+                {activeResult.pairedCases === 0 ? '—' : formatPercent(activeResult.passRateB)}
               </div>
             </div>
             <div className="bg-bg-panel p-3.5">
               <div className="type-label text-zinc-400">Version A errors</div>
               <div
                 className={`type-number text-2xl mt-1 ${
-                  activeResult.errorCountA > 0 ? 'text-amber-300' : 'text-zinc-100'
+                  activeResult.errorCountA > 0 ? 'text-orange-300' : 'text-zinc-100'
                 }`}
               >
                 {activeResult.errorCountA} / {activeResult.totalAttemptsA}
@@ -483,7 +454,7 @@ export function CompareStudio({
               <div className="type-label text-zinc-400">Version B errors</div>
               <div
                 className={`type-number text-2xl mt-1 ${
-                  activeResult.errorCountB > 0 ? 'text-amber-300' : 'text-zinc-100'
+                  activeResult.errorCountB > 0 ? 'text-orange-300' : 'text-zinc-100'
                 }`}
               >
                 {activeResult.errorCountB} / {activeResult.totalAttemptsB}
@@ -531,7 +502,7 @@ export function CompareStudio({
                             {formatPercent(row.passRateA)})
                           </span>
                           {row.errorCountA > 0 && (
-                            <span className="font-mono text-xs text-amber-300 tabular-nums">
+                            <span className="font-mono text-xs text-orange-300 tabular-nums">
                               · {row.errorCountA} err
                             </span>
                           )}
@@ -551,7 +522,7 @@ export function CompareStudio({
                             {formatPercent(row.passRateB)})
                           </span>
                           {row.errorCountB > 0 && (
-                            <span className="font-mono text-xs text-amber-300 tabular-nums">
+                            <span className="font-mono text-xs text-orange-300 tabular-nums">
                               · {row.errorCountB} err
                             </span>
                           )}
@@ -580,11 +551,11 @@ export function CompareStudio({
       )}
 
       {/* Saved Compare History */}
-      <section className="panel border-white/10 p-6 space-y-4">
+      <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="space-y-1">
-          <h2 className="type-h3 text-zinc-100">Compare History ({reports.length})</h2>
+          <h2 className="type-h3 text-zinc-100">Compare history ({reports.length})</h2>
           <p className="type-small text-zinc-400">
-            Saved paired bootstrap reports for this prompt.
+            Saved version comparisons for this prompt.
           </p>
         </div>
 
@@ -628,7 +599,7 @@ export function CompareStudio({
                         <div className="flex items-center gap-2">
                           <VerdictBadge verdict={report.verdict} />
                           {report.weakJudgeWarning && (
-                            <span className="type-label text-amber-300">Weak judge</span>
+                            <span className="type-label text-orange-300">Weak judge</span>
                           )}
                         </div>
                       </TableCell>

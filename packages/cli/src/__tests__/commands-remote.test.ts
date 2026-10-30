@@ -103,7 +103,7 @@ describe('push command', () => {
     expect(lookup.url).toBe(`${FAKE_CLOUD_BASE}/api/v1/prompts?name=summarizer`);
     expect(lookup.headers['Authorization']).toBe(`Bearer ${API_KEY}`);
     expect(lookup.headers['Content-Type']).toBe('application/json');
-    expect(lookup.headers['User-Agent']).toBe('gitforprompts-cli/0.1.2');
+    expect(lookup.headers['User-Agent']).toBe('gitforprompts-cli/1.0.0');
     expect(lookup.body).toBeUndefined();
 
     expect(push.method).toBe('POST');
@@ -501,7 +501,7 @@ describe('pull command', () => {
     expect(fake.calls).toHaveLength(2);
     const latest = fake.calls[1];
     expect(latest.headers['Authorization']).toBe(`Bearer ${API_KEY}`);
-    expect(latest.headers['User-Agent']).toBe('gitforprompts-cli/0.1.2');
+    expect(latest.headers['User-Agent']).toBe('gitforprompts-cli/1.0.0');
     expect(latest.headers['Content-Type']).toBeUndefined();
     expect(latest.body).toBeUndefined();
 

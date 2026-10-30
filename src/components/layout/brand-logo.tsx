@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface BrandLogoProps {
   href?: string;
@@ -15,12 +16,12 @@ export function BrandLogo({ href = '/', onClick, className }: BrandLogoProps) {
       onClick={onClick}
       className={`font-sans text-sm font-semibold text-zinc-100 hover:text-white transition-colors flex items-center gap-2.5 group select-none ${className ?? ''}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src="/icon.svg"
         alt="Git for Prompts Logo"
         width={28}
         height={28}
+        unoptimized
         className="w-7 h-7 rounded-lg shrink-0 group-hover:scale-105 transition-transform"
       />
       <div className="flex flex-col">

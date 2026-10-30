@@ -42,6 +42,16 @@ At the end of a session with meaningful changes:
 
 ## Log entries
 
+### [Git for Prompts — Cleanup, Muted Palette, Plain English & Landing Redesign] 2026-12-07
+
+#### Work card: Disk/repo cleanup, muted palette & sizing calibration, plain English pass, and landing redesign
+- **Problem / tension:** Legacy v1 artifacts (`17` orphaned `D:\gfp-*` folders, `.worktrees/ticket-7-f8`, `.qoder/`, stale docs/ignores, dead `isPublic` UI, `feedback-modal.tsx`, unused `@neon/*` deps) remained alongside bright `#2563eb` primary accents in `.dark`, cramped desktop button sizing, duplicated dashboard/hero copy, and a boxed landing workflow section.
+- **Change / decision:** Rescued `studies/` (`grocer/` & `cfpb/`) and deleted confirmed disk/repo leftovers; switched both `:root` and `.dark` primary accents to calm muted steel-blue (`#284370`) with subtle orange/yellow/emerald/pink accents and calibrated desktop (`36px`) vs mobile (`44px`) control heights in `globals.css` & `DESIGN.md`; simplified copy into everyday English; added a pre-hydration guard on `PromptDetailClient`'s delete button; converted `Navbar` to a floating pill container; unified the centered hero and full-size `inert` `/dashboard` replica (with single-line `Open studio` row actions); added subtle motion cards to the 6-column Bento grid; redesigned `#how-it-works` into a subtle 4-step hairline rail; and added footer attribution (`Built by Karan Wakhare`).
+- **Proof:** `node .agents/skills/full-verify/scripts/verify.mjs` exited `0` (`pnpm test` 27 files / 277 tests, `pnpm lint`, `tsc --noEmit`, `pnpm build`, and `8/8` production Playwright E2E on `:3100` against local Docker Postgres); `node .agents/skills/visual-verify/scripts/shoot.mjs --base http://localhost:3100 --out .scratch/visual` exited `0` (`20` pages across `1440×900` and `390×844`, `0` violations, `0` skipped) and screenshots were inspected visually.
+- **Still broken / unproven:** Live `localhost:3000` `next dev` serves against the configured database; automated E2E and visual verification ran against local Docker PostgreSQL on `:3100`.
+- **Metric context:** Local Docker Postgres (`git_for_prompts`), `277` Vitest tests, `8` Playwright prod E2E tests, `20` `visual-verify` captures (`1440×900` and `390×844`).
+- **Engineering references:** `src/app/(landing)/page.tsx`, `src/components/website/Navbar.tsx`, `src/components/website/hero-eval-preview.tsx`, `src/components/website/bento-grid.tsx`, `src/components/website/how-it-works-animated.tsx`, `src/app/globals.css`, `DESIGN.md`, `src/components/domain/prompts/prompt-detail-client.tsx`.
+
 ### [Git for Prompts — Architecture Modularization & Verification] 2026-10-14
 
 #### Work card: Large-file modularization, documentation sync, and zero-mock real test verification

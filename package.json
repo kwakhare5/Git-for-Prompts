@@ -21,8 +21,6 @@
     "@gfp/core": "workspace:*",
     "@hookform/resolvers": "^5.9.1",
     "@monaco-editor/react": "^4.7.0",
-    "@neon/config": "^1.14.17",
-    "@neon/env": "^2.1.20",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.2",
     "@vercel/analytics": "^2.0.1",

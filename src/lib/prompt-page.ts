@@ -9,13 +9,9 @@ import { RECENT_VERSIONS_LIMIT } from '@/lib/constants';
 export type PromptRecord = InferSelectModel<typeof prompts>;
 export type VersionRecord = InferSelectModel<typeof versions>;
 
-export type VersionSummary = {
-  id: string;
-  versionNumber: number;
-  commitMessage: string | null;
-};
-
-export async function loadPromptPage(id: string): Promise<PromptRecord | null> {
+export async function loadPromptPageWithUser(
+  id: string
+): Promise<{ prompt: PromptRecord; userId: string } | null> {
   const userId = await getAuthUserId();
   if (!userId) return null;
 
@@ -26,25 +22,17 @@ export async function loadPromptPage(id: string): Promise<PromptRecord | null> {
 
   if (!prompt) notFound();
 
-  return prompt;
+  return { prompt, userId };
+}
+
+export async function loadPromptPage(id: string): Promise<PromptRecord | null> {
+  const result = await loadPromptPageWithUser(id);
+  return result?.prompt ?? null;
 }
 
 export async function getRecentVersions(promptId: string): Promise<VersionRecord[]> {
   return db
     .select()
-    .from(versions)
-    .where(eq(versions.promptId, promptId))
-    .orderBy(desc(versions.versionNumber))
-    .limit(RECENT_VERSIONS_LIMIT);
-}
-
-export async function getVersionSummaries(promptId: string): Promise<VersionSummary[]> {
-  return db
-    .select({
-      id: versions.id,
-      versionNumber: versions.versionNumber,
-      commitMessage: versions.commitMessage,
-    })
     .from(versions)
     .where(eq(versions.promptId, promptId))
     .orderBy(desc(versions.versionNumber))

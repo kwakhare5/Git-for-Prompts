@@ -32,13 +32,13 @@ export default async function DashboardLayout({
       <div className="min-h-screen bg-bg-page text-zinc-100 font-sans antialiased flex selection:bg-blue-500/20 selection:text-blue-200">
         {/* Persistent Left Application Sidebar (desktop md+ only; phones use the drawer) */}
         <div className="hidden md:flex shrink-0">
-          <DashboardSidebar prompts={userPrompts} isDemo={false} />
+          <DashboardSidebar prompts={userPrompts} />
         </div>
 
         {/* Main Full-Bleed Scrollable Viewport Canvas with Sticky Top Bar */}
         <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
           <TopHeaderBar />
-          <main className="flex-1 min-w-0 p-4 md:p-6 overflow-y-auto max-w-7xl w-full mx-auto">
+          <main className="flex-1 min-w-0 p-4 md:p-5 overflow-y-auto max-w-7xl w-full mx-auto">
             {children}
           </main>
         </div>

@@ -8,54 +8,10 @@
  * When credentials are absent, all tests skip visibly rather than silently passing.
  */
 
-import { test, expect, type Page } from '@playwright/test';
-
-const MISSING_CREDENTIALS_REASON =
-  'Missing E2E_TEST_EMAIL / E2E_TEST_PASSWORD. Eval studio E2E tests need a dedicated Clerk ' +
-  'test user (password sign-in enabled). See e2e/README.md.';
-
-function hasE2ECredentials(): boolean {
-  return Boolean(process.env.E2E_TEST_EMAIL && process.env.E2E_TEST_PASSWORD);
-}
+import { test, expect } from '@playwright/test';
+import { MISSING_CREDENTIALS_REASON, hasE2ECredentials, signInWithClerk as signIn } from './auth-helper';
 
 test.skip(!hasE2ECredentials(), MISSING_CREDENTIALS_REASON);
-
-async function signIn(page: Page) {
-  const email = process.env.E2E_TEST_EMAIL!;
-  const password = process.env.E2E_TEST_PASSWORD!;
-
-  await page.goto('/sign-in');
-
-  const emailField = page.getByLabel(/email/i);
-  await expect(emailField).toBeVisible();
-  await emailField.fill(email);
-  await page.getByRole('button', { name: /^continue$/i }).click();
-
-  const passwordField = page.getByLabel(/^password$/i);
-  await expect(passwordField).toBeVisible({ timeout: 15_000 });
-  await passwordField.fill(password);
-  await page.getByRole('button', { name: /^continue$/i }).click();
-
-  await page.waitForFunction(
-    () => {
-      const path = window.location.pathname;
-      return path.includes('factor-two') || path === '/' || path.startsWith('/dashboard');
-    },
-    undefined,
-    { timeout: 20_000 }
-  );
-
-  if (page.url().includes('factor-two')) {
-    const codeField = page.getByLabel(/verification code/i);
-    await expect(codeField).toBeVisible({ timeout: 10_000 });
-    await page.waitForTimeout(2500);
-    await codeField.fill('424242');
-    await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 20_000 });
-  }
-
-  await page.goto('/dashboard');
-  await page.waitForURL(/\/dashboard(\/)?(\?.*)?$/, { timeout: 20_000 });
-}
 
 test.describe('Eval Studio — Tests, Compare, Judge Check, Bisect', () => {
   test.describe.configure({ mode: 'serial' });
@@ -76,8 +32,8 @@ test.describe('Eval Studio — Tests, Compare, Judge Check, Bisect', () => {
 
   test('creates a prompt with v1 and manages test cases + 50/50 split', async ({ page }) => {
     await page.goto('/dashboard/new');
-    await page.getByLabel(/repository name/i).fill(promptName);
-    await page.getByRole('button', { name: /initialize prompt repository/i }).click();
+    await page.getByLabel(/prompt name/i).fill(promptName);
+    await page.getByRole('button', { name: /create prompt/i }).click();
 
     await page.waitForURL(/\/dashboard\/prompts\/[^/]+$/, { timeout: 20_000 });
     promptUrl = page.url();
@@ -148,7 +104,7 @@ test.describe('Eval Studio — Tests, Compare, Judge Check, Bisect', () => {
     if (!promptUrl) throw new Error('Prompt URL missing');
     await page.goto(promptUrl);
     page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: /delete repository/i }).click();
+    await page.getByRole('button', { name: /delete prompt/i }).click();
     await page.waitForURL(/\/dashboard$/, { timeout: 15_000 });
     promptDeleted = true;
   });

@@ -23,7 +23,6 @@ import {
   type HumanLabelValue,
   type JudgeAgreementResult,
   type JudgeCheck,
-  type KappaBand,
 } from '@gfp/core';
 import { saveHumanLabel } from '@/lib/actions/labels';
 import type { EvalProviderConfig, ProviderOverrides } from '@/lib/ai-provider';
@@ -44,6 +43,7 @@ import {
   HeldOutWarningBanner,
   ProviderOverridesControl,
   formatPercent,
+  getKappaDisplayMeta,
 } from './eval-ui';
 
 export interface LabelableAttemptItem {
@@ -78,33 +78,12 @@ interface JudgeCheckStudioProps {
 }
 
 function KappaBandBadge({ kappa }: { kappa: number }) {
-  const band: KappaBand = getKappaBand(kappa);
-  switch (band) {
-    case 'very_good':
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-emerald-500/10 border-emerald-500/20 text-emerald-300 text-xs font-semibold">
-          Very good (&gt; 0.8)
-        </span>
-      );
-    case 'good':
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-blue-500/10 border-blue-500/20 text-blue-300 text-xs font-semibold">
-          Good (0.6–0.8)
-        </span>
-      );
-    case 'fair':
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-amber-500/10 border-amber-500/20 text-amber-300 text-xs font-semibold">
-          Fair (0.4–0.6)
-        </span>
-      );
-    case 'weak':
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-rose-500/10 border-rose-500/20 text-rose-300 text-xs font-semibold">
-          Weak (&lt; 0.4)
-        </span>
-      );
-  }
+  const meta = getKappaDisplayMeta(kappa);
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-semibold ${meta.badgeClass}`}>
+      {meta.rangeLabel}
+    </span>
+  );
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -152,6 +131,7 @@ export function JudgeCheckStudio({
   );
   const [checkError, setCheckError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const labeledCount = useMemo(
     () => Object.keys(labelByAttemptId).length,
@@ -275,17 +255,16 @@ export function JudgeCheckStudio({
       : 0;
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-5 font-sans">
       <HeldOutWarningBanner count={heldOutRuns.length} />
 
       {/* Section 1: Human Labeling Deck */}
-      <section className="panel border-white/10 p-6 space-y-5">
+      <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">Human Labeling</h2>
             <p className="type-small text-zinc-400">
-              Hand-label ~40 saved model outputs to measure how closely the AI judge agrees with
-              your judgment.
+              Grade ~40 model replies by hand so you can check whether the AI judge agrees with you.
             </p>
           </div>
 
@@ -297,9 +276,9 @@ export function JudgeCheckStudio({
                   setFilterMode('unlabeled');
                   setCardIndex(0);
                 }}
-                className={`min-h-11 px-3 rounded-md font-semibold tab-interactive ${
+                className={`min-h-11 md:min-h-7 px-3 rounded-md font-semibold tab-interactive ${
                   filterMode === 'unlabeled'
-                    ? 'bg-blue-600 text-white'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-zinc-400 hover:text-zinc-100'
                 }`}
               >
@@ -311,7 +290,7 @@ export function JudgeCheckStudio({
                   setFilterMode('all');
                   setCardIndex(0);
                 }}
-                className={`min-h-11 px-3 rounded-md font-semibold tab-interactive ${
+                className={`min-h-11 md:min-h-7 px-3 rounded-md font-semibold tab-interactive ${
                   filterMode === 'all'
                     ? 'bg-bg-card text-zinc-100'
                     : 'text-zinc-400 hover:text-zinc-100'
@@ -469,7 +448,7 @@ export function JudgeCheckStudio({
                   type="button"
                   disabled={isSavingLabel}
                   onClick={() => handleSaveLabel('pass')}
-                  className="inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/20 font-semibold type-small btn-interactive disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 min-h-11 md:min-h-9 px-4 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/20 font-semibold type-small btn-interactive disabled:opacity-50"
                 >
                   <Check className="w-4 h-4" strokeWidth={1.5} />
                   <span>Pass (P)</span>
@@ -478,7 +457,7 @@ export function JudgeCheckStudio({
                   type="button"
                   disabled={isSavingLabel}
                   onClick={() => handleSaveLabel('fail')}
-                  className="btn-danger px-5 btn-interactive disabled:opacity-50"
+                  className="btn-danger btn-interactive disabled:opacity-50"
                 >
                   <X className="w-4 h-4" strokeWidth={1.5} />
                   <span>Fail (F)</span>
@@ -515,13 +494,13 @@ export function JudgeCheckStudio({
       </section>
 
       {/* Section 2: Judge Calibration Check */}
-      <section className="panel border-white/10 p-6 space-y-5">
+      <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">Judge Agreement &amp; Consistency Check</h2>
             <p className="type-small text-zinc-400">
-              Runs 3 judge calls per labeled attempt (normal, order-swap, plain repeat) to report
-              Cohen&apos;s Kappa and flip rates.
+              Re-grades your hand-labeled replies 3 ways (normal, swapped order, and plain repeat)
+              to measure agreement (κ) and flip rate.
             </p>
           </div>
           <div className="shrink-0">
@@ -562,13 +541,13 @@ export function JudgeCheckStudio({
               <span className="text-zinc-300">
                 Running normal, order-swap, and repeat judge passes...
               </span>
-              <span className="font-mono text-xs text-sky-400 font-semibold tabular-nums">
+              <span className="font-mono text-xs text-blue-300 font-semibold tabular-nums">
                 {checkProgress.completed} / {checkProgress.total} ({checkProgressPct}%)
               </span>
             </div>
             <Progress
               value={checkProgressPct}
-              className="h-2 bg-bg-panel border border-white/10 [&_[data-slot=progress-indicator]]:bg-blue-600"
+              className="h-2 bg-bg-panel border border-white/10 [&_[data-slot=progress-indicator]]:bg-primary"
             />
           </div>
         )}
@@ -603,7 +582,7 @@ export function JudgeCheckStudio({
               (latestDetails.agreement.errorCount > 0 ||
                 latestDetails.orderSwap.errorCount > 0 ||
                 latestDetails.repeat.errorCount > 0) && (
-                <p className="type-small text-amber-300">
+                <p className="type-small text-orange-300">
                   Excluded judge errors: {latestDetails.agreement.errorCount} agreement,{' '}
                   {latestDetails.orderSwap.errorCount} order-swap,{' '}
                   {latestDetails.repeat.errorCount} repeat.
@@ -628,11 +607,7 @@ export function JudgeCheckStudio({
               </div>
               <div className="bg-bg-panel p-3.5">
                 <div className="type-label text-zinc-400">Cohen&apos;s Kappa</div>
-                <div
-                  className={`type-number text-2xl mt-1 ${
-                    latestCheck.cohensKappa < 0.4 ? 'text-rose-300' : 'text-emerald-300'
-                  }`}
-                >
+                <div className={`type-number text-2xl mt-1 ${getKappaDisplayMeta(latestCheck.cohensKappa).textClass}`}>
                   {latestCheck.cohensKappa.toFixed(2)}
                 </div>
               </div>
@@ -640,7 +615,7 @@ export function JudgeCheckStudio({
                 <div className="type-label text-zinc-400">Order-swap flip rate</div>
                 <div
                   className={`type-number text-2xl mt-1 ${
-                    latestCheck.orderSwapFlipRate > 0.15 ? 'text-amber-300' : 'text-zinc-100'
+                    latestCheck.orderSwapFlipRate > 0.15 ? 'text-orange-300' : 'text-zinc-100'
                   }`}
                 >
                   {formatPercent(latestCheck.orderSwapFlipRate)}
@@ -650,7 +625,7 @@ export function JudgeCheckStudio({
                 <div className="type-label text-zinc-400">Plain repeat flip rate</div>
                 <div
                   className={`type-number text-2xl mt-1 ${
-                    latestCheck.repeatFlipRate > 0.15 ? 'text-amber-300' : 'text-zinc-100'
+                    latestCheck.repeatFlipRate > 0.15 ? 'text-orange-300' : 'text-zinc-100'
                   }`}
                 >
                   {formatPercent(latestCheck.repeatFlipRate)}
@@ -720,18 +695,18 @@ export function JudgeCheckStudio({
       </section>
 
       {/* Section 3: Held-Out Run Audit Log */}
-      <section className="panel border-white/10 p-6 space-y-4">
+      <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">
               Held-Out Run Log ({heldOutRuns.length})
             </h2>
             <p className="type-small text-zinc-400">
-              Every held-out evaluation is recorded to keep verification honest.
+              Tracks every time you checked the final (held-out) test set.
             </p>
           </div>
           {heldOutRuns.length > 1 && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-md border bg-amber-500/10 border-amber-500/20 text-amber-300 type-label font-semibold">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-md border bg-yellow-500/10 border-yellow-500/20 text-yellow-300 type-label font-semibold">
               Multiple runs logged ({heldOutRuns.length})
             </span>
           )}

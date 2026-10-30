@@ -22,24 +22,25 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
   const baseUrl = `/dashboard/prompts/${promptId}`;
 
   const tabs = [
-    { label: '1. Overview', href: baseUrl, icon: Eye, exact: true },
-    { label: '2. Editor', href: `${baseUrl}/edit`, icon: Edit3 },
-    { label: '3. Diff', href: `${baseUrl}/diff`, icon: Split },
+    { label: '1. Overview', href: baseUrl, icon: Eye, exact: true, iconClass: 'text-blue-300' },
+    { label: '2. Editor', href: `${baseUrl}/edit`, icon: Edit3, iconClass: 'text-blue-300' },
+    { label: '3. Diff', href: `${baseUrl}/diff`, icon: Split, iconClass: 'text-blue-300' },
     {
       label: '4. Tests',
       href: `${baseUrl}/tests`,
       icon: FlaskConical,
       badge: testCount && testCount > 0 ? testCount : undefined,
+      iconClass: 'text-emerald-300',
     },
-    { label: '5. Compare', href: `${baseUrl}/compare`, icon: GitCompare },
-    { label: '6. Judge Check', href: `${baseUrl}/judge-check`, icon: ShieldCheck },
-    { label: '7. Bisect', href: `${baseUrl}/bisect`, icon: GitBranch },
+    { label: '5. Compare', href: `${baseUrl}/compare`, icon: GitCompare, iconClass: 'text-pink-300' },
+    { label: '6. Judge Check', href: `${baseUrl}/judge-check`, icon: ShieldCheck, iconClass: 'text-orange-300' },
+    { label: '7. Bisect', href: `${baseUrl}/bisect`, icon: GitBranch, iconClass: 'text-yellow-300' },
   ];
 
   return (
     <nav
       aria-label="Prompt studio sections"
-      className="flex items-center gap-1.5 border-b border-white/10 pb-3 type-label overflow-x-auto"
+      className="flex items-center gap-1.5 border-b border-white/10 pb-2.5 type-label overflow-x-auto"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;
@@ -50,13 +51,16 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
             key={tab.href}
             href={tab.href}
             aria-current={isActive ? 'page' : undefined}
-            className={`inline-flex items-center gap-2 px-3.5 min-h-11 rounded-lg font-semibold tab-interactive shrink-0 border ${
+            className={`inline-flex items-center gap-2 px-3 min-h-11 md:min-h-8 rounded-lg font-semibold tab-interactive shrink-0 border ${
               isActive
-                ? 'bg-blue-600 text-white border-blue-500/80'
+                ? 'bg-primary text-primary-foreground border-blue-400/35'
                 : 'text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel border-transparent hover:border-white/10'
             }`}
           >
-            <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <Icon
+              className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : tab.iconClass}`}
+              strokeWidth={1.5}
+            />
             <span>{tab.label}</span>
             {tab.badge !== undefined && (
               <span

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -41,6 +41,8 @@ import {
   CostDurationSummary,
   HeldOutWarningBanner,
   ProviderOverridesControl,
+  RunsPerCaseInput,
+  SplitToggle,
   formatDurationMs,
   formatPercent,
   formatTokensCount,
@@ -82,7 +84,7 @@ function AttemptStatusBadge({ status }: { status: Attempt['status'] }) {
     );
   }
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-amber-500/10 border-amber-500/20 text-amber-300 text-xs font-semibold">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-orange-500/10 border-orange-500/20 text-orange-300 text-xs font-semibold">
       Error
     </span>
   );
@@ -91,7 +93,7 @@ function AttemptStatusBadge({ status }: { status: Attempt['status'] }) {
 function SplitBadge({ split }: { split: TestSplit }) {
   if (split === 'held_out') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-amber-500/10 border-amber-500/20 text-amber-300 text-xs font-medium">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-yellow-500/10 border-yellow-500/20 text-yellow-300 text-xs font-medium">
         held-out
       </span>
     );
@@ -135,6 +137,7 @@ export function TestsStudio({
   const [liveAttempts, setLiveAttempts] = useState<Attempt[] | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   // Add / Import / Split / Delete UI state
   const [activeForm, setActiveForm] = useState<'none' | 'create' | 'import'>('none');
@@ -308,9 +311,14 @@ export function TestsStudio({
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const text = await file.text();
-    setImportText(text);
-    e.target.value = '';
+    try {
+      const text = await file.text();
+      setImportText(text);
+    } catch {
+      setActionError('Unable to read the selected file.');
+    } finally {
+      e.target.value = '';
+    }
   }
 
   function handleSplitCases() {
@@ -354,17 +362,17 @@ export function TestsStudio({
       : 0;
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-5 font-sans">
       <HeldOutWarningBanner count={heldOutRunCount} />
 
       {/* Repeat-run Evaluation Launcher */}
-      <section className="panel border-white/10 p-6 space-y-5">
+      <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">Repeat-Run Evaluation</h2>
             <p className="type-small text-zinc-400">
-              Run each test case N times to measure consistency. Judge errors stay isolated as
-              errors, never fake failures.
+              Run each test N times to see if answers stay consistent. Broken judge calls are
+              counted as errors, never fake failures.
             </p>
           </div>
 
@@ -416,7 +424,7 @@ export function TestsStudio({
                   setSelectedVersionId(e.target.value);
                   setLiveAttempts(null);
                 }}
-                className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
+                className="w-full min-h-11 md:min-h-9 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
               >
                 {versions.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -426,70 +434,32 @@ export function TestsStudio({
               </select>
             </label>
 
-            <div className="space-y-1.5">
-              <span className="type-label text-zinc-400 block">Dataset split</span>
-              <div className="grid grid-cols-2 bg-bg-panel p-1 rounded-lg border border-white/10">
-                <button
-                  type="button"
-                  disabled={isRunning}
-                  onClick={() => {
-                    setSplit('dev');
-                    setLiveAttempts(null);
-                  }}
-                  className={`min-h-11 px-3 rounded-md type-label font-semibold tab-interactive ${
-                    split === 'dev'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  Dev ({devCases.length})
-                </button>
-                <button
-                  type="button"
-                  disabled={isRunning}
-                  onClick={() => {
-                    setSplit('held_out');
-                    setLiveAttempts(null);
-                  }}
-                  className={`min-h-11 px-3 rounded-md type-label font-semibold tab-interactive ${
-                    split === 'held_out'
-                      ? 'bg-amber-500/20 text-amber-200'
-                      : 'text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  Held-out ({heldOutCases.length})
-                </button>
-              </div>
-            </div>
+            <SplitToggle
+              label="Dataset split"
+              value={split}
+              devCount={devCases.length}
+              heldOutCount={heldOutCases.length}
+              disabled={isRunning}
+              onChange={(next) => {
+                setSplit(next);
+                setLiveAttempts(null);
+              }}
+            />
 
-            <label className="space-y-1.5 block">
-              <span className="type-label text-zinc-400 block">Runs per case (N)</span>
-              <input
-                aria-label="Runs per case"
-                type="number"
-                min={1}
-                max={20}
-                value={runsPerCase}
-                disabled={isRunning}
-                onChange={(e) => {
-                  const parsed = Number.parseInt(e.target.value, 10);
-                  if (Number.isFinite(parsed)) {
-                    setRunsPerCase(Math.max(1, Math.min(20, parsed)));
-                  }
-                }}
-                className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3 type-small font-mono tabular-nums text-zinc-100 focus:outline-none focus:border-blue-500/60"
-              />
-            </label>
+            <RunsPerCaseInput
+              value={runsPerCase}
+              disabled={isRunning}
+              onChange={setRunsPerCase}
+            />
           </div>
         )}
 
         {split === 'held_out' && heldOutRunCount >= 1 && (
-          <Alert className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-amber-200">
-            <AlertTriangle className="w-4 h-4 text-amber-300" strokeWidth={1.5} />
-            <AlertDescription className="type-small text-amber-200">
-              Caution: this prompt already has {heldOutRunCount} logged held-out run
-              {heldOutRunCount === 1 ? '' : 's'}. Running held-out again risks overfitting to your
-              verification set.
+          <Alert className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3.5 text-yellow-200">
+            <AlertTriangle className="w-4 h-4 text-yellow-300" strokeWidth={1.5} />
+            <AlertDescription className="type-small text-yellow-200">
+              Caution: this prompt already has {heldOutRunCount} final (held-out) run
+              {heldOutRunCount === 1 ? '' : 's'}. Running it again can overfit to your final check.
             </AlertDescription>
           </Alert>
         )}
@@ -505,13 +475,13 @@ export function TestsStudio({
           <div className="space-y-2.5 border-t border-white/10 pt-4">
             <div className="flex items-center justify-between type-small">
               <span className="text-zinc-300">Running evaluation attempts...</span>
-              <span className="type-number text-xs text-sky-400 font-semibold">
+              <span className="type-number text-xs text-blue-300 font-semibold">
                 {progress.completed} / {progress.total} ({progressPct}%)
               </span>
             </div>
             <Progress
               value={progressPct}
-              className="h-2 bg-bg-panel border border-white/10 [&_[data-slot=progress-indicator]]:bg-blue-600"
+              className="h-2 bg-bg-panel border border-white/10 [&_[data-slot=progress-indicator]]:bg-primary"
             />
           </div>
         )}
@@ -526,14 +496,14 @@ export function TestsStudio({
         {displayedSummary.totalAttempts > 0 && (
           <div className="border-t border-white/10 pt-4 space-y-4">
             {displayedSummary.unreliable && (
-              <Alert className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-amber-200">
-                <AlertTriangle className="w-5 h-5 text-amber-300" strokeWidth={1.5} />
-                <AlertTitle className="type-small font-semibold text-amber-200">
-                  UNRELIABLE — more than 10% of attempts errored
+              <Alert className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-4 text-orange-200">
+                <AlertTriangle className="w-5 h-5 text-orange-300" strokeWidth={1.5} />
+                <AlertTitle className="type-small font-semibold text-orange-200">
+                  UNRELIABLE — more than 10% of runs errored
                 </AlertTitle>
-                <AlertDescription className="type-small text-amber-300/90 mt-1">
-                  {displayedSummary.errorCount} of {displayedSummary.totalAttempts} attempts errored
-                  ({formatPercent(displayedSummary.errorRate)}). Fix provider or judge errors before
+                <AlertDescription className="type-small text-orange-300/90 mt-1">
+                  {displayedSummary.errorCount} of {displayedSummary.totalAttempts} runs errored
+                  ({formatPercent(displayedSummary.errorRate)}). Fix model or judge errors before
                   trusting this pass rate.
                 </AlertDescription>
               </Alert>
@@ -556,7 +526,7 @@ export function TestsStudio({
                   Fail {displayedSummary.failedCount}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  <span className="w-2 h-2 rounded-full bg-orange-500" />
                   Error {displayedSummary.errorCount}
                 </span>
               </div>
@@ -564,7 +534,7 @@ export function TestsStudio({
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-lg border border-white/10 bg-white/10 overflow-hidden">
               <div className="bg-bg-panel p-3.5">
-                <div className="type-label text-zinc-400">Pass rate (excl. errors)</div>
+                <div className="type-label text-zinc-400">Pass rate (valid runs)</div>
                 <div className="type-number text-2xl text-emerald-300 mt-1">
                   {formatPercent(displayedSummary.passRate)}
                 </div>
@@ -576,10 +546,10 @@ export function TestsStudio({
                 </div>
               </div>
               <div className="bg-bg-panel p-3.5">
-                <div className="type-label text-zinc-400">Judge / exec errors</div>
+                <div className="type-label text-zinc-400">Errors</div>
                 <div
                   className={`type-number text-2xl mt-1 ${
-                    displayedSummary.errorCount > 0 ? 'text-amber-300' : 'text-zinc-100'
+                    displayedSummary.errorCount > 0 ? 'text-orange-300' : 'text-zinc-100'
                   }`}
                 >
                   {displayedSummary.errorCount} of {displayedSummary.totalAttempts}
@@ -601,16 +571,16 @@ export function TestsStudio({
       </section>
 
       {/* Test Case Management Toolbar + Forms */}
-      <section className="panel border-white/10 p-6 space-y-5">
+      <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">
-              Test Cases ({activeCases.length} in {split === 'held_out' ? 'held-out' : 'dev'})
+              Test cases ({activeCases.length} in {split === 'held_out' ? 'held-out' : 'dev'})
             </h2>
             <p className="type-small text-zinc-400">
               {hasBeenSplit
-                ? `Split locked (${devCases.length} dev · ${heldOutCases.length} held-out). New cases default to dev.`
-                : 'All test cases start in dev. Split 50/50 once before final tuning.'}
+                ? `Split locked (${devCases.length} dev · ${heldOutCases.length} held-out). New cases go to dev.`
+                : 'All test cases start in dev. Split 50/50 once to lock a clean final check.'}
             </p>
           </div>
 
@@ -667,7 +637,7 @@ export function TestsStudio({
                   value={caseName}
                   onChange={(e) => setCaseName(e.target.value)}
                   placeholder="e.g. Mixed units order"
-                  className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3.5 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/60"
+                  className="w-full min-h-11 md:min-h-9 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/60"
                 />
               </label>
               <label className="space-y-1.5 block">
@@ -852,7 +822,7 @@ export function TestsStudio({
                             {validCount > 0 ? `${caseSummary.passed}/${validCount} passed` : '0 valid'}
                           </span>
                           {caseSummary.errors > 0 && (
-                            <span className="inline-flex items-center px-2 py-1 rounded-md border bg-amber-500/10 border-amber-500/20 text-amber-300 font-mono text-xs tabular-nums">
+                            <span className="inline-flex items-center px-2 py-1 rounded-md border bg-orange-500/10 border-orange-500/20 text-orange-300 font-mono text-xs tabular-nums">
                               {caseSummary.errors} error{caseSummary.errors === 1 ? '' : 's'}
                             </span>
                           )}
@@ -959,7 +929,7 @@ export function TestsStudio({
                                   <p
                                     className={`type-small ${
                                       attempt.status === 'error'
-                                        ? 'text-amber-300'
+                                        ? 'text-orange-300'
                                         : 'text-zinc-300'
                                     }`}
                                   >

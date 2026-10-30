@@ -1,8 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextFetchEvent, NextRequest, NextResponse } from 'next/server';
 
-// Only dashboard routes require Clerk session protection.
-// Server actions and API routes handle their own auth checks independently.
 const isProtectedRoute = createRouteMatcher(['/dashboard(.*)']);
 const isAuthRoute = createRouteMatcher(['/sign-in(.*)', '/sign-up(.*)']);
 
@@ -21,7 +19,6 @@ const clerkHandler = hasClerkKeys
 export default async function middleware(req: NextRequest, event: NextFetchEvent) {
   const pathname = req.nextUrl.pathname;
 
-  // 1. Public API CORS Support (/api/v1/*)
   if (pathname.startsWith('/api/v1')) {
     if (req.method === 'OPTIONS') {
       return new NextResponse(null, {
@@ -42,7 +39,6 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
     return res;
   }
 
-  // 3. Only invoke Clerk for dashboard session protection and auth pages
   if (isProtectedRoute(req) || isAuthRoute(req)) {
     if (clerkHandler) {
       return clerkHandler(req, event);
@@ -52,7 +48,6 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
     }
   }
 
-  // 4. Public marketing routes bypass Clerk dev-browser check, enabling Vercel Edge caching
   const res = NextResponse.next();
   if (pathname === '/') {
     res.headers.set('Vary', 'Accept, Accept-Encoding');

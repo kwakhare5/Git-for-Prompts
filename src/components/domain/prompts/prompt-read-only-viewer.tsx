@@ -1,92 +1,71 @@
 'use client';
 
-import React, { useState } from 'react';
-import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { GFP_THEME_NAME, registerGfpTheme, GFP_LINE_NUMBER_OPTIONS } from '@/lib/monaco-theme';
-
-const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
-  ssr: false,
-  loading: () => (
-    <div
-      className="flex items-center justify-center rounded-xl bg-bg-page type-small text-zinc-400 skeleton border border-zinc-800/90"
-      style={{ minHeight: '200px' }}
-    >
-      Loading editor…
-    </div>
-  ),
-});
+import { MonacoPromptEditor } from './monaco-prompt-editor';
 
 interface PromptReadOnlyViewerProps {
   content: string;
+  systemPrompt?: string;
   height?: string;
 }
 
-export function PromptReadOnlyViewer({ content, height = '500px' }: PromptReadOnlyViewerProps) {
+export function PromptReadOnlyViewer({
+  content,
+  systemPrompt,
+  height = '500px',
+}: PromptReadOnlyViewerProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
+    const textToCopy = systemPrompt ? `${systemPrompt}\n\n---\n\n${content}` : content;
     try {
-      await navigator.clipboard.writeText(content);
+      await navigator.clipboard.writeText(textToCopy);
       setCopied(true);
-      toast.success('Prompt copied to clipboard!');
+      toast.success('Prompt copied to clipboard');
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = content;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      setCopied(true);
-      toast.success('Prompt copied to clipboard!');
-      setTimeout(() => setCopied(false), 2000);
+      toast.error('Unable to copy to clipboard');
     }
   }
 
   return (
-    <div className="flex flex-col gap-2 font-sans">
+    <div className="flex flex-col gap-4 font-sans">
+      {systemPrompt && (
+        <div className="panel overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between bg-bg-panel border-b border-white/10 px-4 py-2.5 min-h-11">
+            <span className="type-small text-zinc-200 font-semibold">System prompt</span>
+            <span className="type-label text-zinc-400 bg-bg-card border border-white/10 px-2 py-0.5 rounded-md">
+              read-only
+            </span>
+          </div>
+          <pre className="p-4 font-mono text-xs leading-relaxed text-zinc-200 whitespace-pre-wrap break-words bg-bg-card max-h-60 overflow-y-auto">
+            {systemPrompt}
+          </pre>
+        </div>
+      )}
+
       <div className="panel overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 bg-bg-page border-b border-zinc-800/90 px-4 py-2.5">
-          <span className="type-small text-zinc-300 font-semibold mr-auto">prompt.bundle</span>
+        <div className="flex items-center gap-3 bg-bg-panel border-b border-white/10 px-4 py-2.5 min-h-11">
+          <span className="type-small text-zinc-200 font-semibold mr-auto">
+            {systemPrompt ? 'User template' : 'Prompt content'}
+          </span>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleCopy}
-              className="type-small text-blue-300 hover:text-blue-200 font-semibold tab-interactive cursor-pointer inline-flex items-center min-h-11 px-1"
+              className="type-small text-blue-300 hover:text-blue-200 font-semibold tab-interactive cursor-pointer inline-flex items-center min-h-11 px-2"
               aria-label="Copy prompt to clipboard"
             >
-              {copied ? '✓ Copied' : 'Copy Text'}
+              {copied ? 'Copied' : 'Copy text'}
             </button>
-            <span className="type-label font-semibold text-zinc-400 bg-bg-panel border border-zinc-800/60 px-2 py-0.5 rounded-md">
+            <span className="type-label text-zinc-400 bg-bg-card border border-white/10 px-2 py-0.5 rounded-md">
               read-only
             </span>
           </div>
         </div>
         <div role="region" aria-label="Prompt content (read-only)">
-          <MonacoEditor
-            height={height}
-            language="plaintext"
-            theme={GFP_THEME_NAME}
-            beforeMount={registerGfpTheme}
-            value={content}
-            options={{
-              readOnly: true,
-              minimap: { enabled: false },
-              ...GFP_LINE_NUMBER_OPTIONS,
-              scrollBeyondLastLine: false,
-              wordWrap: 'on',
-              fontFamily: '"JetBrains Mono", "Fira Code", Menlo, monospace',
-              fontSize: 13,
-              lineHeight: 22,
-              padding: { top: 12, bottom: 12 },
-              renderLineHighlight: 'none',
-              scrollbar: { vertical: 'auto', horizontal: 'auto', alwaysConsumeMouseWheel: false },
-              overviewRulerLanes: 0,
-              hideCursorInOverviewRuler: true,
-              glyphMargin: false,
-              folding: false,
-            }}
-          />
+          <MonacoPromptEditor value={content} height={height} readOnly />
         </div>
       </div>
     </div>

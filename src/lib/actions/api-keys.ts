@@ -11,9 +11,6 @@ import { handleActionError } from '@/lib/action-error';
 
 const MAX_ACTIVE_KEYS_PER_USER = 10;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// generateApiKey — creates a new key with optional expiration and scopes.
-// ─────────────────────────────────────────────────────────────────────────────
 export async function generateApiKey(input: unknown) {
   const userId = await getAuthUserId();
   if (!userId) throw new Error('Unauthorized');
@@ -21,7 +18,6 @@ export async function generateApiKey(input: unknown) {
   try {
     const { name, expiresAt, scopes } = createApiKeySchema.parse(input);
 
-    // Validate maximum active keys per user
     const existingKeys = await db
       .select({ id: apiKeys.id })
       .from(apiKeys)
@@ -36,12 +32,9 @@ export async function generateApiKey(input: unknown) {
       throw new Error('Expiration date must be in the future.');
     }
 
-    // Build key: gfp_live_ prefix + 32 random hex chars (128 bits of entropy)
     const rawSecret = randomBytes(16).toString('hex');
     const fullKey = `gfp_live_${rawSecret}`;
     const keyPrefix = 'gfp_live_';
-
-    // SHA-256 for fast O(1) indexed lookup
     const keyLookupHash = createHash('sha256').update(fullKey).digest('hex');
 
     const [created] = await db
@@ -72,9 +65,6 @@ export async function generateApiKey(input: unknown) {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// listApiKeys — returns safe display data only (no hashes).
-// ─────────────────────────────────────────────────────────────────────────────
 export async function listApiKeys() {
   const userId = await getAuthUserId();
   if (!userId) throw new Error('Unauthorized');
@@ -92,16 +82,13 @@ export async function listApiKeys() {
         createdAt: apiKeys.createdAt,
       })
       .from(apiKeys)
-      .where(eq(apiKeys.ownerId, userId));
+      .where(and(eq(apiKeys.ownerId, userId), isNull(apiKeys.revokedAt)));
   } catch (err) {
     if (err instanceof Error && err.message === 'Unauthorized') throw err;
     throw new Error('Failed to list API keys');
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// revokeApiKey — soft delete. Instantly revokes key while maintaining audit history.
-// ─────────────────────────────────────────────────────────────────────────────
 export async function revokeApiKey(input: unknown) {
   const userId = await getAuthUserId();
   if (!userId) throw new Error('Unauthorized');
@@ -125,9 +112,6 @@ export async function revokeApiKey(input: unknown) {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// deleteApiKey — hard delete. Always verifies ownerId before deleting.
-// ─────────────────────────────────────────────────────────────────────────────
 export async function deleteApiKey(input: unknown) {
   const userId = await getAuthUserId();
   if (!userId) throw new Error('Unauthorized');

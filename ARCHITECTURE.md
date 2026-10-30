@@ -1,34 +1,19 @@
-# ARCHITECTURE.md — The Technical Blueprint (Version 1)
+# ARCHITECTURE.md — The Technical Blueprint (v2 Honest Evals)
 
 _Load on demand when changing database schema, security boundaries, or core architecture._
 
 ## 1. PROJECT OVERVIEW & BUSINESS LOGIC
 
 ### The Core Problem
-AI teams manage prompts in Google Docs, Notion, or hardcoded strings. When production breaks, nobody knows what changed. But the problem is **deeper** than text versioning:
-
-1. **The "ghost drift" problem:** A prompt rollback doesn't fix the bug because the *model*, *temperature*, *tools*, or *output schema* also changed. Nobody tracked those.
-2. **The "another SaaS" problem:** Every prompt tool wants your prompts in their cloud. Developers in 2026 have subscription fatigue (41% report it) and want data ownership.
-3. **The "5-minute wall" problem:** Self-hosted alternatives (Langfuse) require Docker + Postgres + ClickHouse. Too heavy for a solo dev who just wants to version prompts on their laptop.
+AI teams edit prompts by hand and guess whether an edit helped. When answers vary from run to run, a single pass proves nothing, and changing the *model*, *temperature*, *tools*, or *output schema* alongside the text makes regressions hard to trace.
 
 ### The Solution
-A **local-first prompt package manager** that versions the entire "prompt bundle" — not just text:
+A **local-first prompt version control and evaluation studio** that snapshots the entire prompt bundle and proves whether edits actually helped:
 
-- **Full bundle versioning:** System prompt + user template + model config (provider, model, temperature, topP, maxTokens) + function/tool definitions + output schema — all versioned as a single immutable snapshot
-- **Local-first CLI:** `npx gitforprompts init` → SQLite database on your laptop. Zero cloud dependency. Zero subscriptions.
-- **Cloud sync (optional):** `gitforprompts push` / `gitforprompts pull` with API key to sync bundles to hosted SaaS for team collaboration
-- **Comprehensive toolset:** Visual diff, A/B compare, test runner, webhooks, REST API, CLI
-
-### What Differentiates Us
-| Feature | Langfuse | Braintrust | PromptLayer | **Git for Prompts (v1)** |
-| :--- | :--- | :--- | :--- | :--- |
-| Prompt text versioning | ✅ | ✅ | ✅ | ✅ |
-| Model config versioning | Partial | ✅ | ✅ | ✅ |
-| Tool/schema versioning | ❌ | ✅ | ✅ | ✅ |
-| Self-hosted | Docker+PG+CH | ❌ (SaaS) | ❌ (SaaS) | **`npx gitforprompts` + SQLite** |
-| Zero-dependency local | ❌ | ❌ | ❌ | **✅** |
-| Offline eval runner | ❌ | ❌ | ❌ | **✅** |
-| Free & MIT licensed | ✅ | ❌ | ❌ | **✅** |
+- **Full bundle versioning:** System prompt + user template + model config (provider, model, temperature, topP, maxTokens) + function/tool definitions + output schema — all versioned as an immutable snapshot.
+- **Local-first CLI:** `npx gitforprompts init` → SQLite database on your laptop. Zero cloud dependency.
+- **Cloud sync (optional):** `gitforprompts push` / `gitforprompts pull` with API key to sync bundles to the web studio.
+- **Honest evaluation loop:** Repeat-N runs, error isolation, paired bootstrap A/B comparison, Cohen's Kappa judge check + flip tests, 50/50 dev/held-out split guard, and binary-search regression bisect.
 
 ## 2. SYSTEM ARCHITECTURE
 
@@ -39,9 +24,13 @@ git-for-prompts/
 │   ├── core/                        # @gfp/core — shared engine (pure TS, zero deps)
 │   │   ├── src/
 │   │   │   ├── ai-config.ts         # Central AI timeouts, default models, and system parameters
+│   │   │   ├── bisect.ts            # Binary-search regression isolation & word diffs
 │   │   │   ├── bundle.ts            # Bundle Zod schema, validation, type exports
 │   │   │   ├── diff.ts              # Structural bundle diff engine (text + JSON)
-│   │   │   ├── eval.ts              # Provider-agnostic evaluation runner
+│   │   │   ├── eval.ts              # Provider-agnostic repeat-N eval runner
+│   │   │   ├── import.ts            # Bulk JSON/CSV test-case parser
+│   │   │   ├── provider-client.ts   # OpenAI-compatible provider wrapper & fallback chains
+│   │   │   ├── stats.ts             # Dev/held-out split, bootstrap compare, Cohen's Kappa, flip rates
 │   │   │   ├── variables.ts         # {{var}} extraction + interpolation
 │   │   │   ├── storage.ts           # Storage interface (implemented by adapters)
 │   │   │   └── index.ts             # Public API barrel export
@@ -51,17 +40,7 @@ git-for-prompts/
 │   └── cli/                         # gitforprompts CLI — local-first prompt manager
 │       ├── src/
 │       │   ├── index.ts             # CLI entry point (commander.js)
-│       │   ├── commands/
-│       │   │   ├── init.ts          # gitforprompts init — create .gitforprompts/ + SQLite DB
-│       │   │   ├── add.ts           # gitforprompts add — create/update prompt bundle
-│       │   │   ├── run.ts           # gitforprompts run — execute evals locally
-│       │   │   ├── list.ts          # gitforprompts list — list local prompts and active versions
-│       │   │   ├── test-add.ts      # gitforprompts test-add — add evaluation test cases
-│       │   │   ├── history.ts       # gitforprompts history — show version log
-│       │   │   ├── diff.ts          # gitforprompts diff — compare two versions
-│       │   │   ├── push.ts          # gitforprompts push — sync local → cloud
-│       │   │   ├── pull.ts          # gitforprompts pull — sync cloud → local
-│       │   │   └── auth.ts          # gitforprompts auth — set API key for cloud sync
+│       │   ├── commands/            # init, add, list, history, diff, test-add, test-import, split, run, compare, label, judge-check, bisect, auth, push, pull
 │       │   ├── db/
 │       │   │   ├── sqlite.ts        # sql.js (Wasm SQLite) adapter (implements StorageAdapter)
 │       │   │   ├── mappers.ts       # Row serialization and bundle mapper helpers
@@ -70,7 +49,7 @@ git-for-prompts/
 │       ├── package.json
 │       └── tsconfig.json
 │
-├── src/                             # Next.js 16.3.1 studio app (13 pages + 7 API route handlers)
+├── src/                             # Next.js 16.3.1 studio app
 │   ├── app/
 │   │   ├── (auth)/                  # Route group — auth pages (sign-in, sign-up)
 │   │   ├── (dashboard)/             # Route group — protected app layout
@@ -81,55 +60,49 @@ git-for-prompts/
 │   │   │       ├── page.tsx         # Dashboard — prompt list & metrics
 │   │   │       ├── new/page.tsx     # Create prompt repository
 │   │   │       ├── api-keys/        # API key manager page
-│   │   │       ├── webhooks/        # Webhook manager page
 │   │   │       └── prompts/[id]/
-│   │   │           ├── page.tsx     # Prompt detail + version history
-│   │   │           ├── edit/        # Edit prompt bundle (tabbed Monaco editor)
+│   │   │           ├── page.tsx     # Prompt overview + version history
+│   │   │           ├── edit/        # Edit prompt bundle (Raw/Bundle Monaco editor)
 │   │   │           ├── diff/        # Visual bundle diff comparison
-│   │   │           ├── compare/     # A/B version comparison
-│   │   │           └── tests/       # Test suite runner
-│   │   ├── (landing)/               # Marketing landing page (force-static, sub-50ms TTFB)
-│   │   │   └── page.tsx             # Landing page with interactive hero and showcase
-│   │   ├── about/                   # Project story and engineering highlights
-│   │   ├── not-found.tsx            # Agent-friendly 404 with machine-readable recovery paths
+│   │   │           ├── tests/       # Repeat-N evaluations & human labeling
+│   │   │           ├── compare/     # Bootstrap A/B comparison & held-out audit log
+│   │   │           ├── judge-check/ # Judge agreement (Kappa) & flip checks
+│   │   │           └── bisect/      # Binary-search regression bisect
+│   │   ├── (landing)/               # Marketing landing page
+│   │   │   └── page.tsx             # Calm dark landing page + hero-eval-preview
+│   │   ├── not-found.tsx            # 404 fallback page
 │   │   └── api/
-│   │       ├── markdown/route.ts    # AcceptMarkdown content negotiation handler
-│   │       ├── status/route.ts      # Health check and service status endpoint
-│   │       ├── v1/openapi.json/     # Scoped OpenAPI 3.1 spec with CORS headers
-│   │       ├── v1/prompts/          # REST endpoints: prompt listing and creation
-│   │       ├── v1/prompts/[id]/
-│   │       │   ├── latest/route.ts  # GET: fetch latest version (returns bundle)
-│   │       │   └── versions/route.ts # POST: push new version (accepts bundle)
-│   │       └── cron/regression-tests/ # Scheduled prompt regression evaluator
+│   │       ├── evals/               # Streaming NDJSON endpoints: run, compare, judge-check, bisect
+│   │       ├── status/route.ts      # Health check endpoint
+│   │       └── v1/prompts/          # REST endpoints (GET list/lookup, POST create, GET latest, POST versions)
 │   ├── components/                  # React components
+│   │   ├── auth/                    # ClerkAuthPanel & LocalAuthFallback
 │   │   ├── domain/                  # Feature domain components
-│   │   │   ├── dashboard/           # prompt-repositories-list.tsx (single list module: controls, sortable table, grid), dashboard-overview.tsx
-│   │   │   ├── prompts/             # prompt-editor.tsx, bundle-editor.tsx, version-history.tsx, create-sample-prompt-button.tsx
-│   │   │   ├── diff/                # diff-viewer.tsx, compare-runner.tsx
-│   │   │   ├── testing/             # test-runner.tsx, use-test-runner-state.ts
+│   │   │   ├── dashboard/           # prompt-repositories-list.tsx, dashboard-overview.tsx
+│   │   │   ├── prompts/             # monaco-prompt-editor.tsx, prompt-editor.tsx, bundle-editor.tsx, version-history.tsx, prompt-detail-client.tsx
+│   │   │   ├── diff/                # diff-viewer.tsx, diff-version-selector.tsx
+│   │   │   ├── evals/               # tests-studio.tsx, compare-studio.tsx, judge-check-studio.tsx, bisect-studio.tsx, eval-ui.tsx, eval-charts.tsx
 │   │   │   └── api-keys/            # api-keys-manager.tsx
-│   │   ├── layout/                  # dashboard-sidebar.tsx (sidebar + shell + drawer), sidebar-user-button.tsx, feedback-modal.tsx, top-header-bar.tsx
-│   │   └── website/                 # Navbar.tsx, DeveloperFooter.tsx, HeroSection.tsx, DashboardHeroScreen.tsx (inert dashboard replica), showcases
+│   │   ├── layout/                  # dashboard-sidebar.tsx (sidebar + shell + drawer), sidebar-user-button.tsx, top-header-bar.tsx
+│   │   └── website/                 # Navbar.tsx, hero-eval-preview.tsx (inert dashboard preview), ui-tokens.tsx
 │   ├── db/
-│   │   ├── schema.ts                # Drizzle schema — bundle JSONB column + BOLA indexes
+│   │   ├── schema.ts                # Drizzle schema: v2 eval tables + BOLA indexes
 │   │   ├── index.ts                 # Drizzle client instance
 │   │   └── migrations/              # Drizzle migrations
 │   └── lib/
-│       ├── actions/                 # Server Actions: prompts.ts, versions.ts, tests.ts, api-keys.ts, webhooks.ts
-│       ├── validations.ts               # Zod schemas for prompts, versions, tests, keys, webhooks
+│       ├── actions/                 # Server Actions: prompts.ts, versions.ts, test-cases.ts, labels.ts, api-keys.ts
+│       ├── validations.ts           # Zod schemas for prompts, versions, tests, keys
 │       ├── api-auth.ts              # Shared API key authentication (SHA-256)
 │       ├── rate-limit.ts            # Upstash Redis token bucket + fail-closed protection
-│       ├── security/ssrf.ts         # Outbound URL security firewall & IP-pinning
-│       ├── test-runner.ts           # Cloud test runner (delegates to @gfp/core eval)
-│       ├── webhooks.ts              # HMAC-SHA256 webhook delivery
-│       └── ai.ts                    # Groq + OpenRouter client
+│       ├── db-storage.ts            # Postgres StorageAdapter implementation
+│       ├── eval-server.ts           # Repeat-N backfill, cost/duration summary, server runner helpers
+│       └── ai-provider.ts           # Fixed Groq + OpenRouter provider resolution
 │
-├── public/                          # Static assets (icon.svg, openapi.json)
 ├── .agents/skills/                  # Project-only verification skills (full-verify, visual-verify)
 ├── docker-compose.yml               # Local PostgreSQL container configuration
 ├── playwright.config.ts             # E2E harness — dev server on :3100, local Postgres only
 ├── playwright.prod.config.ts        # E2E harness — next start on :3100 after pnpm build
-└── vitest.config.ts                 # Hermetic Vitest test runner configuration (295 passing tests)
+└── vitest.config.ts                 # Hermetic Vitest test runner configuration (27 files, 277 tests)
 ```
 
 ### Data Flow
@@ -222,18 +195,28 @@ CREATE TABLE IF NOT EXISTS test_cases (
   name TEXT NOT NULL,
   input_text TEXT NOT NULL,
   expected_criteria TEXT NOT NULL,
+  split TEXT DEFAULT 'dev' NOT NULL,
   created_at TEXT DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS test_results (
+CREATE TABLE IF NOT EXISTS attempts (
   id TEXT PRIMARY KEY,
   version_id TEXT NOT NULL REFERENCES versions(id) ON DELETE CASCADE,
   test_case_id TEXT NOT NULL REFERENCES test_cases(id) ON DELETE CASCADE,
-  passed INTEGER NOT NULL,      -- 0 or 1
-  actual_output TEXT NOT NULL,
-  score INTEGER,
-  run_at TEXT DEFAULT (datetime('now')),
-  UNIQUE(version_id, test_case_id)
+  run_number INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  actual_output TEXT,
+  judge_reason TEXT,
+  error_message TEXT,
+  exec_model TEXT,
+  judge_model TEXT,
+  exec_tokens_in INTEGER,
+  exec_tokens_out INTEGER,
+  judge_tokens_in INTEGER,
+  judge_tokens_out INTEGER,
+  exec_duration_ms INTEGER,
+  judge_duration_ms INTEGER,
+  created_at TEXT DEFAULT (datetime('now'))
 );
 ```
 
@@ -251,31 +234,23 @@ CREATE TABLE IF NOT EXISTS test_results (
    - `lastUsedAt`: `timestamp` — Throttled write invariant (updated at most once per 10-minute window per key to prevent write amplification).
    - `revokedAt`, `expiresAt`, `createdAt`: Soft-revocation and expiration timestamps.
 
-3. **Supporting Tables**:
-   - `test_cases`: Test criteria and input parameters tied to `prompts.id`.
-   - `test_results`: Multi-model run outputs and scoring metrics.
-   - `webhooks`: Endpoint URLs guarded by SSRF firewall with secret HMAC signing keys.
+3. **Evaluation & Audit Tables**:
+   - `test_cases`: Prompt assertions tagged with `split` (`'dev'` | `'held_out'`).
+   - `attempts`: Append-only repeat-N evaluation records (`pass` | `fail` | `error`) with per-attempt model & token counts.
+   - `human_labels`, `judge_checks`, `compare_reports`, `held_out_runs`: Ground-truth labels, Cohen's Kappa / flip calibration metrics, bootstrap comparisons, and held-out audit entries.
 
 ## 4. DEEP MODULE ARCHITECTURE & SEAMS
 
 ### Core Deep Modules
 1. **`insertNextVersion`** — Advisory lock transaction, centralized version creation.
 2. **`authenticateApiKey`** — Bearer auth, SHA-256 lookup, single-call API key validation.
-3. **`fireWebhooks`** — Fire-and-forget HMAC-SHA256 webhook delivery over pinned-IP HTTPS with original-host SNI; signature keyed by SHA-256 of the secret.
-4. **`@gfp/core` — Bundle Engine:**
-   - `validateBundle(input: unknown): PromptBundle` — Zod parse + strip unknown fields
-   - `diffBundles(a: PromptBundle, b: PromptBundle): BundleDiff` — Structural diff for each field
-   - `extractVariables(bundle: PromptBundle): string[]` — Extract `{{vars}}` from both systemPrompt and userTemplate
-   - `renderBundle(bundle: PromptBundle, vars: Record<string, string>): RenderedBundle` — Interpolate variables
-
-5. **`@gfp/core` — Eval Engine (provider-agnostic):**
-   - `runEvaluations(bundle: PromptBundle, testCases: TestCase[], provider: AIProvider): EvalResult[]`
-   - `AIProvider` is an interface: `{ chat(messages, config): Promise<string> }` — implemented by cloud (Groq/OpenRouter) and CLI (user's key)
-
-6. **`@gfp/core` — Storage Interface:**
-   - `StorageAdapter` interface: `{ getPrompt, listVersions, insertVersion, getTestCases, upsertResults }`
-   - Postgres adapter: `src/db/` (Drizzle, advisory locks)
-   - SQLite adapter: `packages/cli/src/db/sqlite.ts` (sql.js Wasm, auto-increment versioning)
+3. **`@gfp/core` (Bundle & Diff Engine):**
+   - `validateBundle`, `diffBundles`, `diffVersions`, `diffWords`, `extractBundleVariables`, `interpolateBundle`
+4. **`@gfp/core` (Repeat-N Eval, Statistics & Bisect):**
+   - `runEvaluation(storage, bundle, version, testCases, provider, options)`
+   - `compareVersions`, `splitTestCases`, `computeJudgeAgreement`, `computeFlipRate`, `bisectVersions`
+5. **`@gfp/core` (Storage Interface):**
+   - `StorageAdapter` implemented by `DbStorageAdapter` (`src/lib/db-storage.ts`) and SQLite adapter (`packages/cli/src/db/sqlite.ts`).
 
 ## 5. SYNC PROTOCOL (cloud ↔ local)
 
@@ -285,7 +260,6 @@ gitforprompts push <prompt-name>
   2. Authenticate via API key (gfp_live_* → SHA-256 lookup)
   3. POST /api/v1/prompts/:id/versions with bundle payload
   4. Server inserts via insertNextVersion (advisory lock)
-  5. Webhook fires (version.created)
 
 gitforprompts pull <prompt-name>
   1. Authenticate via API key
@@ -302,7 +276,7 @@ gitforprompts pull <prompt-name>
 | 2026-07 | Immutable versions table | Git-style history — safe, auditable, no data loss |
 | 2026-07 | `pg_advisory_xact_lock` for versioning | Prevents concurrent saves from racing |
 | 2026-07 | All version writes via `insertNextVersion` | Advisory lock + variable extraction in one place |
-| 2026-07 | Webhooks fire-and-forget | Never block a save |
+| 2026-12 | Removed public product/API-spec/webhook surfaces | Retired `/about`, `/developers`, `/openapi.json`, webhooks, cron, and public-repo UI filters to focus strictly on v2 eval workflows |
 | 2026-08 | Bundle as single JSONB column | Cleaner diffs, simpler migrations, flexible schema evolution |
 | 2026-08 | Dual-format support: `content` + `bundle` | Backwards compatibility and multi-modal template flexibility |
 | 2026-08 | `@gfp/core` shared package | Pure TS engine shared by CLI (SQLite) and cloud (Postgres) |
@@ -310,8 +284,8 @@ gitforprompts pull <prompt-name>
 | 2026-08 | User-provided API key for local evals | No key storage on our side. User controls their own provider. |
 | 2026-08 | MIT license | Maximum adoption and community trust |
 | 2026-09 | Speed Insights & Edge Caching | Removed RootLayout blocking auth, enabling sub-50ms TTFB static cache HIT |
-| 2026-09 | Agentic Standards & MCP Discovery | Added Accept: text/markdown negotiation; llms.txt and /api/v1/mcp removed 2026-12 with the public-product surface |
-| 2026-09 | Developer Portal & OpenAPI 3.1 | Interactive /developers portal with scoped OpenAPI 3.1 schema and CORS headers; portal removed 2026-12, spec remains at /openapi.json |
+| 2026-09 | Agentic Standards & MCP Discovery | Retired in 2026-12 v2 cleanup |
+| 2026-09 | Developer Portal & OpenAPI 3.1 | Retired in 2026-12 v2 cleanup |
 | 2026-10 | Module Decomposition & Ponytail Audit | Decomposed oversized files (>250 LOC) into focused single-responsibility modules |
 | 2026-10 | Hermetic Zero-Mock Verification | 150/150 tests pass hermetically in CI without ambient external API keys |
 | 2026-10 | Semantic Git History Curation | Curated 304 commits to 150 clean semantic commits matching engineering timeline |
@@ -319,5 +293,6 @@ gitforprompts pull <prompt-name>
 | 2026-12 | ClerkProvider scoped to `(auth)` + `(dashboard)` layouts | Landing pages ship zero Clerk JS (170 KB vs 599 KB) |
 | 2026-12 | Sans-only type system | Plus Jakarta Sans for all UI, Instrument Serif 400 for display headings, system mono only for literal code |
 | 2026-12 | One dashboard list module + blue action palette | Table/grid/controls merged into `prompt-repositories-list.tsx` with sortable columns; blue marks actions, emerald/rose/amber mark states |
-| 2026-12 | Inert hero replica | Landing hero renders the real dashboard components at a fixed 1440×900 (390×844) canvas as an `inert` image; fixture mirrors a populated starter-bundle account |
+| 2026-12 | Inert hero replica | Landing hero renders the preview in `hero-eval-preview.tsx` as an `inert` image role |
 | 2026-12 | Project-only verification skills | `.agents/skills/full-verify` + `visual-verify` encode the done-check and measured UI proof for agents |
+| 2026-12 | v2 Honest Evals & Calm Dark SaaS UI | Removed legacy `webhooks`, `test_results`, `/about`, `cron`, `ssrf` surfaces; added repeat-N attempts, bootstrap compare, Cohen's Kappa judge check, held-out audit log, and binary-search regression bisect on `#09090b` / `#2563eb` palette |

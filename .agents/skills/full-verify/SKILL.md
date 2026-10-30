@@ -19,7 +19,7 @@ Run the whole done-check for this repo, in order, on local PostgreSQL only, and 
 
 ## Command sequence (stop at the first failure)
 
-1. `pnpm test` — Vitest: unit, security and real-Postgres integration suites (expected 293/293).
+1. `pnpm test` — Vitest: unit, security and real-Postgres integration suites (expected 277/277).
 2. `pnpm lint` — ESLint.
 3. `pnpm exec tsc --noEmit` — strict typecheck, must stay clean.
 4. `pnpm build` — builds `@gfp/core` then `next build`. Step 5 needs this build.
@@ -58,7 +58,7 @@ Run the individual commands by hand if you need full output; the runner prints t
 After the run, state for each command:
 
 - the exact command and its exit code;
-- test counts (e.g. `Tests 293 passed (293)`, Playwright `N passed / M skipped`);
+- test counts (e.g. `Tests 277 passed (277)`, Playwright `N passed / M skipped`);
 - anything skipped and why (missing E2E credentials, build failed, port 3100 busy, etc.).
 
 Never claim a pass without the recorded exit code. If a step did not run, say so plainly.

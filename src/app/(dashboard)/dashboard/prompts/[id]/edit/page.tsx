@@ -1,9 +1,9 @@
 import { db } from '@/db';
 import { versions } from '@/db/schema';
 import { desc, eq } from 'drizzle-orm';
-import Link from 'next/link';
 import { PromptEditor } from '@/components/domain/prompts/prompt-editor';
-import { loadPromptPage, promptPageMetadata } from '@/lib/prompt-page';
+import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
+import { getTestCaseCount, loadPromptPage, promptPageMetadata } from '@/lib/prompt-page';
 import type { Metadata } from 'next';
 import type { PromptBundle } from '@gfp/core';
 
@@ -31,46 +31,33 @@ export default async function EditPromptPage({
   const prompt = await loadPromptPage(id);
   if (!prompt) return null;
 
-  // Pre-populate editor with latest version content (if any)
-  const [latestVersion] = await db
-    .select()
-    .from(versions)
-    .where(eq(versions.promptId, id))
-    .orderBy(desc(versions.versionNumber))
-    .limit(1);
+  const [[latestVersion], testCaseCount] = await Promise.all([
+    db
+      .select()
+      .from(versions)
+      .where(eq(versions.promptId, id))
+      .orderBy(desc(versions.versionNumber))
+      .limit(1),
+    getTestCaseCount(id),
+  ]);
 
   const initialContent = latestVersion?.content ?? '';
 
   return (
     <div className="space-y-6 font-sans">
-      {/* Header */}
-      <div className="border-b border-zinc-800/90 pb-5 space-y-2">
-        <Link
-          href={`/dashboard/prompts/${id}`}
-          className="type-label text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center gap-1 w-fit min-h-11"
-          aria-label="Back to Studio"
-        >
-          <span>←</span>
-          <span>Back to Studio ({prompt.name})</span>
-        </Link>
-        <div>
-          <h1 className="type-page-title text-zinc-100 flex items-center gap-2">
-            Edit Bundle
-            {latestVersion && (
-              <span className="type-label font-semibold text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-md">
-                v{latestVersion.versionNumber}
-              </span>
-            )}
-          </h1>
-          <p className="type-small text-zinc-400 mt-0.5">
-            {latestVersion
-              ? `New commit snapshot · basing on v${latestVersion.versionNumber}`
-              : 'Initial commit snapshot'}
-          </p>
-        </div>
-      </div>
+      <PromptStudioHeader
+        promptId={id}
+        promptName={prompt.name}
+        description={
+          latestVersion
+            ? `New commit snapshot based on v${latestVersion.versionNumber}`
+            : 'Initial commit snapshot'
+        }
+        latestVersionNumber={latestVersion?.versionNumber ?? null}
+        testCount={testCaseCount}
+        actionVariant="none"
+      />
 
-      {/* Monaco editor with commit message + save */}
       <PromptEditor
         promptId={id}
         initialContent={initialContent}

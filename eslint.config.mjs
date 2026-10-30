@@ -7,10 +7,9 @@ const eslintConfig = defineConfig([
   ...nextTs,
   globalIgnores([
     ".next/**",
+    ".worktrees/**",
     ".vercel/**",
     ".agents/**",
-    ".qoder/**",
-    "launch-video/**",
     "coverage/**",
     "out/**",
     "build/**",

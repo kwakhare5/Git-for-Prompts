@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { PromptDetailClient } from '@/components/domain/prompts/prompt-detail-client';
-import { PromptSubnav } from '@/components/domain/prompts/prompt-subnav';
+import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
 import {
   loadPromptPage,
   getRecentVersions,
@@ -15,11 +15,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return promptPageMetadata(
-    id,
-    (name) => name ?? 'Prompt',
-    'Prompt'
-  );
+  return promptPageMetadata(id, (name) => name ?? 'Prompt', 'Prompt');
 }
 
 export default async function PromptDetailPage({
@@ -42,50 +38,30 @@ export default async function PromptDetailPage({
 
   return (
     <div className="space-y-6 font-sans">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/90 pb-5 gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            <h1 className="type-page-title text-zinc-100 truncate">{prompt.name}</h1>
-            {hasVersions && (
-              <span className="type-label font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-md shrink-0">
-                v{allVersions[0].versionNumber}
-              </span>
-            )}
-          </div>
-          {prompt.description && (
-            <p className="type-small text-zinc-400 mt-1">{prompt.description}</p>
-          )}
-        </div>
-        <Link
-          href={`/dashboard/prompts/${id}/edit`}
-          id="new-version-btn"
-          className="btn-primary btn-interactive shrink-0"
-        >
-          <span>+ Save New Version</span>
-        </Link>
-      </div>
+      <PromptStudioHeader
+        promptId={id}
+        promptName={prompt.name}
+        description={prompt.description}
+        latestVersionNumber={activeVersion?.versionNumber ?? null}
+        testCount={testCaseCount}
+        actionVariant="primary"
+      />
 
-      {/* Navigation tabs */}
-      <PromptSubnav promptId={id} testCount={testCaseCount} />
-
-      {/* Main content */}
       {hasVersions ? (
         <PromptDetailClient
           promptId={id}
           versions={allVersions}
           totalVersionCount={totalVersionCount}
           initialActiveVersionId={activeVersion?.id}
-          isPublic={prompt.isPublic}
         />
       ) : (
-        <div className="p-12 text-center border border-zinc-800/90 rounded-xl bg-bg-card space-y-4">
-          <p className="type-small text-zinc-400">No versions created yet for this prompt bundle.</p>
+        <div className="p-6 sm:p-8 text-center border border-white/10 rounded-xl bg-bg-card space-y-4">
+          <p className="type-small text-zinc-400">No versions saved yet for this prompt.</p>
           <Link
             href={`/dashboard/prompts/${id}/edit`}
             className="btn-primary btn-interactive"
           >
-            + Create First Version
+            Save first version
           </Link>
         </div>
       )}

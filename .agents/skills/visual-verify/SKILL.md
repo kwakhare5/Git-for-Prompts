@@ -16,9 +16,9 @@ did not run, say it did not run.
 
 ## Routes (all of them, both widths)
 
-`/`, `/about`, `/contact`, `/developers`, `/privacy`, `/sign-in`, `/dashboard`,
-`/dashboard/new`, `/dashboard/api-keys`, `/dashboard/webhooks`, plus one prompt detail flow
-(`/dashboard/prompts/<id>`) when signed in.
+`/`, `/sign-in`, `/dashboard`, `/dashboard/new`, `/dashboard/api-keys`, plus the prompt
+studio routes (`/dashboard/prompts/<id>`, `/tests`, `/compare`, `/judge-check`,
+`/bisect`) when signed in.
 
 Widths: **1440x900** desktop and **390x844** mobile, full-page screenshots.
 
@@ -26,8 +26,9 @@ Widths: **1440x900** desktop and **390x844** mobile, full-page screenshots.
 
 1. **One visible h1.** Exactly one `<h1>` is visible on the page.
 2. **No horizontal overflow.** `document.documentElement.scrollWidth <= window.innerWidth`.
-3. **Touch targets.** Every visible interactive control (links, buttons, inputs, selects,
-   textareas, `[role=button|link|tab|checkbox|switch]`) is at least 44px tall (DESIGN.md §5).
+3. **Interactive target sizing.** Every visible interactive control (links, buttons, inputs,
+   selects, textareas, `[role=button|link|tab|checkbox|switch]`) is at least **44px** tall
+   on `390x844` mobile and at least **24px** tall (WCAG 2.2 AA SC 2.5.8) on `1440x900` desktop.
 4. **No text under 12px.** Computed `font-size` of every visible text element is >= 12px
    (DESIGN.md §3: no 9/10/11px text).
 5. **Fonts.** Body/UI text renders Plus Jakarta Sans; display headings (`.type-display`,
