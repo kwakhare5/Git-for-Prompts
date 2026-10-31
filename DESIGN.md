@@ -6,7 +6,7 @@
   1. Single-level card surface hierarchy (`bg-bg-card` `#111113` with `border-white/10`).
   2. Zero double-card container nesting.
   3. Hardware-accelerated 150ms–200ms micro-interactions.
-  4. Flat `#09090b` canvas across all of `/` (no decorative gradients, grid overlays, or rainbow pills).
+  4. Flat `#09090b` canvas across `/` (no full-page grid overlays, decorative gradients, or rainbow pills; only the hero band uses the subtle masked staggered dot wave).
 
 ---
 
@@ -91,4 +91,4 @@ No hover lift on data cards; hover changes border color only (`hover:border-whit
 - **Dashboard & Studio Surfaces**:
   - **Dashboard Overview** (`src/components/domain/dashboard/dashboard-overview.tsx`): 4-card Eval Health Strip above the repository list.
   - **Prompt Studio Navigation** (`src/components/domain/prompts/prompt-subnav.tsx`): 7 sequential tabs (`1. Overview`, `2. Editor`, `3. Diff`, `4. Tests`, `5. Compare`, `6. Judge Check`, `7. Bisect`) with active muted blue highlight (`bg-primary`).
-- **Landing Page (`src/app/(landing)/page.tsx`)**: flat `#09090b` layout with sticky anchor navbar (`Features`, `How it works`, `CLI`, `FAQ`), Hero + `HeroEvalPreview`, 4-card Features (`#features`), 4-step How it works (`#how-it-works`), CLI + Web Studio (`#cli`), Honest Scope / FAQ (`#faq`), and minimal prior-art footer.
+- **Landing Page (`src/app/(landing)/page.tsx`)**: flat `#09090b` layout with a merged transparent-at-top navbar (`Navbar`) over a masked hero dot wave (`HeroLensWave`), anchor links (`Features`, `How it works`, `CLI`, `FAQ`), Hero + `HeroEvalPreview`, 4-card Features (`#features`), 4-step How it works (`#how-it-works`), CLI + Web Studio (`#cli`), Honest Scope / FAQ (`#faq`), and minimal prior-art footer.

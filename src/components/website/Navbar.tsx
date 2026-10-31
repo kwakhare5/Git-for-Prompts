@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -17,11 +17,30 @@ const NAV_LINKS = [
 
 const HAS_CLERK = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
+function subscribeScroll(onStoreChange: () => void) {
+  window.addEventListener('scroll', onStoreChange, { passive: true });
+  return () => window.removeEventListener('scroll', onStoreChange);
+}
+
+const getScrollSnapshot = () => window.scrollY > 12;
+const getServerScrollSnapshot = () => false;
+
 function NavbarShell({ showSignIn, showUserAvatar }: { showSignIn: boolean; showUserAvatar: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const scrolled = useSyncExternalStore(
+    subscribeScroll,
+    getScrollSnapshot,
+    getServerScrollSnapshot
+  );
 
   return (
-    <header className="sticky top-0 z-50 bg-bg-page/95 backdrop-blur-md border-b border-white/10">
+    <header
+      className={`fixed top-0 inset-x-0 z-50 border-b transition-colors duration-200 ${
+        scrolled || mobileOpen
+          ? 'bg-bg-page/85 backdrop-blur-md border-white/10'
+          : 'bg-transparent border-transparent'
+      }`}
+    >
       <div className="section-shell">
         <div className="h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6 min-w-0">

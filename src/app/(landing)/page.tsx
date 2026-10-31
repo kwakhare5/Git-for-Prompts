@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { BentoGrid } from '@/components/website/bento-grid';
 import { HeroEvalPreview } from '@/components/website/hero-eval-preview';
+import { HeroLensWave } from '@/components/website/hero-lens-wave';
 import { HowItWorksAnimated } from '@/components/website/how-it-works-animated';
 import { CliCopyButton, GithubIcon } from '@/components/website/ui-tokens';
 
@@ -93,8 +94,9 @@ export default function Home() {
   return (
     <main className="bg-bg-page text-zinc-100 overflow-x-clip">
       {/* 1. Unified Hero + Full-Size Exact Dashboard Replica */}
-      <section className="hero-section border-b border-white/10">
-        <div className="section-shell">
+      <section className="hero-section relative overflow-hidden border-b border-white/10">
+        <HeroLensWave />
+        <div className="section-shell relative z-10">
           <div className="max-w-4xl mx-auto text-center space-y-5 animate-rise-in">
             <h1 className="font-serif type-landing-display text-zinc-100">
               Prompt version control,
