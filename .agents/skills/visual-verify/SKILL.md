@@ -16,9 +16,9 @@ did not run, say it did not run.
 
 ## Routes (all of them, both widths)
 
-`/`, `/sign-in`, `/dashboard`, `/dashboard/new`, `/dashboard/api-keys`, plus the prompt
-studio routes (`/dashboard/prompts/<id>`, `/tests`, `/compare`, `/judge-check`,
-`/bisect`) when signed in.
+`/`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/api-keys`, plus the prompt
+studio routes (`/dashboard/prompts/<id>`, `/edit`, `/diff`, `/tests`, `/compare`, `/judge-check`,
+`/bisect`) when signed in (`shoot.mjs` captures the core routes and studio eval tabs).
 
 Widths: **1440x900** desktop and **390x844** mobile, full-page screenshots.
 

@@ -33,7 +33,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Security and privacy rules: Outbound prompt executions are firewalled; user data isolated by Clerk user context.
 
 ## 4. UI rules (only for projects with a UI)
-- Design source of truth: `DESIGN.md` (Calm Dark SaaS palette: `#09090b` canvas, `#111216` cards, `#18181b` inset panels, `1px` `border-white/10`, `#2563eb` cobalt action accent, Lucide icons `strokeWidth={1.5}`, Instrument Serif 400 headings).
+- Design source of truth: `DESIGN.md` (Calm Dark SaaS palette: `#09090b` canvas, `#111113` cards, `#18181b` inset panels, `1px` `border-white/10`, `#284370` muted steel-blue action accent, Lucide icons `strokeWidth={1.5}`, Instrument Serif 400 headings).
 - Monaco Editor Theme Sync: Monaco editor tokens must sync with `globals.css` and `DESIGN.md`.
 - Anti-AI Slop: High contrast typography, calibrated Lucide icons (`strokeWidth={1.5}`), clean spacing.
 - Handle loading, empty and error states for every async call.
@@ -65,9 +65,12 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Local Docker PostgreSQL database port mapping (5432).
 
 ## 10. Doc map
+- `PRD.md`: v1 product requirements and feature/study status.
+- `ARCHITECTURE.md`: Monorepo structure, database schemas, and ADRs.
 - `DESIGN.md`: Visual design specifications and tokens.
-- `README.md`: Public repo documentation.
+- `README.md`: Public repo documentation and setup guide.
 - `JOURNAL.md`: Work log and proofs.
+- `docs/api-security-matrix.md`, `docs/threat-model.md` & `docs/f8-study.md`: Security boundaries, threat model, and F8 study measurements.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

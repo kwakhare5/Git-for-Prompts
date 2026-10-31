@@ -26,6 +26,8 @@ export interface OpenAICompatibleProviderOptions {
   timeoutMs?: number;
   fallbackModels?: string[];
   retryOn429And5xx?: boolean;
+  max429Retries?: number;
+  maxRetryDelayMs?: number;
   onBeforeRequest?: () => void;
 }
 
@@ -151,6 +153,28 @@ async function readErrorDetails(response: Response): Promise<string> {
   }
 }
 
+function parseRetryAfterMs(response: Response, detail: string, maxDelayMs: number): number {
+  const header = response.headers.get('retry-after');
+  if (header) {
+    const seconds = Number(header.trim());
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return Math.min(maxDelayMs, Math.ceil(seconds * 1000) + 250);
+    }
+  }
+  const match = detail.match(/try again in\s+(\d+(?:\.\d+)?)s/i);
+  if (match) {
+    const seconds = Number(match[1]);
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return Math.min(maxDelayMs, Math.ceil(seconds * 1000) + 250);
+    }
+  }
+  return Math.min(maxDelayMs, 5_000);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * Create a fetch-backed `AIProvider` for any OpenAI-compatible chat completions API.
  */
@@ -168,6 +192,8 @@ export function createOpenAICompatibleProvider(
     timeoutMs = DEFAULT_AI_TIMEOUT_MS,
     fallbackModels,
     retryOn429And5xx = false,
+    max429Retries = 0,
+    maxRetryDelayMs = 30_000,
     onBeforeRequest,
   } = options;
 
@@ -198,72 +224,89 @@ export function createOpenAICompatibleProvider(
       for (let i = 0; i < candidateModels.length; i += 1) {
         const candidateModel = candidateModels[i];
         const hasNextCandidate = i < candidateModels.length - 1;
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        const startedAt = Date.now();
+        let rateLimitAttempt = 0;
 
-        try {
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(buildRequestBody(candidateModel, params)),
-            signal: controller.signal,
-          });
+        while (true) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          const startedAt = Date.now();
 
-          if (!response.ok) {
-            const detail = await readErrorDetails(response);
-            const retryable =
-              retryOn429And5xx && (response.status === 429 || response.status >= 500);
+          try {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(buildRequestBody(candidateModel, params)),
+              signal: controller.signal,
+            });
 
-            lastError = new Error(
-              `${providerName} request failed (${response.status}) for model "${candidateModel}": ${detail}`
-            );
+            if (!response.ok) {
+              const detail = await readErrorDetails(response);
 
-            if (retryable && hasNextCandidate) {
-              continue;
+              if (
+                response.status === 429 &&
+                rateLimitAttempt < max429Retries &&
+                !/tokens per day|\bTPD\b|per-day/i.test(detail)
+              ) {
+                rateLimitAttempt += 1;
+                const delayMs = parseRetryAfterMs(response, detail, maxRetryDelayMs);
+                clearTimeout(timer);
+                await sleep(delayMs);
+                continue;
+              }
+
+              const retryable =
+                retryOn429And5xx && (response.status === 429 || response.status >= 500);
+
+              lastError = new Error(
+                `${providerName} request failed (${response.status}) for model "${candidateModel}": ${detail}`
+              );
+
+              if (retryable && hasNextCandidate) {
+                break;
+              }
+              throw lastError;
             }
-            throw lastError;
-          }
 
-          const payload = (await response.json()) as ChatCompletionPayload;
-          const durationMs = Math.max(0, Date.now() - startedAt);
-          const message = payload.choices?.[0]?.message;
+            const payload = (await response.json()) as ChatCompletionPayload;
+            const durationMs = Math.max(0, Date.now() - startedAt);
+            const message = payload.choices?.[0]?.message;
 
-          let text: string;
-          if (typeof message?.content === 'string') {
-            text = message.content;
-          } else if (message?.tool_calls !== undefined && message.tool_calls !== null) {
-            text = JSON.stringify(message.tool_calls);
-          } else {
-            throw new Error(
-              `${providerName} returned an invalid response without message content for model "${candidateModel}".`
-            );
-          }
+            let text: string;
+            if (typeof message?.content === 'string') {
+              text = message.content;
+            } else if (message?.tool_calls !== undefined && message.tool_calls !== null) {
+              text = JSON.stringify(message.tool_calls);
+            } else {
+              throw new Error(
+                `${providerName} returned an invalid response without message content for model "${candidateModel}".`
+              );
+            }
 
-          const resolvedModel =
-            typeof payload.model === 'string' && payload.model.trim().length > 0
-              ? payload.model
-              : candidateModel;
+            const resolvedModel =
+              typeof payload.model === 'string' && payload.model.trim().length > 0
+                ? payload.model
+                : candidateModel;
 
-          return {
-            text,
-            model: resolvedModel,
-            tokensIn: toFiniteNumberOrNull(payload.usage?.prompt_tokens),
-            tokensOut: toFiniteNumberOrNull(payload.usage?.completion_tokens),
-            durationMs,
-          };
-        } catch (err) {
-          if (err instanceof Error && err.name === 'AbortError') {
-            throw new Error(
-              `${providerName} request timed out after ${timeoutMs}ms for model "${candidateModel}".`
-            );
+            return {
+              text,
+              model: resolvedModel,
+              tokensIn: toFiniteNumberOrNull(payload.usage?.prompt_tokens),
+              tokensOut: toFiniteNumberOrNull(payload.usage?.completion_tokens),
+              durationMs,
+            };
+          } catch (err) {
+            if (err instanceof Error && err.name === 'AbortError') {
+              throw new Error(
+                `${providerName} request timed out after ${timeoutMs}ms for model "${candidateModel}".`
+              );
+            }
+            if (err instanceof Error) {
+              throw err;
+            }
+            throw new Error(String(err));
+          } finally {
+            clearTimeout(timer);
           }
-          if (err instanceof Error) {
-            throw err;
-          }
-          throw new Error(String(err));
-        } finally {
-          clearTimeout(timer);
         }
       }
 

@@ -20,43 +20,43 @@ export const dynamic = 'force-static';
 const CLI_SESSION = `$ npx gitforprompts init
 Initialized .gitforprompts/bundles.db
 
-$ gfp test-import grocer-router studies/grocer/cases.json
+$ gitforprompts test-import grocer-router studies/grocer/cases.json
 Imported 40 test cases into dev
 
-$ gfp split grocer-router
+$ gitforprompts split grocer-router
 Locked split: 20 dev · 20 held-out
 
-$ gfp run grocer-router -n 5
-v10: 16/20 cases (80% valid, 0 errors) · 48,120 tokens
+$ gitforprompts run grocer-router -v 9 -n 3
+Pass rate: 94.8% (55/58), 2 errors · 123,796 tokens
 
-$ gfp compare grocer-router 3 4 -n 5
-WORSE (-38 pts · 95% CI -52 to -24)
+$ gitforprompts compare grocer-router 8 9 -n 3
+CAN'T TELL (-5.0 points · 95% CI -15.0 to 0.0)
 
-$ gfp bisect grocer-router 1 5 -n 5
-Found bad edit at v4 (diff printed below)`;
+$ gitforprompts judge-check cfpb-triage
+Raw agreement: 90.0% · Cohen's Kappa: 0.459 (fair)`;
 
 const STUDIO_SPECS = [
   {
-    title: 'Monaco editor and word-level diffs',
-    body: 'Edit system prompts, user templates, model parameters, and placeholders together, then inspect diffs between any two snapshots.',
+    title: 'Monaco editor & diffs',
+    body: 'Edit prompt templates, model parameters, and variables together, then inspect side-by-side diffs.',
     icon: Code2,
     iconClass: 'text-blue-300',
   },
   {
-    title: 'Live streaming evaluation runs',
-    body: 'Each test attempt saves to Postgres as it finishes so slower free-tier models never hit request timeouts.',
+    title: 'Incremental evaluation streams',
+    body: 'Attempts save as they complete so slower free-tier models never hit request timeouts.',
     icon: Zap,
     iconClass: 'text-emerald-300',
   },
   {
-    title: 'Keyboard-driven human labeling',
-    body: 'Review saved replies with P, F, and S shortcuts before running agreement and flip-rate checks.',
+    title: 'Keyboard human labeling',
+    body: 'Review saved outputs with P, F, and S shortcuts before running judge agreement checks.',
     icon: Keyboard,
     iconClass: 'text-orange-300',
   },
   {
-    title: 'Scoped REST API delivery',
-    body: 'Fetch the latest version at runtime using Bearer keys and GET /api/v1/prompts/:id/latest.',
+    title: 'Scoped REST API',
+    body: 'Fetch the latest prompt version at runtime using Bearer keys via GET /api/v1/prompts/:id/latest.',
     icon: KeyRound,
     iconClass: 'text-purple-300',
   },
@@ -65,27 +65,27 @@ const STUDIO_SPECS = [
 const FAQS = [
   {
     q: 'Who is Git for Prompts built for?',
-    a: 'Anyone editing single-turn AI prompts who wants clear evidence after each edit instead of sending two or three messages by hand and hoping nothing broke.',
+    a: 'Developers tuning single-turn AI prompts who want measurable proof after each edit instead of spot-checking a few messages by hand.',
   },
   {
-    q: "Why does compare sometimes say CAN'T TELL instead of picking a winner?",
-    a: 'Small test sets and noisy model replies often overlap by chance. Rather than claiming a fake win, compare runs 2,000 paired bootstrap resamples and only reports BETTER or WORSE when the full 95% confidence range clears zero.',
+    q: "Why does compare sometimes return CAN'T TELL?",
+    a: 'Small test sets and noisy outputs often overlap by chance. Compare runs 2,000 paired bootstrap resamples and only reports BETTER or WORSE when the full 95% confidence interval clears zero.',
   },
   {
-    q: 'How are judge timeouts or malformed JSON handled?',
-    a: 'Broken judge responses or failed API calls are recorded as errors rather than fake failures. They are excluded from pass rates, shown explicitly, and any run with more than 10% errors is marked UNRELIABLE.',
+    q: 'How are timeouts or invalid judge replies handled?',
+    a: 'Failed calls and malformed judge JSON are recorded as errors, excluded from pass rates, and shown explicitly. Any run above 10% errors is marked UNRELIABLE.',
   },
   {
-    q: 'Do I need paid API keys to use the CLI or web studio?',
-    a: 'No. Both work with free-tier Groq or OpenRouter models as well as local Ollama, and let you configure the execution model and judge model independently.',
+    q: 'Do I need paid API keys?',
+    a: 'No. Both the CLI and web studio support free-tier Groq and OpenRouter models as well as local Ollama, with independent execution and judge model settings.',
   },
   {
     q: 'How does the 50/50 split prevent overfitting?',
-    a: 'Splitting locks half of your test cases into held-out once and routes new cases to dev by default. Routine compares and bisect use dev, and running held-out more than once triggers a visible caution banner.',
+    a: 'Splitting locks half your cases as held-out once and routes new cases to dev. Routine comparisons and bisect use dev, and running held-out more than once triggers a caution banner.',
   },
   {
-    q: 'Can I keep everything local without creating an account?',
-    a: 'Yes. Running npx gitforprompts init stores prompt versions, test cases, attempts, human labels, and bisect results locally in SQLite (.gitforprompts/bundles.db) with zero cloud dependency.',
+    q: 'Can I run everything locally, and what is out of scope?',
+    a: 'Yes. npx gitforprompts init stores versions, test cases, attempts, and labels locally with no account required. It targets single-turn prompts only (no multi-step agent trajectories) as an open-source portfolio tool.',
   },
 ] as const;
 
@@ -102,8 +102,8 @@ export default function Home() {
             </h1>
 
             <p className="type-landing-lead text-zinc-400 max-w-2xl mx-auto animate-rise-in-delay-1">
-              AI replies vary from run to run. Save every edit, repeat each test case, verify your
-              AI judge, and pinpoint the exact edit that caused a drop.
+              AI outputs vary between runs. Version every edit, test each case multiple times,
+              verify your judge, and pinpoint regressions.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-3 animate-rise-in-delay-2">
@@ -126,10 +126,11 @@ export default function Home() {
         <div className="section-shell">
           <div className="max-w-3xl mx-auto text-center space-y-4">
             <h2 className="font-serif type-landing-h2 text-zinc-100">
-              Built like Git for code, paired with repeat prompt testing
+              Version control and statistical evals in one workflow
             </h2>
             <p className="type-landing-lead text-zinc-400">
-              Saved snapshots, repeat runs, confidence intervals, and judge checks in one workflow.
+              Lock every prompt edit, measure consistency across repeats, and verify changes before
+              shipping.
             </p>
           </div>
 
@@ -145,7 +146,7 @@ export default function Home() {
           <div className="max-w-2xl space-y-4">
             <h2 className="font-serif type-landing-h2 text-zinc-100">How it works in four steps</h2>
             <p className="type-landing-lead text-zinc-400">
-              Every step records tokens, timing, and error counts without hiding missing data.
+              Every run tracks tokens, latency, and errors explicitly.
             </p>
           </div>
 
@@ -163,8 +164,8 @@ export default function Home() {
               Use in your terminal or web studio
             </h2>
             <p className="type-landing-lead text-zinc-400">
-              Work offline in SQLite from the CLI, or open the web studio for Monaco diffs, live
-              streaming runs, and charts.
+              Work locally in your terminal, or open the web studio for Monaco diffs, live
+              evaluation streams, and charts.
             </p>
           </div>
 
@@ -232,8 +233,7 @@ export default function Home() {
               </div>
               <h2 className="font-serif type-landing-h2 text-zinc-100">Questions</h2>
               <p className="type-landing-lead text-zinc-400 max-w-sm">
-                Details on single-turn scope, repeat-run math, free-tier models, and test-set
-                protection.
+                Single-turn scope, statistical checks, free-tier models, and held-out protection.
               </p>
             </div>
 
@@ -259,18 +259,9 @@ export default function Home() {
       <section className="py-24 lg:py-32 border-b border-white/10">
         <div className="section-shell">
           <div className="max-w-2xl mx-auto text-center space-y-6">
-            <div className="flex items-center justify-center gap-2" aria-hidden="true">
-              <span className="w-2 h-2 rounded-full bg-rose-400/80 animate-pulse-soft" />
-              <span className="w-2 h-2 rounded-full bg-orange-400/80 animate-pulse-soft" />
-              <span className="w-2 h-2 rounded-full bg-yellow-300/80 animate-pulse-soft" />
-              <span className="w-2 h-2 rounded-full bg-emerald-400/80 animate-pulse-soft" />
-              <span className="w-2 h-2 rounded-full bg-blue-300/80 animate-pulse-soft" />
-              <span className="w-2 h-2 rounded-full bg-purple-300/80 animate-pulse-soft" />
-              <span className="w-2 h-2 rounded-full bg-pink-400/80 animate-pulse-soft" />
-            </div>
             <h2 className="font-serif type-landing-h2 text-zinc-100">Ready to test your prompts?</h2>
             <p className="type-landing-lead text-zinc-400">
-              Run locally in SQLite or open the browser studio.
+              Run evaluations locally in your terminal or open the web studio.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link href="/dashboard" className="btn-primary btn-interactive !min-h-11 !px-6">

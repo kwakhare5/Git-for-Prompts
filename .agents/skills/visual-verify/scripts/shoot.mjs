@@ -88,49 +88,37 @@ function loadCredentials() {
   return null;
 }
 
-/** Exact sign-in flow from e2e/dashboard.spec.ts (Clerk + factor-two 424242). */
+/** Custom Clerk sign-in flow matching e2e/auth-helper.ts (OTP 424242 for +clerk_test). */
 async function signIn(page, base, credentials) {
   await page.goto(`${base}/sign-in`);
 
-  const emailField = page.getByLabel(/email/i);
+  const emailField = page.getByLabel(/^email$/i);
   await emailField.waitFor({ state: 'visible', timeout: 20_000 });
   await emailField.fill(credentials.email);
-  await page.getByRole('button', { name: /^continue$/i }).click();
 
   const passwordField = page.getByLabel(/^password$/i);
-  try {
-    await passwordField.waitFor({ state: 'visible', timeout: 15_000 });
-  } catch {
-    throw new Error(
-      'Clerk did not show a password field after the email step. The E2E test user must allow password sign-in.'
-    );
-  }
+  await passwordField.waitFor({ state: 'visible', timeout: 10_000 });
   await passwordField.fill(credentials.password);
-  await page.getByRole('button', { name: /^continue$/i }).click();
 
-  await page.waitForFunction(
-    () => {
-      const currentPath = window.location.pathname;
-      return (
-        currentPath.includes('factor-two') || currentPath === '/' || currentPath.startsWith('/dashboard')
-      );
-    },
-    undefined,
-    { timeout: 20_000 }
-  );
+  await page.getByRole('button', { name: /^sign in$/i }).click();
 
-  if (page.url().includes('factor-two')) {
-    const codeField = page.getByLabel(/verification code/i);
-    await codeField.waitFor({ state: 'visible', timeout: 10_000 });
-    // Clerk prepares the email code shortly after the factor screen mounts.
-    await page.waitForTimeout(2500);
+  const codeField = page.getByLabel(/verification code/i);
+  await Promise.race([
+    page.waitForURL((url) => url.pathname.startsWith('/dashboard'), { timeout: 20_000 }),
+    codeField.waitFor({ state: 'visible', timeout: 20_000 }),
+  ]);
+
+  if (await codeField.isVisible()) {
+    await page.waitForTimeout(1500);
     await codeField.fill('424242');
-    await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 20_000 });
+    await page.getByRole('button', { name: /^verify$/i }).click();
+    await page.waitForURL((url) => url.pathname.startsWith('/dashboard'), { timeout: 20_000 });
   }
 
-  // Clerk's default after-sign-in URL is the marketing home; open the studio.
-  await page.goto(`${base}/dashboard`);
-  await page.waitForURL(/\/dashboard(\/)?(\?.*)?$/, { timeout: 20_000 });
+  if (!new URL(page.url()).pathname.startsWith('/dashboard')) {
+    await page.goto(`${base}/dashboard`);
+    await page.waitForURL(/\/dashboard(\/)?(\?.*)?$/, { timeout: 20_000 });
+  }
 }
 
 /** First prompt detail link on the dashboard, if any. */

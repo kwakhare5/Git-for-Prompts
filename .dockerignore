@@ -1,6 +1,6 @@
 .git
 .github
-.gfp
+.gitforprompts
 .next
 node_modules
 pnpm-debug.log*

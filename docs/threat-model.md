@@ -39,6 +39,6 @@ Comprehensive security threat model evaluation for Git for Prompts, classifying 
 | **IDOR / BOLA** | Fetching/modifying versions, test cases, or evals without owner validation | **HIGH** | Enforce `ownerId = auth().userId()` on every read/write query. |
 | **Race Conditions** | Concurrent version insertions assigning duplicate `versionNumber` | **HIGH** | Retain mandatory `pg_advisory_xact_lock` per prompt ID during version insertion. |
 | **API Key Abuse** | Stolen API keys used indefinitely without expiration or revocation | **MEDIUM** | Add key revocation (`revokedAt`), expiration (`expiresAt`), and permission scopes. |
-| **Resource Exhaustion** | Oversized prompt content or unlimited test case fan-out | **MEDIUM** | Hard byte limits (`MAX_PROMPT_CONTENT_BYTES = 100KB`), max test cases (1,000 per prompt), max fan-out bounds. |
+| **Resource Exhaustion** | Oversized prompt content or unlimited test case fan-out | **MEDIUM** | API content length limit (`100_000` chars in `createVersionApiSchema`), bulk import cap (`500` cases per import in `bulkImportTestCasesSchema`), UI version list cap (`RECENT_VERSIONS_LIMIT = 50`), and concurrent test cap (`DEFAULT_MAX_CONCURRENT_TESTS = 10`). |
 | **Prompt Injection** | LLM output manipulating evaluator logic | **MEDIUM** | Delimited system prompts in evaluator instructions; untrusted model outputs isolated from control code. |
 | **XSS** | Untrusted prompt content rendered in Monaco / web UI | **LOW** | Escape dynamic inputs, use strict React DOM bindings, no `dangerouslySetInnerHTML`. |
