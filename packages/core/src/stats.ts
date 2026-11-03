@@ -5,7 +5,7 @@
  * Pure TypeScript with zero framework or database dependencies.
  */
 
-import { sumNullable, summarizeStatusCounts } from './eval.js';
+import { summarizeAttemptCosts, summarizeStatusCounts } from './eval.js';
 import type {
   Attempt,
   AttemptStatus,
@@ -67,6 +67,8 @@ export type CompareResult = {
   totalAttemptsB: number;
   totalTokensIn: number | null;
   totalTokensOut: number | null;
+  tokensInPartial: boolean;
+  tokensOutPartial: boolean;
   totalDurationMs: number | null;
   weakJudgeWarning: boolean;
   perCase: CaseComparison[];
@@ -349,16 +351,7 @@ export function compareVersions(params: CompareVersionsParams): CompareResult {
     verdict = 'CANT_TELL';
   }
 
-  const allUsedAttempts = [...usedAttemptsA, ...usedAttemptsB];
-  const totalTokensIn = sumNullable(
-    allUsedAttempts.flatMap((a) => [a.execTokensIn, a.judgeTokensIn])
-  );
-  const totalTokensOut = sumNullable(
-    allUsedAttempts.flatMap((a) => [a.execTokensOut, a.judgeTokensOut])
-  );
-  const totalDurationMs = sumNullable(
-    allUsedAttempts.flatMap((a) => [a.execDurationMs, a.judgeDurationMs])
-  );
+  const costs = summarizeAttemptCosts([...usedAttemptsA, ...usedAttemptsB]);
 
   return {
     versionAId,
@@ -380,9 +373,11 @@ export function compareVersions(params: CompareVersionsParams): CompareResult {
     errorCountB,
     totalAttemptsA,
     totalAttemptsB,
-    totalTokensIn,
-    totalTokensOut,
-    totalDurationMs,
+    totalTokensIn: costs.tokensIn,
+    totalTokensOut: costs.tokensOut,
+    tokensInPartial: costs.tokensInPartial,
+    tokensOutPartial: costs.tokensOutPartial,
+    totalDurationMs: costs.durationMs,
     weakJudgeWarning: weakJudgeKappa != null && weakJudgeKappa < 0.4,
     perCase,
   };

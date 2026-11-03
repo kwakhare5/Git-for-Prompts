@@ -336,6 +336,8 @@ export type StatusCounts = {
 export type AttemptCostSummary = {
   tokensIn: number | null;
   tokensOut: number | null;
+  tokensInPartial: boolean;
+  tokensOutPartial: boolean;
   durationMs: number | null;
 };
 
@@ -374,6 +376,8 @@ export type EvaluationSummary<T extends NewAttemptInput = NewAttemptInput> = {
   unreliable: boolean;
   totalTokensIn: number | null;
   totalTokensOut: number | null;
+  tokensInPartial: boolean;
+  tokensOutPartial: boolean;
   totalDurationMs: number | null;
   cases: CaseEvalSummary<T>[];
   attempts: T[];
@@ -404,13 +408,17 @@ export function formatCostDuration(stats: {
   tokensIn: number | null;
   tokensOut: number | null;
   durationMs: number | null;
+  tokensInPartial?: boolean;
+  tokensOutPartial?: boolean;
 }): string {
   const { tokensIn, tokensOut, durationMs } = stats;
+  const formatTokens = (value: number | null, partial?: boolean) =>
+    value === null ? 'unknown' : String(value) + (partial ? ' (partial)' : '');
 
   const tokensPart =
     tokensIn === null && tokensOut === null
       ? 'tokens: unknown'
-      : `tokens: ${tokensIn === null ? 'unknown' : String(tokensIn)} in / ${tokensOut === null ? 'unknown' : String(tokensOut)} out`;
+      : `tokens: ${formatTokens(tokensIn, stats.tokensInPartial)} in / ${formatTokens(tokensOut, stats.tokensOutPartial)} out`;
 
   const durationPart =
     durationMs === null
@@ -460,9 +468,19 @@ export function summarizeAttemptCosts(
     >
   >
 ): AttemptCostSummary {
+  const calledJudge = attempts.filter((attempt) =>
+    attempt.judgeDurationMs !== null || attempt.judgeTokensIn !== null || attempt.judgeTokensOut !== null
+  );
+  const inputUsage = [...attempts.map((a) => a.execTokensIn), ...calledJudge.map((a) => a.judgeTokensIn)];
+  const outputUsage = [...attempts.map((a) => a.execTokensOut), ...calledJudge.map((a) => a.judgeTokensOut)];
+  const tokensIn = sumNullable(inputUsage);
+  const tokensOut = sumNullable(outputUsage);
+
   return {
-    tokensIn: sumNullable(attempts.flatMap((a) => [a.execTokensIn, a.judgeTokensIn])),
-    tokensOut: sumNullable(attempts.flatMap((a) => [a.execTokensOut, a.judgeTokensOut])),
+    tokensIn,
+    tokensOut,
+    tokensInPartial: tokensIn !== null && inputUsage.includes(null),
+    tokensOutPartial: tokensOut !== null && outputUsage.includes(null),
     durationMs: sumNullable(attempts.flatMap((a) => [a.execDurationMs, a.judgeDurationMs])),
   };
 }
@@ -563,6 +581,8 @@ export function summarizeAttempts<T extends NewAttemptInput>(
     unreliable: errorRate > UNRELIABLE_ERROR_RATE_THRESHOLD,
     totalTokensIn: costs.tokensIn,
     totalTokensOut: costs.tokensOut,
+    tokensInPartial: costs.tokensInPartial,
+    tokensOutPartial: costs.tokensOutPartial,
     totalDurationMs: costs.durationMs,
     cases,
     attempts,

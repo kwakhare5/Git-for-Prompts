@@ -421,6 +421,8 @@ export function BisectStudio({
               <CostDurationSummary
                 tokensIn={costs.tokensIn}
                 tokensOut={costs.tokensOut}
+                tokensInPartial={costs.tokensInPartial}
+                tokensOutPartial={costs.tokensOutPartial}
                 durationMs={costs.durationMs}
               />
             )}

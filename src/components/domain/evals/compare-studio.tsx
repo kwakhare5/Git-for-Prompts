@@ -418,6 +418,8 @@ export function CompareStudio({
             <CostDurationSummary
               tokensIn={activeResult.totalTokensIn}
               tokensOut={activeResult.totalTokensOut}
+              tokensInPartial={activeResult.tokensInPartial}
+              tokensOutPartial={activeResult.tokensOutPartial}
               durationMs={activeResult.totalDurationMs}
             />
           </div>
@@ -564,7 +566,7 @@ export function CompareStudio({
         <div className="space-y-1">
           <h2 className="type-h3 text-zinc-100">Compare history ({reports.length})</h2>
           <p className="type-small text-zinc-400">
-            Saved version comparisons for this prompt.
+            Saved version comparisons for this prompt. Coverage and token completeness are shown in the live result.
           </p>
         </div>
 

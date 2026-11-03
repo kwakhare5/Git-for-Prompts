@@ -52,6 +52,8 @@ function makeCompareStub(
     totalAttemptsB: 200,
     totalTokensIn: 1000,
     totalTokensOut: 500,
+    tokensInPartial: false,
+    tokensOutPartial: false,
     totalDurationMs: 2000,
     weakJudgeWarning: false,
     perCase: [],

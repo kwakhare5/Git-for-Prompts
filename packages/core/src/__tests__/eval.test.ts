@@ -627,7 +627,10 @@ describe('@gfp/core Eval Engine', () => {
           judgeDurationMs: null,
         },
       ]);
-      expect(costs).toEqual({ tokensIn: 45, tokensOut: 12, durationMs: 230 });
+      expect(costs).toEqual({
+        tokensIn: 45, tokensOut: 12, durationMs: 230,
+        tokensInPartial: true, tokensOutPartial: true,
+      });
       expect(
         summarizeAttemptCosts([
           {
@@ -639,7 +642,10 @@ describe('@gfp/core Eval Engine', () => {
             judgeDurationMs: null,
           },
         ])
-      ).toEqual({ tokensIn: null, tokensOut: null, durationMs: null });
+      ).toEqual({
+        tokensIn: null, tokensOut: null, durationMs: null,
+        tokensInPartial: false, tokensOutPartial: false,
+      });
     });
 
     it('planAttemptBackfill computes needed runs and non-colliding runNumberOffsets', async () => {
