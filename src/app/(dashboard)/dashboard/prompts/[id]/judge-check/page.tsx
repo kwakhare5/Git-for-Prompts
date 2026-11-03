@@ -48,7 +48,7 @@ export default async function PromptJudgeCheckPage({
   }
 
   const attemptLists = await Promise.all(versions.map((v) => storage.listAttempts(v.id)));
-  const labelableAttempts: LabelableAttemptItem[] = [];
+  const labelableAttempts: { item: LabelableAttemptItem; createdAt: string }[] = [];
 
   versions.forEach((version, idx) => {
     const list = attemptLists[idx] ?? [];
@@ -57,17 +57,22 @@ export default async function PromptJudgeCheckPage({
       const tc = caseById.get(attempt.testCaseId);
       if (!tc) continue;
       labelableAttempts.push({
-        attempt,
-        versionNumber: version.versionNumber,
-        testCaseName: tc.name,
-        inputText: tc.inputText,
-        expectedCriteria: tc.expectedCriteria,
+        item: {
+          id: attempt.id,
+          runNumber: attempt.runNumber,
+          actualOutput: attempt.actualOutput,
+          versionNumber: version.versionNumber,
+          testCaseName: tc.name,
+          inputText: tc.inputText,
+          expectedCriteria: tc.expectedCriteria,
+        },
+        createdAt: attempt.createdAt,
       });
     }
   });
 
   labelableAttempts.sort(
-    (a, b) => Date.parse(b.attempt.createdAt) - Date.parse(a.attempt.createdAt)
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
   );
 
   const defaultProviders = resolveEvalProviderConfig();
@@ -84,8 +89,8 @@ export default async function PromptJudgeCheckPage({
 
       <JudgeCheckStudio
         promptId={id}
-        labelableAttempts={labelableAttempts}
-        initialHumanLabels={humanLabels}
+        labelableAttempts={labelableAttempts.map(({ item }) => item)}
+        initialHumanLabels={humanLabels.map(({ attemptId, label }) => ({ attemptId, label }))}
         initialJudgeChecks={judgeChecks}
         heldOutRuns={heldOutRuns}
         versionNumberById={versionNumberById}

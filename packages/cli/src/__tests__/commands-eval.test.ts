@@ -676,7 +676,7 @@ describe('compare command', () => {
 // ─── label & judge-check ─────────────────────────────────────────────────────
 
 describe('label and judge-check commands', () => {
-  it('interactively labels non-error attempts (p/f/s/q) and resumes cleanly', async () => {
+  it('labels outputs blind (p/f/s/q) and resumes cleanly', async () => {
     const project = setupProject();
     await cmdAdd('grocer', { content: 'v1' });
 
@@ -706,7 +706,11 @@ describe('label and judge-check commands', () => {
     // Session 1: label p, skip s, then quit q
     const answers1 = ['p', 's', 'q'];
     await cmdLabel('grocer', '1', {
-      promptLine: async () => answers1.shift() ?? 'q',
+      promptLine: async () => {
+        const shown = plainLogs(capture);
+        expect(shown).not.toMatch(/judge verdict|judge reason|reason-(pass|fail)/i);
+        return answers1.shift() ?? 'q';
+      },
     });
 
     let out = plainLogs(capture);
@@ -738,7 +742,7 @@ describe('label and judge-check commands', () => {
     });
   });
 
-  it('runs 3 judge calls per labeled attempt (normal, order-swap, repeat) and saves Kappa & flip rates', async () => {
+  it('reports each calibration denominator and excludes judge errors', async () => {
     const project = setupProject();
     await cmdAdd('grocer', { content: 'v1' });
 
@@ -771,7 +775,7 @@ describe('label and judge-check commands', () => {
       await adapter.upsertHumanLabel(inserted[3].id, 'fail');
     });
 
-    // Normal & repeat match human 100% (Kappa = 1.0); order-swap flips on out-1 (1/4 = 25% flip rate)
+    // The saved outputs match on all valid normal calls, but the three metrics use different samples.
     const fetchFake = installFetchFake(
       (call) => {
         const body = parseRequestBody(call);
@@ -779,6 +783,12 @@ describe('label and judge-check commands', () => {
         const isOrderSwap =
           userMsg.indexOf('## Evaluation Criteria') < userMsg.indexOf('## Actual Output');
         const isOut1 = userMsg.includes('out-1');
+        if (
+          userMsg.includes('out-4') ||
+          (isOrderSwap && userMsg.includes('out-2'))
+        ) {
+          return jsonResponse(400, { error: { message: 'Fixture judge error' } });
+        }
         const isPassCase = userMsg.includes('out-1') || userMsg.includes('out-2');
         const passed = isOrderSwap && isOut1 ? !isPassCase : isPassCase;
 
@@ -787,7 +797,7 @@ describe('label and judge-check commands', () => {
           makeChatCompletion(
             JSON.stringify({ passed, reason: 'checked' }),
             DEFAULT_OPENROUTER_EVALUATION_MODEL,
-            { prompt_tokens: 15, completion_tokens: 5 }
+            isOrderSwap && isOut1 ? { prompt_tokens: 15 } : { prompt_tokens: 15, completion_tokens: 5 }
           )
         );
       },
@@ -806,18 +816,19 @@ describe('label and judge-check commands', () => {
     expect(out).toContain('Only 4 labeled attempt(s)');
     expect(out).toContain('Raw agreement:       100.0%');
     expect(out).toContain("Cohen's Kappa:       1.000 (very good)");
-    expect(out).toContain('Order-swap flip rate: 25.0% (1/4)');
-    expect(out).toContain('Repeat flip rate:     0.0% (0/4)');
-    expect(out).toContain('tokens: 180 in / 60 out');
+    expect(out).toContain('Agreement sample:    3 valid pairs · 1 excluded for judge errors');
+    expect(out).toContain('Order-swap flip rate: 50.0% (1/2) · 2 excluded for judge errors');
+    expect(out).toContain('Repeat flip rate:     0.0% (0/3) · 1 excluded for judge errors');
+    expect(out).toMatch(/tokens:.*120.*partial.*35.*partial/i);
 
     await withAdapter(project.gfpDir, async (adapter) => {
       const prompt = await adapter.getPromptByName('grocer');
       const check = await adapter.getLatestJudgeCheck(prompt!.id);
       expect(check).not.toBeNull();
-      expect(check!.sampleSize).toBe(4);
+      expect(check!.sampleSize).toBe(3);
       expect(check!.rawAgreement).toBe(1);
       expect(check!.cohensKappa).toBe(1);
-      expect(check!.orderSwapFlipRate).toBe(0.25);
+      expect(check!.orderSwapFlipRate).toBe(0.5);
       expect(check!.repeatFlipRate).toBe(0);
     });
   });

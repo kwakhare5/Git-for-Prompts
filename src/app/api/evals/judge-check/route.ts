@@ -178,6 +178,11 @@ export async function POST(req: NextRequest) {
         agreement,
         orderSwap,
         repeat,
+        usage: {
+          calls: tokensInList.length,
+          tokensInKnown: tokensInList.filter((value) => value !== null).length,
+          tokensOutKnown: tokensOutList.filter((value) => value !== null).length,
+        },
         items: details,
       },
     });

@@ -10,6 +10,7 @@ import {
   formatCostDuration,
   sumNullable,
   type FlipRatePair,
+  type FlipRateResult,
   type JudgeAgreementPair,
   type KappaBand,
   type TestCase,
@@ -27,6 +28,11 @@ export type JudgeCheckOptions = ProviderFlags;
 
 function formatKappaBand(band: KappaBand): string {
   return band === 'very_good' ? 'very good' : band;
+}
+
+function formatFlipRate(result: FlipRateResult): string {
+  const rate = result.validPairs > 0 ? `${(result.flipRate * 100).toFixed(1)}%` : 'unavailable';
+  return `${rate} (${result.flips}/${result.validPairs}) · ${result.errorCount} excluded for judge errors`;
 }
 
 export async function cmdJudgeCheck(
@@ -167,34 +173,35 @@ export async function cmdJudgeCheck(
     });
 
     console.log(`\x1b[1m${name}\x1b[0m — Judge Check (${judgeModel}, n=${agreement.sampleSize})\n`);
-    console.log(`Raw agreement:       ${(agreement.rawAgreement * 100).toFixed(1)}%`);
+    const hasAgreement = agreement.sampleSize > 0;
+    const rawAgreement = hasAgreement ? `${(agreement.rawAgreement * 100).toFixed(1)}%` : 'unavailable';
+    const kappa = hasAgreement
+      ? `${agreement.cohensKappa.toFixed(3)} (${formatKappaBand(agreement.kappaBand)})`
+      : 'unavailable';
+    console.log(`Raw agreement:       ${rawAgreement}`);
+    console.log(`Cohen's Kappa:       ${kappa}`);
     console.log(
-      `Cohen's Kappa:       ${agreement.cohensKappa.toFixed(3)} (${formatKappaBand(agreement.kappaBand)})`
+      `Agreement sample:    ${agreement.sampleSize} valid pairs · ${agreement.errorCount} excluded for judge errors`
     );
-    console.log(
-      `Order-swap flip rate: ${(swapFlip.flipRate * 100).toFixed(1)}% (${swapFlip.flips}/${swapFlip.validPairs})`
-    );
-    console.log(
-      `Repeat flip rate:     ${(repeatFlip.flipRate * 100).toFixed(1)}% (${repeatFlip.flips}/${repeatFlip.validPairs})`
-    );
+    console.log(`Order-swap flip rate: ${formatFlipRate(swapFlip)}`);
+    console.log(`Repeat flip rate:     ${formatFlipRate(repeatFlip)}`);
 
-    if (agreement.errorCount > 0 || swapFlip.errorCount > 0 || repeatFlip.errorCount > 0) {
-      console.log(
-        `\x1b[33mJudge errors:\x1b[0m ${agreement.errorCount} normal, ${swapFlip.errorCount} order-swap, ${repeatFlip.errorCount} repeat`
-      );
-    }
-
-    if (agreement.cohensKappa < 0.4) {
+    if (hasAgreement && agreement.cohensKappa < 0.4) {
       console.log(
         '\x1b[33mWarning:\x1b[0m Kappa < 0.40 (weak). Future `compare` verdicts will display a weak-judge warning.'
       );
     }
 
+    const partialUsage = {
+      tokensInPartial: totalTokensIn !== null && tokenIns.includes(null),
+      tokensOutPartial: totalTokensOut !== null && tokenOuts.includes(null),
+    };
     console.log(
       formatCostDuration({
         tokensIn: totalTokensIn,
         tokensOut: totalTokensOut,
         durationMs: totalDurationMs,
+        ...partialUsage,
       })
     );
   } finally {
