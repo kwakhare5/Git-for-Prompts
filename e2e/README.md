@@ -24,8 +24,7 @@ harness cannot start its own and fails with "Another next dev server is already
 running". Stop that server before running the harness — or use the production
 config below, which starts `next start` and does not take the dev-server lock.
 
-The local PostgreSQL container (`gfp-postgres`, port 5432, database
-`git_for_prompts`) must be running and migrated.
+The local PostgreSQL container must be running with the checked-in base schema. Both configs default to `git_for_prompts`. Set `TEST_DATABASE_URL` to a separate local database to verify a branch whose schema differs from your existing local database. Both configs continue to reject non-local hosts.
 
 ## Production mode
 

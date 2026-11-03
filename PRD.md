@@ -59,6 +59,7 @@ F2. Honest verdict between two versions (`compare`)
   - `CAN'T TELL`: 95% range crosses `0`, or zero-variance tie (e.g., identical scores on every case -> `+0 points, range 0 to 0`).
   - `UNRELIABLE`: more than 10% of attempts errored on either version.
 - Reports score gap and 95% range (e.g. `"+8 points, range -2 to +17"`), error counts, and total tokens/time.
+- A decisive verdict requires at least 10 paired cases and at least 90% coverage of selected cases. Below that floor, return `CAN'T TELL` unless the error or no-evidence rule requires `UNRELIABLE`.
 - CLI `compare` exits non-zero on `WORSE` (for future CI gating; no GitHub Action built in v1).
 - Web `compare` tab displays the exact same verdict, range, errors, and cost.
 
@@ -77,10 +78,10 @@ F3. Judge check (`label` and `judge-check`)
 F4. Find the bad edit (`bisect`)
 - Input: known-good version `G` and bad version `B` on `dev`.
 - Binary-searches versions between `G` and `B` using `F2` (`compare`) at each midpoint until it isolates the first version where quality dropped, then displays the word-level diff of that edit.
-- Attempt reuse: by default reuses existing stored `dev` attempts if a version already has at least `N` runs (with `--fresh` / UI toggle to force fresh runs).
+- Attempt reuse: reuse compatible successful `dev` attempts, retry failed or missing work, and keep past attempts for inspection. Use `--fresh` or the UI toggle for an intentionally fresh run.
 - Honest stops:
   - If any step returns `CAN'T TELL` or `>10%` errors, stop immediately and report where it stopped instead of guessing.
-  - If no single adjacent transition explains the drop (gradual slide), report `"no single bad edit found"`.
+  - Report `"no single bad edit found"` only when decisive adjacent checks support that conclusion. An inconclusive transition stops the search.
 
 F5. Dev and held-out split (`split`)
 - Randomly splits test cases 50/50 into `dev` and `held-out` once and saves the assignment on `test_cases.split`.
@@ -175,7 +176,7 @@ Step 5: `F8` Dual real-world study (Grocer + second internet dataset) & write-up
 - F1: Fake model with known pass/fail pattern over `N=5` stores 5 attempts per case and exact per-case/overall pass rates.
 - F2: Self-comparison and identical ties return `CAN'T TELL`; clear regression (e.g. 90% vs 40%) returns `WORSE` (and CLI exits non-zero); 5-case set returns `CAN'T TELL` more often than 40-case set.
 - F3: Hand-crafted label fixture matches manual agreement and Cohen's Kappa calculations; flip-prone fake judge triggers expected swap/repeat flip rates; Kappa `< 0.4` surfaces warning on `compare`.
-- F4: 8-version fixture with planted regression at v5 identifies v5 and prints its diff; gradual-slide fixture reports `"no single bad edit found"`; `CAN'T TELL` or `>10%` error step halts cleanly.
+- F4: An eight-version fixture with decisive midpoint checks isolates the planted regression at v5 and prints its diff. A gradual slide stops at the first inconclusive transition. More than 10% errors also halts the search.
 - F5: Split persists deterministically; new cases added post-split default to `dev`; running `held-out` twice logs both and surfaces warning.
 - F6: Report totals equal sum of attempt tokens/durations; missing provider usage displays `"unknown"`.
 - Overall: All unit, real-Postgres integration, lint, typecheck, build, and Web E2E checks pass with zero paid API keys.

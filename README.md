@@ -73,16 +73,19 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Quickstart (CLI)
 
 ```bash
-npx gitforprompts init
-gitforprompts add grocer-router -b prompt.bundle.json -m "baseline"
-gitforprompts test-import grocer-router studies/grocer/cases.json
-gitforprompts split grocer-router
-gitforprompts run grocer-router -n 5
-gitforprompts label grocer-router
-gitforprompts judge-check grocer-router
-gitforprompts compare grocer-router 1 2 -n 5
-gitforprompts bisect grocer-router 1 5 -n 5
+pnpm --filter @gfp/core build
+pnpm --filter gitforprompts build
+node packages/cli/dist/index.js init
+node packages/cli/dist/index.js add grocer-router -b studies/grocer/versions/v08-2baa506.bundle.json -m "Grocer v8"
+node packages/cli/dist/index.js add grocer-router -b studies/grocer/versions/v09-planted-regression.bundle.json -m "Grocer v9"
+node packages/cli/dist/index.js test-import grocer-router studies/grocer/cases.json
+node packages/cli/dist/index.js split grocer-router --seed 42
+node packages/cli/dist/index.js diff grocer-router 1 2
 ```
+
+For daily edits, use the [10-case Grocer smoke check](studies/grocer/README.md). Its preview uses zero model calls. For a formal run, choose an execution model and judge you have quota for, set the provider keys in your shell, then run `node packages/cli/dist/index.js compare grocer-router 1 2 --runs 3`. See the [CLI guide](packages/cli/README.md) for overrides.
+
+Compare requires at least 10 paired cases and 90% coverage for a decisive verdict. It reports `UNRELIABLE` for more than 10% errors or when there are no usable pairs. A new comparison on 20 cases with three repeats and two versions may need 240 provider calls. Compatible completed attempts lower that count. Save held-out cases for the final check.
 
 Cloud sync (optional):
 
@@ -139,7 +142,7 @@ Integration tests run against real local PostgreSQL only (`vitest.config.ts` and
 
 ## Case Studies (`F8`) & Prior Art
 
-See [docs/f8-study.md](file:///d:/Git%20for%20Prompts/docs/f8-study.md) for measured `grocer-router` and `cfpb-triage` runs on free-tier Groq models (`3/3` comparisons returned `CAN'T TELL` at `N=3` on `20` dev cases, `0.459` vs `1.000` judge Kappa, and `39/60` `UNRELIABLE` TPD isolation on `cfpb-triage` held-out), explicit sample/quota limits, and prior-art credits (`promptbisect`, `Opik`, `GEPA`, `evalproof`, `flowprompt`, `promptfoo`, `Inspect`, `Langfuse`).
+See [the F8 study report](docs/f8-study.md) for measured `grocer-router` and `cfpb-triage` runs on free-tier Groq models (`3/3` comparisons returned `CAN'T TELL` at `N=3` on `20` dev cases, `0.459` vs `1.000` judge Kappa, and `39/60` `UNRELIABLE` TPD isolation on `cfpb-triage` held-out), explicit sample/quota limits, and prior-art credits (`promptbisect`, `Opik`, `GEPA`, `evalproof`, `flowprompt`, `promptfoo`, `Inspect`, `Langfuse`).
 
 ---
 

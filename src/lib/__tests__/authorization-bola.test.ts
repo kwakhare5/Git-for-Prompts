@@ -3,9 +3,9 @@ import * as authModule from '@/lib/auth';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { updatePrompt, deletePrompt, togglePromptVisibility } from '@/lib/actions/prompts';
+import { updatePrompt, deletePrompt } from '@/lib/actions/prompts';
 import { createVersion, restoreVersion } from '@/lib/actions/versions';
-import { deleteApiKey } from '@/lib/actions/api-keys';
+import { deleteApiKey, generateApiKey } from '@/lib/actions/api-keys';
 
 // Only mock next/cache to prevent context errors during tests
 vi.mock('next/cache', () => ({
@@ -81,9 +81,9 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
 
     await expect(updatePrompt(promptBId, { name: 'Hacked' })).rejects.toThrow('Unauthorized');
     await expect(deletePrompt({ promptId: promptBId })).rejects.toThrow('Unauthorized');
-    await expect(togglePromptVisibility(promptBId)).rejects.toThrow('Unauthorized');
     await expect(createVersion({ promptId: promptBId, content: 'hacked' })).rejects.toThrow('Unauthorized');
     await expect(restoreVersion({ promptId: promptBId, versionId: versionBId })).rejects.toThrow('Unauthorized');
+    await expect(generateApiKey({ name: 'Blocked' })).rejects.toThrow('Unauthorized');
     await expect(deleteApiKey({ id: apiKeyBId })).rejects.toThrow('Unauthorized');
   });
 

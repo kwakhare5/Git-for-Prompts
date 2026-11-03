@@ -4,8 +4,8 @@ Real-world evaluation runs executed locally with `gitforprompts` CLI (`SQLite`, 
 
 ## Setup & Split
 - **Studies:**
-  1. `grocer-router` ([studies/grocer](file:///d:/Git%20for%20Prompts/studies/grocer)): `40` cases (`20 dev` / `20 held-out`, seeded `--seed 42`), `10` prompt versions (`v1`–`v10`, `v9` planted regression).
-  2. `cfpb-triage` ([studies/cfpb](file:///d:/Git%20for%20Prompts/studies/cfpb)): `40` cases (`20 dev` / `20 held-out`, seeded `--seed 42`), `6` prompt versions (`v1`–`v6`, `v5` planted regression).
+  1. `grocer-router` ([studies/grocer](../studies/grocer)): `40` cases (`20 dev` / `20 held-out`, seeded `--seed 42`), `10` prompt versions (`v1`–`v10`, `v9` planted regression).
+  2. `cfpb-triage` ([studies/cfpb](../studies/cfpb)): `40` cases (`20 dev` / `20 held-out`, seeded `--seed 42`), `6` prompt versions (`v1`–`v6`, `v5` planted regression).
 - **Models & Repeat Count:** `N=3` runs/case on `dev` (`--concurrency 1` with `Retry-After` pacing against Groq free-tier `8,000 TPM` / `200,000 TPD` limits).
   - `grocer-router` exec: `groq/openai/gpt-oss-120b`
   - `cfpb-triage` exec: `groq/openai/gpt-oss-20b` (used after `120b` hit its `200,000` TPD cap)
@@ -55,8 +55,41 @@ Real-world evaluation runs executed locally with `gitforprompts` CLI (`SQLite`, 
 ---
 
 ## 4. Explicit Limits & Prior Art
-- **Limits:** `20 dev` / `20 held-out` cases per app (`N=3` repeats), single judge model (`qwen/qwen3.8-27b`), `20` blind audit labels per app rather than `~40` human labels, and incomplete Grocer full-history sweep due to free-tier `200k` TPD quota.
+- **Limits:** `20 dev` / `20 held-out` cases per app (`N=3` repeats), single judge model (`qwen/qwen3.8-27b`), `20` blind audit labels per app rather than `~40` human labels, and incomplete Grocer baseline sweep (`v1`–`v7`, `v10`, `held-out`) due to free-tier `200k` TPD quota.
 - **Prior Art:**
   - `promptbisect` / `prompt-bisect` (prompt history bisecting; Git for Prompts pairs bisect steps with bootstrap verdicts and word diffs).
   - `Opik Agent Optimizer` (Comet) & `GEPA` (Agrawal et al. 2025, arXiv `2507.19457`).
   - `evalproof`, `flowprompt`, `promptfoo`, `Inspect`, and `Langfuse` (mature production eval/observability suites—use those for production workloads).
+
+---
+
+## 5. Post-Audit Re-Run & Before/After Comparison (2026-12-11)
+
+Re-executed both studies locally in isolated SQLite workspaces (`gitforprompts` CLI, `--seed 42`, `N=3`, `--concurrency 1`) after fixing two issues surfaced during the codebase audit:
+1. **Model Catalog Alignment:** Live provider queries showed the configured Groq organization serves `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, and `allam-2-7b` (`llama-3.1-8b-instant` / `llama-3.3-70b-versatile` returned `404`), while previously configured OpenRouter `:free` IDs had been retired upstream and were replaced with live verified `:free` defaults in `@gfp/core`.
+2. **CFPB Benchmark & Prompt Alignment ([studies/cfpb](../studies/cfpb)):** Corrected contradictory `product` vs `issue` ground truths in cases `08`, `09`, and `21`, changed `"issue"` grading criteria from un-prompted exact CSV taxonomy strings to semantic complaint-issue summaries (keeping `"product"` strict), and fixed `v03`/`v04` so MOHELA Rule 5 no longer overrode Credit Bureau Rule 2.
+
+The rerun changed both the prompts and the rubric. The 40 case names, input texts, and file order are identical to the original fixture. The original rules and bundles are available at commit `d4182c2`. The revised categories for cases 08, 09, and 21 reflect the branch review. Their assignments against the original CFPB records have not been independently confirmed. The CFPB held-out score comes from the revised benchmark after prior exposure to the held-out set.
+
+The reported model availability is historical. The Grocer smoke check is a cheaper separate workflow and does not supply bootstrap or held-out evidence.
+
+### Before vs. After Metrics (`dev` & `held-out`, `N=3`, judge `groq/qwen/qwen3.8-27b`)
+
+| Study | Check / Pair | Baseline (`main`) | Post-Fix (`audit-fixes`) | Change |
+|---|---|---:|---:|---|
+| `cfpb-triage` *(exec: `openai/gpt-oss-20b`)* | `v1` (`dev`) | `0 / 60` (`0.0%`) | `4 / 60` (`6.7%`) | Baseline prompt remains near floor |
+| `cfpb-triage` | `v4` (`dev`) | `4 / 60` (`6.7%`) | **`44 / 60` (`73.3%`)** | **`+66.6` pts** (`0` errors) |
+| `cfpb-triage` | `v5` (`dev`, regression) | `0 / 60` (`0.0%`) | `1 / 58` (`2.5%` paired, `2/60` err) | Confirms planted regression collapses pass rate |
+| `cfpb-triage` | `compare v1 -> v4` | `CAN'T TELL` (`+6.7`, CI `0.0..+16.7`) | **`BETTER` (`+66.7`, CI `+48.3..+85.0`)** | Now separates `v4` cleanly from `v1` |
+| `cfpb-triage` | `compare v4 -> v5` | `CAN'T TELL` (`-6.7`, CI `-16.7..0.0`) | **`WORSE` (`-70.8`, CI `-87.5..-51.7`)** | Planted regression now statistically caught |
+| `cfpb-triage` | `bisect v1..v5` | Not run *(v4->v5 stopped)* | `CAN'T TELL` at `v1 -> v5` (`-4.2`, CI `-16.7..+5.0`) | Honest stop (`v1` & `v5` both near floor) |
+| `cfpb-triage` | `v4` (`held-out`) | `0 / 21` (`0.0%`, `39/60` err `UNRELIABLE`) | **`31 / 59` (`52.5%`, `1/60` err)** | 52.5% valid pass rate on the revised held-out set |
+| `grocer-router` *(exec: `openai/gpt-oss-120b`)* | `v1` (`dev`) | Not run (`200k` TPD exhausted) | **`48 / 60` (`80.0%`, `0` err)** | Baseline measured cleanly |
+| `grocer-router` | `v8` (`dev`) | `60 / 60` (`100.0%`, `0` err) | `60 / 60` (`100.0%`, `0` err) | Reproduces `100.0%` cleanly |
+| `grocer-router` | `v9` (`dev`, regression) | `55 / 58` (`94.8%`, `2/60` err) | `57 / 60` (`95.0%`, `0` err) | Reproduces 1-case drop (`0` errors) |
+| `grocer-router` | `compare v1 -> v8` | Not run (`200k` TPD exhausted) | **`BETTER` (`+20.0`, CI `+6.7..+36.7`)** | The recorded dev comparison favored v8 |
+| `grocer-router` | `compare v8 -> v9` | `CAN'T TELL` (`-5.0`, CI `-15.0..0.0`) | `CAN'T TELL` (`-5.0`, CI `-15.0..0.0`) | Honest `CAN'T TELL` for 1-of-20 case shift |
+| `grocer-router` | `bisect v1..v9` | `v8 -> v9` stopped | `CAN'T TELL` at `v1 -> v9` (`+15.0`, CI `-3.3..+35.0`) | Stopped honestly before wasting mid-point runs |
+| `grocer-router` | `v8` (`held-out`) | Not run (`200k` TPD exhausted) | **`56 / 56` (`100.0%`, `4/60` err)** | First held-out confirmation (`100.0%` valid) |
+
+> Note: An initial attempt to run `grocer-router` on `openai/gpt-oss-20b` immediately after `cfpb-triage` exhausted `20b`'s remaining `200,000` TPD quota (`20/60` errors on `v1`, `60/60` on `v8`/`v9`) and was cleanly isolated as `UNRELIABLE`; re-running on Grocer's native `openai/gpt-oss-120b` model completed all checks with `0` `dev` errors and `4/60` (`6.7%`) `held-out` errors.

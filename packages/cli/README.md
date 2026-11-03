@@ -19,6 +19,7 @@ npx gitforprompts init
 
 # Track a prompt bundle inline or interactively
 gitforprompts add system-prompt "You are a senior TypeScript architect."
+gitforprompts add system-prompt "You are a senior TypeScript architect. Answer in three concise bullets."
 
 # View version history
 gitforprompts history system-prompt
@@ -26,14 +27,14 @@ gitforprompts history system-prompt
 # Diff versions side-by-side
 gitforprompts diff system-prompt 1 2
 
-# Import cases, split 50/50 dev/held-out, and run repeat-N evals
+# Import your cases.json, split 50/50 dev/held-out, and run repeat-N evals
 gitforprompts test-import system-prompt cases.json
 gitforprompts split system-prompt --seed 42
 gitforprompts run system-prompt -n 5 --split dev
 gitforprompts compare system-prompt 1 2 -n 5 --split dev
 gitforprompts label system-prompt
 gitforprompts judge-check system-prompt
-gitforprompts bisect system-prompt 1 2 -n 5 --split dev
+gitforprompts bisect system-prompt 1 2 -n 5
 
 # Connect and sync with the Cloud Dashboard
 gitforprompts auth gfp_live_your_api_key
@@ -42,6 +43,10 @@ gitforprompts pull system-prompt
 ```
 
 ---
+
+## Evaluation evidence
+
+Configure the execution model and judge through the saved bundle, environment, or CLI overrides. Compare and Bisect reuse compatible successful attempts and retry failed or missing work. Pin the same models across the versions you compare. Compare needs at least 10 paired cases and 90% coverage to return a decisive verdict. Keep held-out runs for the final check. Judge calibration uses labels you assign to saved outputs.
 
 ## Commands
 
