@@ -419,7 +419,7 @@ export function BisectStepRail({
               <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                 <span className="type-number text-xs text-zinc-300">
                   {formatPercent(step.result.passRateA)} → {formatPercent(step.result.passRateB)} (
-                  {formatSignedPoints(step.result.gapPoints)} pts)
+                  {step.result.pairedCases >= 2 ? formatSignedPoints(step.result.gapPoints) + ' pts' : 'insufficient pairs'})
                 </span>
                 <VerdictBadge verdict={step.result.verdict} />
               </div>

@@ -291,7 +291,16 @@ export async function bisectVersions(options: BisectOptions): Promise<BisectResu
       continue;
     }
 
-    // Left half is CANT_TELL or BETTER; inspect right half (mid -> high).
+    if (leftStep.result.verdict === 'CANT_TELL') {
+      return {
+        status: 'stopped_cant_tell',
+        stoppedAtVersion: range[mid],
+        message: 'The first midpoint comparison returned CAN\'T TELL.',
+        steps,
+      };
+    }
+
+    // The left half improved, so check whether the right half regressed.
     const rightStep = await runCompare(range[mid], range[high]);
     if (rightStep.result.verdict === 'UNRELIABLE') {
       return {
@@ -308,8 +317,16 @@ export async function bisectVersions(options: BisectOptions): Promise<BisectResu
       continue;
     }
 
-    // If only 2 steps remain and neither single transition explains the WORSE drop,
-    // quality eroded gradually across edits rather than in a single commit.
+    if (rightStep.result.verdict === 'CANT_TELL') {
+      return {
+        status: 'stopped_cant_tell',
+        stoppedAtVersion: range[high],
+        message: 'The second midpoint comparison returned CAN\'T TELL.',
+        steps,
+      };
+    }
+
+    // Both halves improved. If they are adjacent edits, neither supports a culprit.
     if (high - low === 2) {
       return {
         status: 'no_single_bad_edit',
@@ -321,7 +338,7 @@ export async function bisectVersions(options: BisectOptions): Promise<BisectResu
     return {
       status: 'stopped_cant_tell',
       stoppedAtVersion: range[mid],
-      message: `Stopped at v${range[mid].versionNumber}: both v${range[low].versionNumber} -> v${range[mid].versionNumber} (${leftStep.result.verdict}) and v${range[mid].versionNumber} -> v${range[high].versionNumber} (${rightStep.result.verdict}) were inconclusive.`,
+      message: `Stopped at v${range[mid].versionNumber}: both v${range[low].versionNumber} -> v${range[mid].versionNumber} (${leftStep.result.verdict}) and v${range[mid].versionNumber} -> v${range[high].versionNumber} (${rightStep.result.verdict}) conflict with the measured regression across the full range.`,
       steps,
     };
   }

@@ -393,19 +393,26 @@ export function CompareStudio({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-3">
                 <VerdictBadge verdict={activeResult.verdict} />
-                <span className="type-h3 text-zinc-100 font-mono tabular-nums">
-                  {formatSignedPoints(activeResult.gapPoints)} points
-                </span>
-                <span className="font-mono text-xs text-zinc-300 tabular-nums">
-                  (95% CI: {formatSignedPoints(activeResult.ciLow)} to{' '}
-                  {formatSignedPoints(activeResult.ciHigh)})
-                </span>
+                {activeResult.pairedCases >= 2 && (
+                  <span className="type-h3 text-zinc-100 font-mono tabular-nums">
+                    {formatSignedPoints(activeResult.gapPoints)} points
+                  </span>
+                )}
               </div>
               <p className="type-small text-zinc-400">
                 v{versionMap.get(activeResult.versionAId)?.versionNumber ?? '?'} vs v
                 {versionMap.get(activeResult.versionBId)?.versionNumber ?? '?'} on{' '}
                 {activeResult.split === 'held_out' ? 'held-out' : 'dev'} ({activeResult.pairedCases}
                 /{activeResult.totalCases} paired cases, {activeResult.runsPerCase} runs/case)
+              </p>
+              {activeResult.insufficientCoverage && (
+                <p className="type-small text-amber-200">
+                  A decisive verdict requires 10 paired cases and 90% of the selected cases.
+                </p>
+              )}
+              <p className="type-small text-zinc-400">
+                Missing attempts A / B: {activeResult.totalCases * activeResult.runsPerCase - activeResult.totalAttemptsA}
+                {' / '}{activeResult.totalCases * activeResult.runsPerCase - activeResult.totalAttemptsB}
               </p>
             </div>
             <CostDurationSummary
@@ -415,17 +422,19 @@ export function CompareStudio({
             />
           </div>
 
-          <div className="bg-bg-panel border border-white/10 rounded-lg p-4 space-y-2">
-            <div className="type-label text-zinc-400">
-              Paired bootstrap 95% confidence interval (B − A)
+          {activeResult.pairedCases >= 2 && (
+            <div className="bg-bg-panel border border-white/10 rounded-lg p-4 space-y-2">
+              <div className="type-label text-zinc-400">
+                Paired bootstrap 95% confidence interval (B − A)
+              </div>
+              <BootstrapForestPlot
+                gapPoints={activeResult.gapPoints}
+                ciLow={activeResult.ciLow}
+                ciHigh={activeResult.ciHigh}
+                verdict={activeResult.verdict}
+              />
             </div>
-            <BootstrapForestPlot
-              gapPoints={activeResult.gapPoints}
-              ciLow={activeResult.ciLow}
-              ciHigh={activeResult.ciHigh}
-              verdict={activeResult.verdict}
-            />
-          </div>
+          )}
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-lg border border-white/10 bg-white/10 overflow-hidden">
             <div className="bg-bg-panel p-3.5">

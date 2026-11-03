@@ -140,6 +140,29 @@ describe('@gfp/core Stats Engine', () => {
       expect(result.pairedCases).toBe(10);
     });
 
+    it.each([
+      [20, 1, 'CANT_TELL'],
+      [10, 9, 'CANT_TELL'],
+      [10, 10, 'WORSE'],
+      [20, 17, 'CANT_TELL'],
+      [20, 18, 'WORSE'],
+    ] as const)('checks decisive coverage (%i selected, %i paired)', (selected, paired, verdict) => {
+      const cases = Array.from({ length: selected }, (_, i) => makeTestCase(`case-${i}`));
+      const availableCases = cases.slice(0, paired);
+      const result = compareVersions({
+        versionAId: 'a',
+        versionBId: 'b',
+        split: 'dev',
+        runsPerCase: 1,
+        testCases: cases,
+        attemptsA: buildUniformAttempts('a', availableCases, 1, availableCases.map(() => ['pass'])),
+        attemptsB: buildUniformAttempts('b', availableCases, 1, availableCases.map(() => ['fail'])),
+      });
+
+      expect(result.verdict).toBe(verdict);
+      expect(result.pairedCases).toBe(paired);
+    });
+
     it('returns WORSE on clear regression (90% vs 40%) and BETTER on clear improvement', () => {
       const cases = Array.from({ length: 20 }, (_, i) => makeTestCase(`c${i}`));
       const statuses90: AttemptStatus[][] = cases.map((_, i) =>

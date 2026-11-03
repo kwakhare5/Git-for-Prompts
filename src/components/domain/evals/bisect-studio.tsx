@@ -399,7 +399,7 @@ export function BisectStudio({
           </AlertTitle>
           <AlertDescription className="type-small text-yellow-300/90 mt-1">
             {result.status === 'no_single_bad_edit'
-              ? 'Quality slipped gradually across multiple edits instead of breaking on one commit.'
+              ? 'The tested adjacent edits did not individually explain the measured drop.'
               : result.message}
           </AlertDescription>
         </Alert>
@@ -467,13 +467,18 @@ export function BisectStudio({
                         <VerdictBadge verdict={step.result.verdict} />
                       </TableCell>
                       <TableCell className="p-3.5 font-mono text-xs text-zinc-200 whitespace-nowrap tabular-nums">
-                        {formatSignedPoints(step.result.gapPoints)} pts (
-                        {formatSignedPoints(step.result.ciLow)} to{' '}
-                        {formatSignedPoints(step.result.ciHigh)})
+                        {step.result.pairedCases >= 2 ? (
+                          <>{formatSignedPoints(step.result.gapPoints)} pts (
+                          {formatSignedPoints(step.result.ciLow)} to{' '}
+                          {formatSignedPoints(step.result.ciHigh)})</>
+                        ) : 'Unavailable'}
                       </TableCell>
                       <TableCell className="p-3.5 font-mono text-xs text-zinc-300 whitespace-nowrap tabular-nums">
-                        {formatPercent(step.result.passRateA)} →{' '}
-                        {formatPercent(step.result.passRateB)}
+                        {step.result.pairedCases > 0 ? (
+                          <>{formatPercent(step.result.passRateA)} →{' '}
+                          {formatPercent(step.result.passRateB)}</>
+                        ) : 'Unavailable'}
+                        <div>{step.result.pairedCases}/{step.result.totalCases} paired cases</div>
                       </TableCell>
                       <TableCell className="p-3.5 font-mono text-xs text-zinc-400 whitespace-nowrap tabular-nums">
                         {step.result.errorCountA}/{step.result.totalAttemptsA} ·{' '}
