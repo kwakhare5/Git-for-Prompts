@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
 import {
   createOpenAICompatibleProvider,
   GROQ_URL,
@@ -28,7 +29,7 @@ const providers = new Map([
   ['openrouter', { endpoint: OPENROUTER_URL, keyName: 'OPENROUTER_API_KEY' }],
 ]);
 
-const usage = 'Usage: node studies/grocer/smoke.mjs [--run] <bundle.json> [bundle.json ...]';
+const usage = 'Usage: node studies/grocer/smoke.mjs [--run] [--skip-calls N] [--interval-ms N] <bundle.json> [bundle.json ...]';
 
 async function loadCases() {
   const cases = JSON.parse(await readFile(new URL('./cases.json', import.meta.url), 'utf8'));
@@ -75,7 +76,7 @@ function gradeResponse(text, expected) {
   return { passed: true, detail: `PASS (${expected})` };
 }
 
-async function executeSmoke(versions, cases) {
+async function executeSmoke(versions, intervalMs) {
   const executions = versions.map((version) => {
     const apiKey = process.env[version.keyName]?.trim();
     if (!apiKey) throw new Error(`Set ${version.keyName} before running ${version.name}`);
@@ -88,11 +89,13 @@ async function executeSmoke(versions, cases) {
     return { ...version, apiKey, client };
   });
 
-  let remaining = executions.length * cases.length;
-  for (const { name, bundle, apiKey, client } of executions) {
+  const total = executions.reduce((sum, version) => sum + version.cases.length, 0);
+  let remaining = total;
+  for (const { name, bundle, apiKey, client, cases } of executions) {
     let passed = 0;
     console.log(name);
     for (const testCase of cases) {
+      if (remaining !== total && intervalMs > 0) await delay(intervalMs);
       const prompt = renderPromptForCase({ bundle, inputText: testCase.inputText });
       let response;
       remaining -= 1;
@@ -115,7 +118,12 @@ async function executeSmoke(versions, cases) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { help: { type: 'boolean', short: 'h' }, run: { type: 'boolean' } },
+    options: {
+      help: { type: 'boolean', short: 'h' },
+      run: { type: 'boolean' },
+      'skip-calls': { type: 'string', default: '0' },
+      'interval-ms': { type: 'string', default: '0' },
+    },
   });
   if (values.help) {
     console.log(usage);
@@ -124,14 +132,27 @@ async function main() {
   if (positionals.length === 0) throw new Error(usage);
 
   const cases = await loadCases();
-  const versions = await Promise.all(positionals.map(loadVersion));
-  const total = versions.length * cases.length;
+  const skip = Number(values['skip-calls']);
+  const intervalMs = Number(values['interval-ms']);
+  const fullCount = positionals.length * cases.length;
+  if (!Number.isSafeInteger(skip) || skip < 0 || skip > fullCount) {
+    throw new Error('--skip-calls must be a whole number between 0 and ' + fullCount);
+  }
+  if (!Number.isSafeInteger(intervalMs) || intervalMs < 0 || intervalMs > 2_147_483_647) {
+    throw new Error('--interval-ms must be a whole number between 0 and 2147483647');
+  }
+  const bundles = await Promise.all(positionals.map(loadVersion));
+  const versions = bundles.map((version, index) => ({
+    ...version,
+    cases: cases.slice(Math.max(0, skip - index * cases.length)),
+  })).filter((version) => version.cases.length > 0);
+  const total = fullCount - skip;
   console.log(`Grocer dev smoke plan: ${total} execution calls, 0 judge calls`);
   for (const version of versions) {
-    console.log(`  ${version.name}: ${version.provider}/${version.model} (${cases.length} calls)`);
+    console.log(`  ${version.name}: ${version.provider}/${version.model} (${version.cases.length} calls)`);
   }
   if (values.run) {
-    await executeSmoke(versions, cases);
+    await executeSmoke(versions, intervalMs);
   } else {
     console.log('Use --run to execute this plan.');
   }
