@@ -40,6 +40,8 @@ import { AttemptStackBar } from './eval-charts';
 import {
   CostDurationSummary,
   HeldOutWarningBanner,
+  EvalCallEstimate,
+  type EvalRunPlan,
   ProviderOverridesControl,
   RunsPerCaseInput,
   SplitToggle,
@@ -49,13 +51,15 @@ import {
 } from './eval-ui';
 
 type RunStreamEvent =
-  | { type: 'start'; total: number; versionId: string; split: TestSplit; runsPerCase: number }
+  | ({ type: 'start'; total: number; versionId: string; split: TestSplit; runsPerCase: number } & EvalRunPlan)
   | { type: 'attempt'; completed: number; total: number; attempt: Attempt }
   | {
       type: 'done';
       summary: EvaluationSummary<Attempt>;
       heldOutWarning: boolean;
       heldOutRunCount: number;
+      remainingRuns: number;
+      quotaError?: string;
     };
 
 interface TestsStudioProps {
@@ -127,6 +131,8 @@ export function TestsStudio({
   const [heldOutRunCount, setHeldOutRunCount] = useState(initialHeldOutRunCount);
 
   const [selectedVersionId, setSelectedVersionId] = useState(initialVersionId);
+  const [fresh, setFresh] = useState(false);
+  const [plan, setPlan] = useState<EvalRunPlan | null>(null);
   const [split, setSplit] = useState<TestSplit>('dev');
   const [runsPerCase, setRunsPerCase] = useState<number>(DEFAULT_RUNS_PER_CASE);
   const [overrides, setOverrides] = useState<ProviderOverrides>({});
@@ -198,6 +204,7 @@ export function TestsStudio({
     if (!selectedVersionId || activeCases.length === 0 || isRunning) return;
 
     setRunError(null);
+    setPlan(null);
     setActionError(null);
     setActionSuccess(null);
     setIsRunning(true);
@@ -215,10 +222,12 @@ export function TestsStudio({
           versionId: selectedVersionId,
           split,
           runsPerCase,
+          fresh,
           ...overrides,
         },
         (event) => {
           if (event.type === 'start') {
+            setPlan(event);
             setProgress({ completed: 0, total: event.total });
           } else if (event.type === 'attempt') {
             setProgress({ completed: event.completed, total: event.total });
@@ -228,7 +237,10 @@ export function TestsStudio({
               [selectedVersionId]: [...(prev[selectedVersionId] ?? []), event.attempt],
             }));
           } else if (event.type === 'done') {
-            setLiveAttempts(null);
+            setLiveAttempts(event.summary.attempts);
+            if (event.quotaError) {
+              setRunError(event.quotaError + ' Remaining attempts: ' + event.remainingRuns + '.');
+            }
             if (event.heldOutRunCount > 0) {
               setHeldOutRunCount(event.heldOutRunCount);
             }
@@ -423,6 +435,7 @@ export function TestsStudio({
                 onChange={(e) => {
                   setSelectedVersionId(e.target.value);
                   setLiveAttempts(null);
+                  setPlan(null);
                 }}
                 className="w-full min-h-11 md:min-h-9 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
               >
@@ -443,13 +456,18 @@ export function TestsStudio({
               onChange={(next) => {
                 setSplit(next);
                 setLiveAttempts(null);
+                setPlan(null);
               }}
             />
 
             <RunsPerCaseInput
               value={runsPerCase}
               disabled={isRunning}
-              onChange={setRunsPerCase}
+              onChange={(next) => {
+                setRunsPerCase(next);
+                setLiveAttempts(null);
+                setPlan(null);
+              }}
             />
           </div>
         )}
@@ -464,12 +482,19 @@ export function TestsStudio({
           </Alert>
         )}
 
+        <label className="flex min-h-11 items-center gap-2.5 type-small text-zinc-300">
+          <input type="checkbox" checked={fresh} disabled={isRunning}
+            onChange={(event) => { setFresh(event.target.checked); setPlan(null); }} />
+          Re-run from scratch
+        </label>
+
         <ProviderOverridesControl
           defaultProviders={defaultProviders}
           value={overrides}
-          onChange={setOverrides}
+          onChange={(next) => { setOverrides(next); setPlan(null); }}
           disabled={isRunning}
         />
+        <EvalCallEstimate upperBound={activeCases.length * runsPerCase} plan={isRunning ? plan : null} />
 
         {progress && isRunning && (
           <div className="space-y-2.5 border-t border-white/10 pt-4">

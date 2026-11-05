@@ -31,6 +31,8 @@ import { AttemptStackBar, BootstrapForestPlot } from './eval-charts';
 import {
   CostDurationSummary,
   HeldOutWarningBanner,
+  EvalCallEstimate,
+  type EvalRunPlan,
   ProviderOverridesControl,
   RunsPerCaseInput,
   SplitToggle,
@@ -40,14 +42,14 @@ import {
 } from './eval-ui';
 
 type CompareStreamEvent =
-  | {
+  | ({
       type: 'start';
       total: number;
       versionAId: string;
       versionBId: string;
       split: TestSplit;
       runsPerCase: number;
-    }
+    } & EvalRunPlan)
   | {
       type: 'progress';
       phase: 'versionA' | 'versionB';
@@ -60,6 +62,8 @@ type CompareStreamEvent =
       result: CompareResult;
       heldOutWarning: boolean;
       heldOutRunCount: number;
+      remainingRuns: number;
+      quotaError?: string;
     };
 
 interface CompareStudioProps {
@@ -110,6 +114,7 @@ export function CompareStudio({
   const [heldOutRunCount, setHeldOutRunCount] = useState(initialHeldOutRunCount);
 
   const [isRunning, setIsRunning] = useState(false);
+  const [plan, setPlan] = useState<EvalRunPlan | null>(null);
   const [progress, setProgress] = useState<{
     completed: number;
     total: number;
@@ -137,6 +142,8 @@ export function CompareStudio({
     if (!versionAId || !versionBId || activeCaseCount === 0 || isRunning) return;
 
     setError(null);
+    setPlan(null);
+    setActiveResult(null);
     setIsRunning(true);
     setProgress({ completed: 0, total: 0 });
 
@@ -157,6 +164,7 @@ export function CompareStudio({
         },
         (event) => {
           if (event.type === 'start') {
+            setPlan(event);
             setProgress({ completed: 0, total: event.total });
           } else if (event.type === 'progress') {
             setProgress({
@@ -166,6 +174,9 @@ export function CompareStudio({
             });
           } else if (event.type === 'done') {
             setActiveResult(event.result);
+            if (event.quotaError) {
+              setError(event.quotaError + ' Remaining attempts: ' + event.remainingRuns + '.');
+            }
             setReports((prev) => [event.report, ...prev]);
             if (event.heldOutRunCount > 0) {
               setHeldOutRunCount(event.heldOutRunCount);
@@ -355,6 +366,7 @@ export function CompareStudio({
           onChange={setOverrides}
           disabled={isRunning}
         />
+        <EvalCallEstimate upperBound={activeCaseCount * runsPerCase * (versionAId === versionBId ? 1 : 2)} plan={isRunning ? plan : null} />
 
         {progress && isRunning && (
           <div className="space-y-2.5 border-t border-white/10 pt-4">

@@ -237,6 +237,36 @@ export function CostDurationSummary({
   );
 }
 
+export type EvalRunPlan = {
+  models: EvalProviderConfig;
+  newCalls: { execution: number; judge: number };
+  estimateIsUpperBound?: boolean;
+};
+
+export function EvalCallEstimate({ upperBound, plan }: { upperBound: number; plan: EvalRunPlan | null }) {
+  if (plan) {
+    const { models, newCalls, estimateIsUpperBound } = plan;
+    return (
+      <div className="space-y-1 type-small text-zinc-400">
+        <p>
+          {estimateIsUpperBound ? 'At most ' : 'Planned '}{newCalls.execution} execution calls and{' '}
+          {newCalls.judge} judge calls before retries.
+        </p>
+        <p className="break-all">
+          Execution model {models.exec.provider}/{models.exec.model}{' | '}
+          Judge model {models.judge.provider}/{models.judge.model}
+        </p>
+      </div>
+    );
+  }
+  if (upperBound <= 0) return null;
+  return (
+    <p className="type-small text-zinc-400">
+      Up to {upperBound} execution calls and {upperBound} judge calls before retries. Saved attempts can reduce this.
+    </p>
+  );
+}
+
 const PROVIDER_OPTIONS: { value: SupportedProvider; label: string }[] = [
   { value: 'groq', label: 'Groq' },
   { value: 'openrouter', label: 'OpenRouter' },
