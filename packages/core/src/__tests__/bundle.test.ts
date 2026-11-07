@@ -15,15 +15,15 @@ describe('@gfp/core — bundle & diff engine', () => {
       expect(bundle.userTemplate).toBe('Hello {{name}}, welcome!');
       expect(bundle.systemPrompt).toBeNull();
       expect(bundle.modelConfig.provider).toBe('groq');
-      expect(bundle.modelConfig.model).toBe('llama-3.3-70b-versatile');
+      expect(bundle.modelConfig.model).toBe('openai/gpt-oss-20b');
       expect(extractContentFromBundle(bundle)).toBe('Hello {{name}}, welcome!');
     });
 
     it('creates an empty bundle with defaults', () => {
       const bundle = createEmptyBundle();
       expect(bundle.userTemplate).toBe('');
-      expect(bundle.modelConfig.provider).toBe('openai');
-      expect(bundle.modelConfig.model).toBe('gpt-4o');
+      expect(bundle.modelConfig.provider).toBe('groq');
+      expect(bundle.modelConfig.model).toBe('openai/gpt-oss-20b');
     });
 
     it('validates a complete PromptBundle payload', () => {

@@ -13,6 +13,21 @@ import {
 } from './ai-config.js';
 import type { AIExecuteParams, AIProvider, AIResponse } from './eval.js';
 
+export class ProviderDailyQuotaError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ProviderDailyQuotaError';
+  }
+}
+
+/** Shared by all execution and judge calls in one command/request. */
+export type EvaluationQuota = { error?: ProviderDailyQuotaError };
+
+function isDailyQuotaError(status: number, detail: string): boolean {
+  return status === 429 &&
+    /\b(?:tokens?|requests?) per day\b|\b(?:TPD|RPD)\b|per[- ]day|daily (?:quota|limit)/i.test(detail);
+}
+
 export type OpenAICompatibleRole = 'execution' | 'evaluation';
 
 export interface OpenAICompatibleProviderOptions {
@@ -198,7 +213,7 @@ export function createOpenAICompatibleProvider(
   } = options;
 
   return {
-    async generate(params: AIExecuteParams): Promise<AIResponse> {
+    async generate(params: AIExecuteParams, quota?: EvaluationQuota): Promise<AIResponse> {
       onBeforeRequest?.();
 
       const trimmedKey = apiKey?.trim();
@@ -227,6 +242,7 @@ export function createOpenAICompatibleProvider(
         let rateLimitAttempt = 0;
 
         while (true) {
+          if (quota?.error) throw quota.error;
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), timeoutMs);
           const startedAt = Date.now();
@@ -242,11 +258,15 @@ export function createOpenAICompatibleProvider(
             if (!response.ok) {
               const detail = await readErrorDetails(response);
 
-              if (
-                response.status === 429 &&
-                rateLimitAttempt < max429Retries &&
-                !/tokens per day|\bTPD\b|per-day/i.test(detail)
-              ) {
+              if (isDailyQuotaError(response.status, detail)) {
+                const error = new ProviderDailyQuotaError(
+                  `${providerName} daily quota exhausted for model "${candidateModel}": ${detail}`
+                );
+                if (quota) quota.error ??= error;
+                throw error;
+              }
+
+              if (response.status === 429 && rateLimitAttempt < max429Retries) {
                 rateLimitAttempt += 1;
                 const delayMs = parseRetryAfterMs(response, detail, maxRetryDelayMs);
                 clearTimeout(timer);

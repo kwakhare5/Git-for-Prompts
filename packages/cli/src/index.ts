@@ -163,6 +163,7 @@ program
   .description('Run repeat-N evaluation tests locally')
   .option('-n, --runs <number>', 'Runs per test case (default: 5)')
   .option('-v, --version <number>', 'Version number to evaluate (default: latest)')
+  .option('--fresh', 'Start new attempts instead of resuming stored work')
   .option('--split <split>', 'Test split to run: dev or held-out (default: dev)')
   .option('--provider <provider>', 'Execution provider: groq, openrouter, or ollama')
   .option('--model <model>', 'Execution model override')

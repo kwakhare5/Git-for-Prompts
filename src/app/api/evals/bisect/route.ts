@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
+  assertSameEvalModels,
   bisectVersions,
+  planAttemptBackfill,
+  ProviderDailyQuotaError,
   compareVersions,
   DEFAULT_RUNS_PER_CASE,
   selectLatestAttempts,
   summarizeAttemptCosts,
   type Attempt,
+  type EvaluationQuota,
   type BisectStep,
   type Version,
 } from '@gfp/core';
@@ -14,7 +18,7 @@ import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
   createNdjsonStreamResponse,
-  ensureVersionAttempts,
+  runPlannedVersionAttempts,
 } from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
@@ -65,20 +69,30 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { execProvider, judgeProvider } = createEvalProviders({
-    execProvider: data.execProvider,
-    execModel: data.execModel,
-    judgeProvider: data.judgeProvider,
-    judgeModel: data.judgeModel,
-  });
-
   return createNdjsonStreamResponse(async (emit) => {
+    const candidates = allVersions.filter((version) =>
+      version.versionNumber >= data.goodVersionNumber && version.versionNumber <= data.badVersionNumber
+    );
+    const allConfigs = candidates.map((version) => createEvalProviders(data, version.bundle));
+    assertSameEvalModels(allConfigs.map(({ config }) => config),
+      'Choose the same execution provider and model for the version range under Advanced settings.');
+    const [providers] = allConfigs;
+    const plans = new Map(await Promise.all(candidates.map(async (version) => [
+      version.id,
+      planAttemptBackfill(await storage.listAttempts(version.id), devCases, data.runsPerCase, data.fresh, providers.config),
+    ] as const)));
+    let remainingRuns = Array.from(plans.values()).reduce((sum, plan) => sum + plan.totalRuns, 0);
+    const quota: EvaluationQuota = {};
+
     emit({
       type: 'start',
       goodVersionNumber: data.goodVersionNumber,
       badVersionNumber: data.badVersionNumber,
       runsPerCase: data.runsPerCase,
       totalDevCases: devCases.length,
+      models: providers.config,
+      newCalls: { execution: remainingRuns, judge: remainingRuns },
+      estimateIsUpperBound: true,
     });
 
     const attemptsCache = new Map<string, Attempt[]>();
@@ -93,52 +107,51 @@ export async function POST(req: NextRequest) {
         versionNumber: version.versionNumber,
       });
 
-      const attempts = await ensureVersionAttempts({
-        storage,
-        version,
-        splitCases: devCases,
-        runsPerCase: data.runsPerCase,
-        fresh: data.fresh,
-        execProvider,
-        judgeProvider,
-        signal: req.signal,
-        onAttemptSaved: () => {
-          emit({
-            type: 'attempt',
-            versionNumber: version.versionNumber,
-          });
-        },
+      const plan = plans.get(version.id);
+      if (!plan) throw new Error('Version is outside the planned bisect range.');
+      const backfill = await runPlannedVersionAttempts({
+        storage, version, plan, providers, quota, signal: req.signal,
+        onAttemptSaved: () => emit({ type: 'attempt', versionNumber: version.versionNumber }),
       });
+      remainingRuns -= plan.totalRuns - backfill.remainingRuns;
+      if (quota.error) throw quota.error;
 
-      attemptsCache.set(version.id, attempts);
-      return attempts;
+      attemptsCache.set(version.id, backfill.attempts);
+      return backfill.attempts;
     }
 
-    const result = await bisectVersions({
-      versions: allVersions,
-      goodVersionNumber: data.goodVersionNumber,
-      badVersionNumber: data.badVersionNumber,
-      compareVersions: async (versionA, versionB) => {
-        const attemptsA = await loadOrRunVersion(versionA);
-        const attemptsB = await loadOrRunVersion(versionB);
+    let result;
+    try {
+      result = await bisectVersions({
+        versions: allVersions,
+        goodVersionNumber: data.goodVersionNumber,
+        badVersionNumber: data.badVersionNumber,
+        compareVersions: async (versionA, versionB) => {
+          const attemptsA = await loadOrRunVersion(versionA);
+          const attemptsB = await loadOrRunVersion(versionB);
 
-        const cmpResult = compareVersions({
-          versionAId: versionA.id,
-          versionBId: versionB.id,
-          split: 'dev',
-          runsPerCase: data.runsPerCase,
-          testCases: devCases,
-          attemptsA,
-          attemptsB,
-          weakJudgeKappa: latestJudgeCheck?.cohensKappa ?? null,
-        });
+          const cmpResult = compareVersions({
+            versionAId: versionA.id,
+            versionBId: versionB.id,
+            split: 'dev',
+            runsPerCase: data.runsPerCase,
+            testCases: devCases,
+            attemptsA,
+            attemptsB,
+            weakJudgeKappa: latestJudgeCheck?.cohensKappa ?? null,
+          });
 
-        const step: BisectStep = { versionA, versionB, result: cmpResult };
-        emit({ type: 'step', step });
+          const step: BisectStep = { versionA, versionB, result: cmpResult };
+          emit({ type: 'step', step });
 
-        return cmpResult;
-      },
-    });
+          return cmpResult;
+        },
+      });
+    } catch (error) {
+      if (!(error instanceof ProviderDailyQuotaError)) throw error;
+      emit({ type: 'quota', remainingRuns, quotaError: error.message, estimateIsUpperBound: true });
+      return;
+    }
 
     const devCaseIds = new Set(devCases.map((c) => c.id));
     const usedAttempts: Attempt[] = [];

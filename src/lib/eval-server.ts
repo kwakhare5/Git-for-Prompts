@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { z } from 'zod';
 import {
-  planAttemptBackfill,
-  runEvaluation,
-  type AIProvider,
+  executeAttemptBackfill,
+  type AttemptBackfillPlan,
+  type EvaluationQuota,
   type Attempt,
   type Prompt,
   type TestCase,
   type Version,
 } from '@gfp/core';
+import { assertEvalCredentials, createEvalProviders } from '@/lib/ai-provider';
 import { getAuthUserId } from '@/lib/auth';
 import { createPostgresStorage, type PostgresStorageAdapter } from '@/lib/db-storage';
 import { checkRateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
@@ -142,51 +143,30 @@ export function createNdjsonStreamResponse(
   });
 }
 
-export async function ensureVersionAttempts(params: {
+export async function runPlannedVersionAttempts(params: {
   storage: PostgresStorageAdapter;
   version: Version;
-  splitCases: TestCase[];
-  runsPerCase: number;
-  fresh: boolean;
-  execProvider: AIProvider;
-  judgeProvider: AIProvider;
+  plan: AttemptBackfillPlan<TestCase, Attempt>;
+  providers: ReturnType<typeof createEvalProviders>;
+  quota?: EvaluationQuota;
   signal?: AbortSignal;
-  onAttemptSaved?: (attempt: Attempt) => void;
-}): Promise<Attempt[]> {
-  const {
-    storage,
-    version,
-    splitCases,
-    runsPerCase,
-    fresh,
-    execProvider,
-    judgeProvider,
+  onAttemptSaved?: (attempt: Attempt, completed: number) => void | Promise<void>;
+}) {
+  const { storage, version, plan, providers, quota, signal, onAttemptSaved } = params;
+  if (plan.totalRuns > 0 && !quota?.error) assertEvalCredentials(providers.config);
+
+  return executeAttemptBackfill(plan, {
+    versionId: version.id,
+    bundle: version.bundle,
+    content: version.content,
+    execProvider: providers.execProvider,
+    judgeProvider: providers.judgeProvider,
+    models: providers.config,
+    quota,
     signal,
-    onAttemptSaved,
-  } = params;
-
-  const existing = await storage.listAttempts(version.id);
-  const plan = planAttemptBackfill(existing, splitCases, runsPerCase, fresh);
-
-  for (const group of plan.groups) {
-    await runEvaluation({
-      versionId: version.id,
-      bundle: version.bundle,
-      content: version.content,
-      testCases: group.testCases,
-      runsPerCase: group.neededRuns,
-      runNumberOffsets: plan.runNumberOffsets,
-      execProvider,
-      judgeProvider,
-      signal,
-      onAttempt: async (attempt) => {
-        const [saved] = await storage.insertAttempts([attempt]);
-        if (saved && onAttemptSaved) {
-          onAttemptSaved(saved);
-        }
-      },
-    });
-  }
-
-  return storage.listAttempts(version.id);
+  }, async (attempt, completed) => {
+    const saved = await storage.appendEvaluationAttempt(attempt);
+    await onAttemptSaved?.(saved, completed);
+    return saved;
+  });
 }

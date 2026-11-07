@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
+  assertSameEvalModels,
   compareVersions,
   DEFAULT_RUNS_PER_CASE,
   planAttemptBackfill,
-  runEvaluation,
+  type EvaluationQuota,
 } from '@gfp/core';
 import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
   createNdjsonStreamResponse,
+  runPlannedVersionAttempts,
 } from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
@@ -57,39 +59,38 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { execProvider, judgeProvider } = createEvalProviders({
-    execProvider: data.execProvider,
-    execModel: data.execModel,
-    judgeProvider: data.judgeProvider,
-    judgeModel: data.judgeModel,
-  });
-
   return createNdjsonStreamResponse(async (emit) => {
+    const providers = createEvalProviders(data, versionA.bundle);
+    const sameVersion = versionA.id === versionB.id;
+    if (!sameVersion) {
+      const other = createEvalProviders(data, versionB.bundle);
+      assertSameEvalModels([providers.config, other.config],
+        'Choose the same execution provider and model under Advanced settings.');
+    }
     const [existingA, existingB] = await Promise.all([
       storage.listAttempts(versionA.id),
-      versionA.id === versionB.id ? Promise.resolve([]) : storage.listAttempts(versionB.id),
+      sameVersion ? [] : storage.listAttempts(versionB.id),
     ]);
 
-    const planA = planAttemptBackfill(existingA, splitCases, data.runsPerCase, data.fresh);
-    const planB =
-      versionA.id === versionB.id
-        ? { groups: [], totalRuns: 0, runNumberOffsets: new Map<string, number>() }
-        : planAttemptBackfill(existingB, splitCases, data.runsPerCase, data.fresh);
+    const planA = planAttemptBackfill(existingA, splitCases, data.runsPerCase, data.fresh, providers.config);
+    const planB = sameVersion ? null
+      : planAttemptBackfill(existingB, splitCases, data.runsPerCase, data.fresh, providers.config);
 
-    const total = planA.totalRuns + planB.totalRuns;
+    const total = planA.totalRuns + (planB?.totalRuns ?? 0);
+    const quota: EvaluationQuota = {};
     let completed = 0;
     let heldOutLogged = false;
 
-    const recordHeldOutOnAttempt = async () => {
+    async function recordHeldOutOnAttempt() {
       if (data.split === 'held_out' && !heldOutLogged) {
         heldOutLogged = true;
         await storage.insertHeldOutRun({
           promptId: data.promptId,
-          versionId: versionB.id,
+          versionId: data.versionBId,
           compareReportId: null,
         });
       }
-    };
+    }
 
     emit({
       type: 'start',
@@ -98,69 +99,26 @@ export async function POST(req: NextRequest) {
       versionBId: versionB.id,
       split: data.split,
       runsPerCase: data.runsPerCase,
+      models: providers.config,
+      newCalls: { execution: total, judge: total },
     });
 
-    for (const group of planA.groups) {
-      await runEvaluation({
-        versionId: versionA.id,
-        bundle: versionA.bundle,
-        content: versionA.content,
-        testCases: group.testCases,
-        runsPerCase: group.neededRuns,
-        runNumberOffsets: planA.runNumberOffsets,
-        execProvider,
-        judgeProvider,
-        signal: req.signal,
-        onAttempt: async (attempt) => {
-          const [saved] = await storage.insertAttempts([attempt]);
-          if (saved) {
-            await recordHeldOutOnAttempt();
-          }
-          completed += 1;
-          emit({
-            type: 'progress',
-            phase: 'versionA',
-            completed,
-            total,
-            attempt: saved,
-          });
-        },
-      });
-    }
+    const backfillA = await runPlannedVersionAttempts({
+      storage, version: versionA, plan: planA, providers, quota, signal: req.signal,
+      onAttemptSaved: async (attempt) => {
+        await recordHeldOutOnAttempt();
+        emit({ type: 'progress', phase: 'versionA', completed: ++completed, total, attempt });
+      },
+    });
+    const backfillB = planB && await runPlannedVersionAttempts({
+      storage, version: versionB, plan: planB, providers, quota, signal: req.signal,
+      onAttemptSaved: async (attempt) => {
+        await recordHeldOutOnAttempt();
+        emit({ type: 'progress', phase: 'versionB', completed: ++completed, total, attempt });
+      },
+    });
 
-    for (const group of planB.groups) {
-      await runEvaluation({
-        versionId: versionB.id,
-        bundle: versionB.bundle,
-        content: versionB.content,
-        testCases: group.testCases,
-        runsPerCase: group.neededRuns,
-        runNumberOffsets: planB.runNumberOffsets,
-        execProvider,
-        judgeProvider,
-        signal: req.signal,
-        onAttempt: async (attempt) => {
-          const [saved] = await storage.insertAttempts([attempt]);
-          if (saved) {
-            await recordHeldOutOnAttempt();
-          }
-          completed += 1;
-          emit({
-            type: 'progress',
-            phase: 'versionB',
-            completed,
-            total,
-            attempt: saved,
-          });
-        },
-      });
-    }
-
-    const [attemptsA, attemptsB, latestJudgeCheck] = await Promise.all([
-      storage.listAttempts(versionA.id),
-      versionB.id === versionA.id ? storage.listAttempts(versionA.id) : storage.listAttempts(versionB.id),
-      storage.getLatestJudgeCheck(data.promptId),
-    ]);
+    const latestJudgeCheck = await storage.getLatestJudgeCheck(data.promptId);
 
     const result = compareVersions({
       versionAId: versionA.id,
@@ -168,8 +126,8 @@ export async function POST(req: NextRequest) {
       split: data.split,
       runsPerCase: data.runsPerCase,
       testCases: splitCases,
-      attemptsA,
-      attemptsB,
+      attemptsA: backfillA.attempts,
+      attemptsB: backfillB?.attempts ?? backfillA.attempts,
       weakJudgeKappa: latestJudgeCheck?.cohensKappa ?? null,
     });
 
@@ -198,7 +156,7 @@ export async function POST(req: NextRequest) {
       if (!heldOutLogged) {
         await storage.insertHeldOutRun({
           promptId: data.promptId,
-          versionId: versionB.id,
+          versionId: data.versionBId,
           compareReportId: report.id,
         });
       }
@@ -211,6 +169,8 @@ export async function POST(req: NextRequest) {
       type: 'done',
       report,
       result,
+      remainingRuns: backfillA.remainingRuns + (backfillB?.remainingRuns ?? 0),
+      quotaError: quota.error?.message,
       heldOutWarning,
       heldOutRunCount,
     });

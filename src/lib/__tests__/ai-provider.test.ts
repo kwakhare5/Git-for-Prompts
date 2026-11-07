@@ -185,6 +185,20 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
       expect(res.model).toBe('fallback/model-2');
     });
 
+    it('keeps the selected model when an evaluation provider fails', async () => {
+      process.env.OPENROUTER_FALLBACK_EXECUTION_MODELS = 'fallback/model-1';
+      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ error: { message: 'upstream error' } }, 503));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { execProvider } = createEvalProviders({
+        execProvider: 'openrouter',
+        execModel: 'selected/model',
+      });
+
+      await expect(execProvider.generate({ userPrompt: 'hello' })).rejects.toThrow(/selected\/model/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it('does not retry fallbacks on non-retryable 400 error', async () => {
       const fetchMock = vi
         .fn()

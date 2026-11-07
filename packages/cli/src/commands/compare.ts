@@ -4,20 +4,23 @@
 
 import {
   DEFAULT_RUNS_PER_CASE,
+  assertSameEvalModels,
   compareVersions,
+  planAttemptBackfill,
+  type EvaluationQuota,
   formatCostDuration,
   type CompareVerdict,
 } from '@gfp/core';
 import { getDbPath, loadConfig } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
 import {
-  assertProviderCredentials,
   resolveExecAndJudgeProviders,
   type ProviderFlags,
-  type ResolvedEvalProviders,
 } from '../providers.js';
 import {
-  ensureVersionAttempts,
+  runPlannedVersionAttempts,
+  printEvalPlan,
+  printRemainingRuns,
   formatSignedPoints,
   formatSplitLabel,
   formatVerdictText,
@@ -93,24 +96,6 @@ export async function cmdCompare(
     concurrency = parsedConcurrency;
   }
 
-  let resolved: ResolvedEvalProviders;
-  try {
-    resolved = resolveExecAndJudgeProviders(options, loadConfig());
-  } catch (err) {
-    console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
-    process.exitCode = 1;
-    return;
-  }
-
-  const getProviders = () => {
-    assertProviderCredentials(resolved.execSpec, 'execution');
-    assertProviderCredentials(resolved.judgeSpec, 'judge');
-    return {
-      execProvider: resolved.execProvider,
-      judgeProvider: resolved.judgeProvider,
-    };
-  };
-
   const dbPath = getDbPath();
   const adapter = await createSqliteAdapter(dbPath);
 
@@ -147,39 +132,33 @@ export async function cmdCompare(
       return;
     }
 
-    let attemptsA;
-    let attemptsB;
-    try {
-      const resA = await ensureVersionAttempts({
-        adapter,
-        version: verA,
-        splitCases,
-        runsPerCase,
-        concurrency,
-        fresh: Boolean(options.fresh),
-        getProviders,
-      });
-      attemptsA = resA.attempts;
-
-      if (verB.id === verA.id) {
-        attemptsB = attemptsA;
-      } else {
-        const resB = await ensureVersionAttempts({
-          adapter,
-          version: verB,
-          splitCases,
-          runsPerCase,
-          concurrency,
-          fresh: Boolean(options.fresh),
-          getProviders,
-        });
-        attemptsB = resB.attempts;
-      }
-    } catch (err) {
-      console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
-      process.exitCode = 1;
-      return;
+    const config = loadConfig();
+    const resolved = resolveExecAndJudgeProviders(options, config, verA.bundle);
+    const sameVersion = verB.id === verA.id;
+    if (!sameVersion) {
+      const other = resolveExecAndJudgeProviders(options, config, verB.bundle);
+      assertSameEvalModels([resolved.models, other.models],
+        'Pass --provider and --model to select the same execution settings for both versions.');
     }
+
+    const [existingA, existingB] = await Promise.all([
+      adapter.listAttempts(verA.id),
+      sameVersion ? [] : adapter.listAttempts(verB.id),
+    ]);
+    const planA = planAttemptBackfill(existingA, splitCases, runsPerCase, options.fresh, resolved.models);
+    const planB = sameVersion ? null
+      : planAttemptBackfill(existingB, splitCases, runsPerCase, options.fresh, resolved.models);
+    const quota: EvaluationQuota = {};
+    printEvalPlan(resolved, planA.totalRuns + (planB?.totalRuns ?? 0));
+    const backfillA = await runPlannedVersionAttempts({
+      adapter, version: verA, plan: planA, resolved, concurrency, quota,
+    });
+    const backfillB = planB && await runPlannedVersionAttempts({
+      adapter, version: verB, plan: planB, resolved, concurrency, quota,
+    });
+    const attemptsA = backfillA.attempts;
+    const attemptsB = backfillB?.attempts ?? attemptsA;
+    printRemainingRuns(backfillA.remainingRuns + (backfillB?.remainingRuns ?? 0), quota.error?.message);
 
     const latestCheck = await adapter.getLatestJudgeCheck(prompt.id);
     const weakJudgeKappa = latestCheck?.cohensKappa ?? null;
@@ -269,6 +248,9 @@ export async function cmdCompare(
     if (result.verdict === 'WORSE' || result.verdict === 'UNRELIABLE') {
       process.exitCode = 1;
     }
+  } catch (err) {
+    console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
   } finally {
     adapter.close();
   }
