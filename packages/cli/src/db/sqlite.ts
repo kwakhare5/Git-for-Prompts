@@ -351,12 +351,13 @@ export class SqliteStorageAdapter implements StorageAdapter {
     return rows.map(mapJudgeCheck);
   }
 
-  async getLatestJudgeCheck(promptId: string): Promise<JudgeCheck | null> {
-    const rows = query(
-      this.db,
-      'SELECT * FROM judge_checks WHERE prompt_id = ? ORDER BY created_at DESC LIMIT 1',
-      [promptId]
-    );
+  async getLatestJudgeCheck(promptId: string, judgeModel?: string): Promise<JudgeCheck | null> {
+    const rows = judgeModel === undefined
+      ? query(this.db, 'SELECT * FROM judge_checks WHERE prompt_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', [promptId])
+      : query(this.db,
+        'SELECT * FROM judge_checks WHERE prompt_id = ? AND judge_model = ? AND sample_size > 0 ORDER BY created_at DESC, rowid DESC LIMIT 1',
+        [promptId, judgeModel]
+      );
     return rows.length > 0 ? mapJudgeCheck(rows[0]) : null;
   }
 

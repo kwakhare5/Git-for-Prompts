@@ -753,7 +753,8 @@ export async function runEvaluation(
       throw createAbortError(signal);
     }
 
-    const wrongExec = models && execResponse.model !== models.exec.model;
+    const execIdentity = models ? modelIdentity({ ...models.exec, model: execResponse.model }) : null;
+    const wrongExec = models && execIdentity !== modelIdentity(models.exec);
     const judged = wrongExec ? null : await evaluateWithJudge({
       inputText: testCase.inputText,
       actualOutput: execResponse.text,
@@ -761,7 +762,8 @@ export async function runEvaluation(
       judgeProvider,
       quota,
     });
-    const wrongJudge = models && judged?.judgeModel && judged.judgeModel !== models.judge.model;
+    const judgeIdentity = models ? modelIdentity({ ...models.judge, model: judged?.judgeModel ?? models.judge.model }) : null;
+    const wrongJudge = models && judgeIdentity !== modelIdentity(models.judge);
     const mismatch = wrongExec
       ? `Execution provider returned "${execResponse.model}" instead of "${models?.exec.model}".`
       : wrongJudge
@@ -776,12 +778,8 @@ export async function runEvaluation(
       actualOutput: execResponse.text,
       judgeReason: mismatch ? null : judged?.reason ?? null,
       errorMessage: mismatch ?? judged?.errorMessage ?? null,
-      execModel: models
-        ? modelIdentity({ ...models.exec, model: execResponse.model }).slice(0, 255)
-        : execResponse.model,
-      judgeModel: models
-        ? modelIdentity({ ...models.judge, model: judged?.judgeModel ?? models.judge.model }).slice(0, 255)
-        : judged?.judgeModel ?? null,
+      execModel: execIdentity?.slice(0, 255) ?? execResponse.model,
+      judgeModel: judgeIdentity?.slice(0, 255) ?? judged?.judgeModel ?? null,
       execTokensIn: execResponse.tokensIn,
       execTokensOut: execResponse.tokensOut,
       judgeTokensIn: judged?.tokensIn ?? null,

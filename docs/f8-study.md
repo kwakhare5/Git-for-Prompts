@@ -66,8 +66,8 @@ Real-world evaluation runs executed locally with `gitforprompts` CLI (`SQLite`, 
 ## 5. Post-Audit Re-Run & Before/After Comparison (2026-12-11)
 
 Re-executed both studies locally in isolated SQLite workspaces (`gitforprompts` CLI, `--seed 42`, `N=3`, `--concurrency 1`) after fixing two issues surfaced during the codebase audit:
-1. **Model Catalog Alignment:** Live provider queries showed the configured Groq organization serves `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, and `allam-2-7b` (`llama-3.1-8b-instant` / `llama-3.3-70b-versatile` returned `404`), while previously configured OpenRouter `:free` IDs had been retired upstream and were replaced with live verified `:free` defaults in `@gfp/core`.
-2. **CFPB Benchmark & Prompt Alignment ([studies/cfpb](../studies/cfpb)):** Corrected contradictory `product` vs `issue` ground truths in cases `08`, `09`, and `21`, changed `"issue"` grading criteria from un-prompted exact CSV taxonomy strings to semantic complaint-issue summaries (keeping `"product"` strict), and fixed `v03`/`v04` so MOHELA Rule 5 no longer overrode Credit Bureau Rule 2.
+1. **Model Catalog Alignment:** Live provider queries showed the configured Groq organization serves `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, and `allam-2-7b` (`llama-3.1-8b-instant` / `llama-3.3-70b-versatile` returned `404`), while previously configured OpenRouter `:free` IDs had been retired upstream and were replaced on `audit-fixes` with `:free` variants verified at the time.
+2. **CFPB Benchmark & Prompt Alignment ([studies/cfpb](../studies/cfpb)):** Revised expected categories for cases `08`, `09`, and `21`, changed `"issue"` grading criteria from un-prompted exact CSV taxonomy strings to semantic complaint-issue summaries (keeping `"product"` strict), and fixed `v03`/`v04` so MOHELA Rule 5 no longer overrode Credit Bureau Rule 2.
 
 The rerun changed both the prompts and the rubric. The 40 case names, input texts, and file order are identical to the original fixture. The original rules and bundles are available at commit `d4182c2`. The revised categories for cases 08, 09, and 21 reflect the branch review. Their assignments against the original CFPB records have not been independently confirmed. The CFPB held-out score comes from the revised benchmark after prior exposure to the held-out set.
 
@@ -93,3 +93,14 @@ The reported model availability is historical. The Grocer smoke check is a cheap
 | `grocer-router` | `v8` (`held-out`) | Not run (`200k` TPD exhausted) | **`56 / 56` (`100.0%`, `4/60` err)** | First held-out confirmation (`100.0%` valid) |
 
 > Note: An initial attempt to run `grocer-router` on `openai/gpt-oss-20b` immediately after `cfpb-triage` exhausted `20b`'s remaining `200,000` TPD quota (`20/60` errors on `v1`, `60/60` on `v8`/`v9`) and was cleanly isolated as `UNRELIABLE`; re-running on Grocer's native `openai/gpt-oss-120b` model completed all checks with `0` `dev` errors and `4/60` (`6.7%`) `held-out` errors.
+
+## 6. Grocer smoke check (2026-12-12)
+
+Ran the ten saved dev cases against v8 and v9 on Groq `openai/gpt-oss-120b` with deterministic JSON and capability grading. The run used a hard cap of 20 execution requests and zero judge calls.
+
+| Bundle | Correct / valid | Provider errors |
+|---|---:|---:|
+| v8 | 9 / 9 | 1 / 10 (HTTP 429, tokens per minute) |
+| v9 | 9 / 10 | 0 / 10 |
+
+After the first rate limit, resumed the remaining 16 requests with a 25-second delay between requests. v9 sent case `32-reorder-same-as-last-time` to `chat` instead of `reorder`. This is a one-repeat dev smoke result. The earlier formal study and held-out results are recorded above.

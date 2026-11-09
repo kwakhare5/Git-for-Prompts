@@ -261,6 +261,8 @@ export async function cmdRun(name: string, options: RunOptions = {}): Promise<vo
       formatCostDuration({
         tokensIn: summary.totalTokensIn,
         tokensOut: summary.totalTokensOut,
+        tokensInPartial: summary.tokensInPartial,
+        tokensOutPartial: summary.tokensOutPartial,
         durationMs: summary.totalDurationMs,
       })
     );

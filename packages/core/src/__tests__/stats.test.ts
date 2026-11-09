@@ -138,6 +138,7 @@ describe('@gfp/core Stats Engine', () => {
       expect(result.ciLow).toBe(0);
       expect(result.ciHigh).toBe(0);
       expect(result.pairedCases).toBe(10);
+      expect(result.totalTokensIn).toBe(9000);
     });
 
     it.each([

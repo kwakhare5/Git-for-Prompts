@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   assertSameEvalModels,
+  modelIdentity,
   bisectVersions,
   planAttemptBackfill,
   ProviderDailyQuotaError,
@@ -47,10 +48,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const [allVersions, devCases, latestJudgeCheck] = await Promise.all([
+  const [allVersions, devCases] = await Promise.all([
     storage.listVersions(data.promptId),
     storage.listTestCases(data.promptId, 'dev'),
-    storage.getLatestJudgeCheck(data.promptId),
   ]);
 
   if (devCases.length === 0) {
@@ -77,6 +77,7 @@ export async function POST(req: NextRequest) {
     assertSameEvalModels(allConfigs.map(({ config }) => config),
       'Choose the same execution provider and model for the version range under Advanced settings.');
     const [providers] = allConfigs;
+    const latestJudgeCheck = await storage.getLatestJudgeCheck(data.promptId, modelIdentity(providers.config.judge));
     const plans = new Map(await Promise.all(candidates.map(async (version) => [
       version.id,
       planAttemptBackfill(await storage.listAttempts(version.id), devCases, data.runsPerCase, data.fresh, providers.config),

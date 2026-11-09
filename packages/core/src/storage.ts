@@ -162,7 +162,7 @@ export interface StorageAdapter {
 
   // Judge checks
   listJudgeChecks(promptId: string): Promise<JudgeCheck[]>;
-  getLatestJudgeCheck(promptId: string): Promise<JudgeCheck | null>;
+  getLatestJudgeCheck(promptId: string, judgeModel?: string): Promise<JudgeCheck | null>;
   insertJudgeCheck(check: NewJudgeCheckInput): Promise<JudgeCheck>;
 
   // Compare reports

@@ -5,6 +5,7 @@
 import {
   DEFAULT_RUNS_PER_CASE,
   assertSameEvalModels,
+  modelIdentity,
   compareVersions,
   planAttemptBackfill,
   type EvaluationQuota,
@@ -160,7 +161,7 @@ export async function cmdCompare(
     const attemptsB = backfillB?.attempts ?? attemptsA;
     printRemainingRuns(backfillA.remainingRuns + (backfillB?.remainingRuns ?? 0), quota.error?.message);
 
-    const latestCheck = await adapter.getLatestJudgeCheck(prompt.id);
+    const latestCheck = await adapter.getLatestJudgeCheck(prompt.id, modelIdentity(resolved.models.judge));
     const weakJudgeKappa = latestCheck?.cohensKappa ?? null;
 
     const result = compareVersions({
@@ -217,10 +218,18 @@ export async function cmdCompare(
       `\x1b[1m${name}\x1b[0m — v${verA.versionNumber} vs v${verB.versionNumber} (${formatSplitLabel(split)}, ${runsPerCase} run(s)/case)`
     );
     console.log(`Verdict: ${verdictColor}\x1b[1m${verdictText}\x1b[0m`);
-    console.log(
-      `Delta:   ${formatSignedPoints(result.gapPoints)} points, range ${formatSignedPoints(result.ciLow)} to ${formatSignedPoints(result.ciHigh)}`
-    );
-    console.log(
+    if (result.pairedCases >= 2) {
+      console.log(
+        `Delta:   ${formatSignedPoints(result.gapPoints)} points, range ${formatSignedPoints(result.ciLow)} to ${formatSignedPoints(result.ciHigh)}`
+      );
+    }
+    if (result.insufficientCoverage) {
+      console.log('A decisive verdict requires at least 10 paired cases and 90% coverage.');
+    }
+    const missingA = result.totalCases * runsPerCase - result.totalAttemptsA;
+    const missingB = result.totalCases * runsPerCase - result.totalAttemptsB;
+    console.log(`Paired cases: ${result.pairedCases}/${result.totalCases}. Missing attempts A / B: ${missingA} / ${missingB}.`);
+    if (result.pairedCases > 0) console.log(
       `Rates:   v${verA.versionNumber}: ${(result.passRateA * 100).toFixed(1)}% · v${verB.versionNumber}: ${(result.passRateB * 100).toFixed(1)}% (${result.pairedCases}/${result.totalCases} paired cases)`
     );
 
@@ -241,6 +250,8 @@ export async function cmdCompare(
       formatCostDuration({
         tokensIn: result.totalTokensIn,
         tokensOut: result.totalTokensOut,
+        tokensInPartial: result.tokensInPartial,
+        tokensOutPartial: result.tokensOutPartial,
         durationMs: result.totalDurationMs,
       })
     );

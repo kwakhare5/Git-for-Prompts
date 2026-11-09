@@ -288,10 +288,11 @@ export function ProviderOverridesControl({
 }) {
   const [open, setOpen] = useState(false);
 
-  const activeExecProvider = value.execProvider ?? defaultProviders.exec.provider;
-  const activeExecModel = value.execModel || defaultProviders.exec.model;
-  const activeJudgeProvider = value.judgeProvider ?? defaultProviders.judge.provider;
-  const activeJudgeModel = value.judgeModel || defaultProviders.judge.model;
+  const execLabel = [value.execProvider, value.execModel].filter(Boolean).join(' / ') || 'Saved settings or default';
+  const judgeOverride = [value.judgeProvider, value.judgeModel].filter(Boolean).join(' / ');
+  const judgeLabel = judgeOverride || (judgeOnly
+    ? `${defaultProviders.judge.provider}/${defaultProviders.judge.model}`
+    : 'Configured judge or execution model');
 
   return (
     <div className="border-t border-white/10 pt-4">
@@ -304,12 +305,12 @@ export function ProviderOverridesControl({
         <span className="type-label text-zinc-300 truncate">
           {judgeOnly ? (
             <>
-              Judge: <code className="font-mono text-xs">{`${activeJudgeProvider}/${activeJudgeModel}`}</code>
+              Judge: <code className="font-mono text-xs">{judgeLabel}</code>
             </>
           ) : (
             <>
-              Execution: <code className="font-mono text-xs">{`${activeExecProvider}/${activeExecModel}`}</code> · Judge:{' '}
-              <code className="font-mono text-xs">{`${activeJudgeProvider}/${activeJudgeModel}`}</code>
+              Execution: <code className="font-mono text-xs">{execLabel}</code> · Judge:{' '}
+              <code className="font-mono text-xs">{judgeLabel}</code>
             </>
           )}
         </span>
@@ -342,7 +343,7 @@ export function ProviderOverridesControl({
                       }
                       className="w-full appearance-none min-h-11 md:min-h-9 bg-bg-panel border border-white/10 rounded-lg pl-3 pr-8 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60 [color-scheme:dark]"
                     >
-                      <option value="">Default ({defaultProviders.exec.provider})</option>
+                      <option value="">Saved settings or default</option>
                       {PROVIDER_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
@@ -358,7 +359,7 @@ export function ProviderOverridesControl({
                     type="text"
                     value={value.execModel ?? ''}
                     disabled={disabled}
-                    placeholder={defaultProviders.exec.model}
+                    placeholder="Saved model or provider default"
                     onChange={(e) =>
                       onChange({
                         ...value,
@@ -391,7 +392,7 @@ export function ProviderOverridesControl({
                     }
                     className="w-full appearance-none min-h-11 bg-bg-panel border border-white/10 rounded-lg pl-3 pr-8 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60 [color-scheme:dark]"
                   >
-                    <option value="">Default ({defaultProviders.judge.provider})</option>
+                    <option value="">Resolve from settings</option>
                     {PROVIDER_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
@@ -407,7 +408,7 @@ export function ProviderOverridesControl({
                   type="text"
                   value={value.judgeModel ?? ''}
                   disabled={disabled}
-                  placeholder={defaultProviders.judge.model}
+                  placeholder="Configured judge or provider default"
                   onChange={(e) =>
                     onChange({
                       ...value,

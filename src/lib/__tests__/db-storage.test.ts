@@ -264,6 +264,13 @@ describe('PostgresStorageAdapter Integration Tests (Real DB)', () => {
     expect(listedAttempts.map((a) => a.runNumber)).toEqual([1, 2]);
     expect(await storageB.listAttempts(v1.id)).toEqual([]);
 
+    const concurrentAppends = await Promise.all(Array.from({ length: 6 }, () =>
+      storageA.appendAttempt({ ...insertedAttempts[0], runNumber: 3 })
+    ));
+    expect(concurrentAppends.map((attempt) => attempt.runNumber).sort((a, b) => a - b))
+      .toEqual([3, 4, 5, 6, 7, 8]);
+    expect(await storageA.listAttempts(v1.id, tc.id)).toHaveLength(8);
+
     // Upsert human label (insert then update in place)
     const firstLabel = await storageA.upsertHumanLabel(insertedAttempts[0].id, 'pass');
     expect(firstLabel.label).toBe('pass');
@@ -297,6 +304,8 @@ describe('PostgresStorageAdapter Integration Tests (Real DB)', () => {
     expect((await storageA.getLatestJudgeCheck(promptA.id))?.id).toBe(check.id);
     expect(await storageA.listJudgeChecks(promptA.id)).toHaveLength(1);
     expect(await storageB.getLatestJudgeCheck(promptA.id)).toBeNull();
+    expect((await storageA.getLatestJudgeCheck(promptA.id, check.judgeModel))?.id).toBe(check.id);
+    expect(await storageA.getLatestJudgeCheck(promptA.id, 'another-judge')).toBeNull();
 
     // Compare report (including self-comparison compatibility)
     const report = await storageA.insertCompareReport({

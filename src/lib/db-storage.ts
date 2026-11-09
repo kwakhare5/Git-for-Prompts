@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, max, sql, type InferSelectModel } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, max, sql, type InferSelectModel } from 'drizzle-orm';
 import type {
   Attempt,
   CompareReport,
@@ -603,12 +603,17 @@ export class PostgresStorageAdapter implements StorageAdapter {
     return rows.map((row) => mapJudgeCheck(row.judgeCheck));
   }
 
-  async getLatestJudgeCheck(promptId: string): Promise<JudgeCheck | null> {
+  async getLatestJudgeCheck(promptId: string, judgeModel?: string): Promise<JudgeCheck | null> {
     const [row] = await this.database
       .select({ judgeCheck: judgeChecks })
       .from(judgeChecks)
       .innerJoin(prompts, eq(judgeChecks.promptId, prompts.id))
-      .where(and(eq(judgeChecks.promptId, promptId), eq(prompts.ownerId, this.ownerId)))
+      .where(and(
+        eq(judgeChecks.promptId, promptId),
+        eq(prompts.ownerId, this.ownerId),
+        judgeModel === undefined ? undefined : eq(judgeChecks.judgeModel, judgeModel),
+        judgeModel === undefined ? undefined : gt(judgeChecks.sampleSize, 0)
+      ))
       .orderBy(desc(judgeChecks.createdAt))
       .limit(1);
 
