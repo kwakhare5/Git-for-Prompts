@@ -17,6 +17,7 @@ import { POST } from '@/app/api/evals/judge-check/route';
 import { createPostgresStorage } from '@/lib/db-storage';
 
 const { ownerId } = vi.hoisted(() => ({ ownerId: 'test-judge-check-' + Math.random() }));
+const judgeModel = 'llama-3.1-8b-instant';
 
 vi.mock('@clerk/nextjs/server', () => ({
   auth: async () => ({ userId: ownerId }),
@@ -42,6 +43,17 @@ function renderStudio(page: ReactNode, promptId: string): string {
       </PathnameContext.Provider>
     </AppRouterContext.Provider>
   );
+}
+
+function judgeCheckRequest(promptId: string): NextRequest {
+  return new NextRequest('http://localhost/api/evals/judge-check', {
+    method: 'POST',
+    body: JSON.stringify({ promptId, execProvider: 'openrouter', judgeProvider: 'groq', judgeModel }),
+  });
+}
+
+async function readEvents(response: Response): Promise<unknown[]> {
+  return (await response.text()).trim().split('\n').map((line): unknown => JSON.parse(line));
 }
 
 describe('Judge Check with local PostgreSQL', () => {
@@ -94,6 +106,7 @@ describe('Judge Check with local PostgreSQL', () => {
 
   afterEach(async () => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     if (promptId) await db.delete(prompts).where(eq(prompts.id, promptId));
     promptId = undefined;
   });
@@ -123,6 +136,7 @@ describe('Judge Check with local PostgreSQL', () => {
 
   it('reports each denominator and partial usage after a judge error', async () => {
     await storage.upsertHumanLabel(labeledAttemptId, 'pass');
+    vi.stubEnv('OPENROUTER_API_KEY', '');
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       if (url !== GROQ_URL || typeof init?.body !== 'string') {
         throw new Error('Unexpected request in Judge Check test');
@@ -131,20 +145,18 @@ describe('Judge Check with local PostgreSQL', () => {
         init.body.indexOf('## Evaluation Criteria') < init.body.indexOf('## Actual Output');
       if (criteriaFirst) return new Response('Fixture judge error', { status: 400 });
       return Response.json({
-        model: 'llama-3.1-8b-instant',
+        model: judgeModel,
         choices: [{ message: { content: '{"passed":true,"reason":"Fixture judge reason"}' } }],
         usage: { prompt_tokens: 15 },
       });
     });
 
-    const response = await POST(new NextRequest('http://localhost/api/evals/judge-check', {
-      method: 'POST',
-      body: JSON.stringify({ promptId, judgeProvider: 'groq', judgeModel: 'llama-3.1-8b-instant' }),
-    }));
+    const response = await POST(judgeCheckRequest(promptId!));
     expect(response.status).toBe(200);
-    const events = (await response.text()).trim().split('\n').map((line): unknown => JSON.parse(line));
+    const events = await readEvents(response);
     expect(events.at(-1)).toMatchObject({
       type: 'done',
+      judgeCheck: { judgeModel: `groq/${judgeModel}` },
       details: {
         agreement: { sampleSize: 1, errorCount: 0 },
         orderSwap: { validPairs: 0, errorCount: 1 },
@@ -158,5 +170,42 @@ describe('Judge Check with local PostgreSQL', () => {
     expect(markup).toContain('1 valid pair');
     expect(markup).toContain('Valid pair count unavailable');
     expect(markup).toContain('Excluded count unavailable');
+    expect(markup).not.toContain('>0%</div>');
+    expect(markup).not.toContain('>0%</td>');
+  });
+
+  it('checks the judge credential before starting the stream', async () => {
+    await storage.upsertHumanLabel(labeledAttemptId, 'pass');
+    vi.stubEnv('GROQ_API_KEY', '');
+    const fetch = vi.fn().mockRejectedValue(new Error('Unexpected provider call'));
+    vi.stubGlobal('fetch', fetch);
+
+    const response = await POST(judgeCheckRequest(promptId!));
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining('GROQ_API_KEY') });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('stops after a daily quota response and leaves the calibration unsaved', async () => {
+    await storage.upsertHumanLabel(labeledAttemptId, 'pass');
+    const fetch = vi.fn(async () => new Response('Daily quota reached', { status: 429 }));
+    vi.stubGlobal('fetch', fetch);
+
+    const events = await readEvents(await POST(judgeCheckRequest(promptId!)));
+    expect(events.at(-1)).toMatchObject({ type: 'error', error: expect.stringContaining('daily quota') });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(await storage.listJudgeChecks(promptId!)).toEqual([]);
+  });
+
+  it('rejects verdicts returned by a different model and leaves the empty calibration unsaved', async () => {
+    await storage.upsertHumanLabel(labeledAttemptId, 'pass');
+    vi.stubGlobal('fetch', async () => Response.json({
+      model: 'llama-3.3-70b-versatile',
+      choices: [{ message: { content: '{"passed":true,"reason":"Unexpected judge"}' } }],
+    }));
+
+    const events = await readEvents(await POST(judgeCheckRequest(promptId!)));
+    expect(events.at(-1)).toMatchObject({ type: 'error', error: expect.stringContaining('No valid agreement pairs') });
+    expect(await storage.listJudgeChecks(promptId!)).toEqual([]);
   });
 });

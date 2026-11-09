@@ -109,6 +109,7 @@ export {
   type EvaluateWithJudgeParams,
   type JudgeEvaluationResult,
   evaluateWithJudge,
+  evaluateJudgeCalibrationItem,
   type EvalTestCase,
   type RunEvaluationOptions,
   type StatusCounts,

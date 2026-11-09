@@ -900,6 +900,7 @@ describe('label and judge-check commands', () => {
 
     await cmdJudgeCheck('grocer', {
       judgeProvider: 'openrouter',
+      judgeModel: DEFAULT_OPENROUTER_EVALUATION_MODEL,
       judgeApiKey: 'or_key',
     });
 
@@ -919,11 +920,29 @@ describe('label and judge-check commands', () => {
       const prompt = await adapter.getPromptByName('grocer');
       const check = await adapter.getLatestJudgeCheck(prompt!.id);
       expect(check).not.toBeNull();
+      expect(check!.judgeModel).toBe(`openrouter/${DEFAULT_OPENROUTER_EVALUATION_MODEL}`);
       expect(check!.sampleSize).toBe(3);
       expect(check!.rawAgreement).toBe(1);
       expect(check!.cohensKappa).toBe(1);
       expect(check!.orderSwapFlipRate).toBe(0.5);
       expect(check!.repeatFlipRate).toBe(0);
+    });
+
+    const quotaResponse = installFetchFake(
+      () => jsonResponse(429, { error: { message: 'Daily quota reached' } }),
+      [OPENROUTER_URL]
+    );
+    await cmdJudgeCheck('grocer', {
+      judgeProvider: 'openrouter',
+      judgeModel: DEFAULT_OPENROUTER_EVALUATION_MODEL,
+      judgeApiKey: 'or_key',
+    });
+    expect(quotaResponse.calls).toHaveLength(1);
+    expect(plainErrors(capture)).toContain('daily quota exhausted');
+    expect(process.exitCode).toBe(1);
+    await withAdapter(project.gfpDir, async (adapter) => {
+      const prompt = await adapter.getPromptByName('grocer');
+      expect(await adapter.listJudgeChecks(prompt!.id)).toHaveLength(1);
     });
   });
 });

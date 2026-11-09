@@ -6,9 +6,12 @@
 import {
   computeFlipRate,
   computeJudgeAgreement,
-  evaluateWithJudge,
+  evaluateJudgeCalibrationItem,
   formatCostDuration,
+  modelIdentity,
+  ProviderDailyQuotaError,
   sumNullable,
+  type EvaluationQuota,
   type FlipRatePair,
   type FlipRateResult,
   type JudgeAgreementPair,
@@ -48,9 +51,14 @@ export async function cmdJudgeCheck(
   }
 
   let resolved: ResolvedEvalProviders;
+  let judgeModel: string;
   try {
     resolved = resolveExecAndJudgeProviders(options, loadConfig());
     assertProviderCredentials(resolved.judgeSpec, 'judge');
+    judgeModel = modelIdentity(resolved.models.judge);
+    if (judgeModel.length > 255) {
+      throw new Error('Judge provider and model must fit within 255 characters.');
+    }
   } catch (err) {
     console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
     process.exitCode = 1;
@@ -98,47 +106,31 @@ export async function cmdJudgeCheck(
     const tokenIns: Array<number | null> = [];
     const tokenOuts: Array<number | null> = [];
     const durations: Array<number | null> = [];
-    let observedJudgeModel: string | null = null;
+    const quota: EvaluationQuota = {};
+    let firstJudgeError: string | null = null;
 
     for (const entry of labels) {
       const tc = testCaseMap.get(entry.attempt.testCaseId);
       if (!tc || entry.attempt.actualOutput === null) continue;
 
-      const normal = await evaluateWithJudge({
+      const { normal, orderSwap, repeat } = await evaluateJudgeCalibrationItem({
         inputText: tc.inputText,
         actualOutput: entry.attempt.actualOutput,
         expectedCriteria: tc.expectedCriteria,
         judgeProvider: resolved.judgeProvider,
-        criteriaFirst: false,
+        expectedJudge: resolved.models.judge,
+        quota,
       });
 
-      const swapped = await evaluateWithJudge({
-        inputText: tc.inputText,
-        actualOutput: entry.attempt.actualOutput,
-        expectedCriteria: tc.expectedCriteria,
-        judgeProvider: resolved.judgeProvider,
-        criteriaFirst: true,
-      });
-
-      const repeat = await evaluateWithJudge({
-        inputText: tc.inputText,
-        actualOutput: entry.attempt.actualOutput,
-        expectedCriteria: tc.expectedCriteria,
-        judgeProvider: resolved.judgeProvider,
-        criteriaFirst: false,
-      });
-
-      for (const res of [normal, swapped, repeat]) {
-        if (!observedJudgeModel && res.judgeModel) {
-          observedJudgeModel = res.judgeModel;
-        }
+      firstJudgeError ??= normal.errorMessage;
+      for (const res of [normal, orderSwap, repeat]) {
         tokenIns.push(res.tokensIn);
         tokenOuts.push(res.tokensOut);
         durations.push(res.durationMs);
       }
 
       agreementPairs.push({ human: entry.label, judge: normal.status });
-      swapPairs.push({ baseline: normal.status, comparison: swapped.status });
+      swapPairs.push({ baseline: normal.status, comparison: orderSwap.status });
       repeatPairs.push({ baseline: normal.status, comparison: repeat.status });
     }
 
@@ -151,13 +143,19 @@ export async function cmdJudgeCheck(
     }
 
     const agreement = computeJudgeAgreement(agreementPairs);
+    if (agreement.sampleSize === 0) {
+      console.error(
+        `No valid agreement pairs (${agreement.errorCount} excluded for judge errors).${firstJudgeError ? ` ${firstJudgeError}` : ''}`
+      );
+      process.exitCode = 1;
+      return;
+    }
     const swapFlip = computeFlipRate(swapPairs);
     const repeatFlip = computeFlipRate(repeatPairs);
 
     const totalTokensIn = sumNullable(tokenIns);
     const totalTokensOut = sumNullable(tokenOuts);
     const totalDurationMs = sumNullable(durations);
-    const judgeModel = observedJudgeModel ?? resolved.judgeSpec.model;
 
     await adapter.insertJudgeCheck({
       promptId: prompt.id,
@@ -173,11 +171,8 @@ export async function cmdJudgeCheck(
     });
 
     console.log(`\x1b[1m${name}\x1b[0m — Judge Check (${judgeModel}, n=${agreement.sampleSize})\n`);
-    const hasAgreement = agreement.sampleSize > 0;
-    const rawAgreement = hasAgreement ? `${(agreement.rawAgreement * 100).toFixed(1)}%` : 'unavailable';
-    const kappa = hasAgreement
-      ? `${agreement.cohensKappa.toFixed(3)} (${formatKappaBand(agreement.kappaBand)})`
-      : 'unavailable';
+    const rawAgreement = `${(agreement.rawAgreement * 100).toFixed(1)}%`;
+    const kappa = `${agreement.cohensKappa.toFixed(3)} (${formatKappaBand(agreement.kappaBand)})`;
     console.log(`Raw agreement:       ${rawAgreement}`);
     console.log(`Cohen's Kappa:       ${kappa}`);
     console.log(
@@ -186,7 +181,7 @@ export async function cmdJudgeCheck(
     console.log(`Order-swap flip rate: ${formatFlipRate(swapFlip)}`);
     console.log(`Repeat flip rate:     ${formatFlipRate(repeatFlip)}`);
 
-    if (hasAgreement && agreement.cohensKappa < 0.4) {
+    if (agreement.cohensKappa < 0.4) {
       console.log(
         '\x1b[33mWarning:\x1b[0m Kappa < 0.40 (weak). Future `compare` verdicts will display a weak-judge warning.'
       );
@@ -204,6 +199,10 @@ export async function cmdJudgeCheck(
         ...partialUsage,
       })
     );
+  } catch (error) {
+    if (!(error instanceof ProviderDailyQuotaError)) throw error;
+    console.error(`${error.message} Run judge-check again after the quota resets.`);
+    process.exitCode = 1;
   } finally {
     adapter.close();
   }
