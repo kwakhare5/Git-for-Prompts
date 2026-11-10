@@ -494,7 +494,10 @@ export function TestsStudio({
           onChange={(next) => { setOverrides(next); setPlan(null); }}
           disabled={isRunning}
         />
-        <EvalCallEstimate upperBound={activeCases.length * runsPerCase} plan={isRunning ? plan : null} />
+        <EvalCallEstimate
+          upperBound={activeCases.length * runsPerCase}
+          plan={isRunning || liveAttempts !== null ? plan : null}
+        />
 
         {progress && isRunning && (
           <div className="space-y-2.5 border-t border-white/10 pt-4">

@@ -427,6 +427,8 @@ export function CompareStudio({
             />
           </div>
 
+          {plan && <EvalCallEstimate upperBound={0} plan={plan} />}
+
           {activeResult.pairedCases >= 2 && (
             <div className="bg-bg-panel border border-white/10 rounded-lg p-4 space-y-2">
               <div className="type-label text-zinc-400">

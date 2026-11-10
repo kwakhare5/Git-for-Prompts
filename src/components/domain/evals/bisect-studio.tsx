@@ -445,6 +445,8 @@ export function BisectStudio({
             )}
           </div>
 
+          {!isRunning && plan && <EvalCallEstimate upperBound={0} plan={plan} />}
+
           <BisectStepRail
             steps={displayedSteps}
             culpritVersionNumber={culpritVersionNumber}

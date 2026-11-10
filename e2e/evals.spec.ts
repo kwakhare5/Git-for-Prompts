@@ -80,6 +80,7 @@ test.describe('Eval Studio — Tests, Compare, Judge Check, Bisect', () => {
     await expect(page.getByText(/Split locked \(2 dev · 2 held-out\)/i)).toBeVisible({
       timeout: 15_000,
     });
+    await expect(page.getByText(/Up to 10 execution calls and 10 judge calls/i)).toBeVisible();
   });
 
   test('navigates across Compare, Judge Check, and Bisect tabs cleanly', async ({ page }) => {
