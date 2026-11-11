@@ -29,7 +29,7 @@ const REPLICA_KPIS = [
     tone: 'text-orange-300',
     icon: ShieldCheck,
     iconTone: 'text-orange-400',
-    sub: 'Fair (cfpb) · 1.00 (grocer)',
+    sub: 'Assistant labels · F8 study',
   },
   {
     label: 'Final test set',

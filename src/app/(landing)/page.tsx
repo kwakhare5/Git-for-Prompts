@@ -34,6 +34,7 @@ $ gitforprompts compare grocer-router 8 9 -n 3
 CAN'T TELL (-5.0 points · 95% CI -15.0 to 0.0)
 
 $ gitforprompts judge-check cfpb-triage
+Historical CFPB check using assistant labels
 Raw agreement: 90.0% · Cohen's Kappa: 0.459 (fair)`;
 
 const STUDIO_SPECS = [
@@ -45,7 +46,7 @@ const STUDIO_SPECS = [
   },
   {
     title: 'Incremental evaluation streams',
-    body: 'Attempts save as they complete so slower free-tier models never hit request timeouts.',
+    body: 'Attempts save as they finish. Resume can reuse completed work after a quota limit or interruption.',
     icon: Zap,
     iconClass: 'text-emerald-300',
   },
@@ -70,7 +71,7 @@ const FAQS = [
   },
   {
     q: "Why does compare sometimes return CAN'T TELL?",
-    a: 'Small test sets and noisy outputs often overlap by chance. Compare runs 2,000 paired bootstrap resamples and only reports BETTER or WORSE when the full 95% confidence interval clears zero.',
+    a: 'Small test sets and noisy outputs often overlap by chance. A decisive verdict requires at least 10 paired cases, 90% case coverage, and a 95% confidence interval that clears zero.',
   },
   {
     q: 'How are timeouts or invalid judge replies handled?',
