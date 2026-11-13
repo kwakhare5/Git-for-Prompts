@@ -178,7 +178,7 @@ export async function withAdapter<T>(
   gfpDir: string,
   fn: (adapter: SqliteStorageAdapter) => Promise<T>
 ): Promise<T> {
-  const adapter = await createSqliteAdapter(getDbPath(gfpDir));
+  const adapter = await createSqliteAdapter(getDbPath(gfpDir), 'write');
   try {
     return await fn(adapter);
   } finally {

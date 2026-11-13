@@ -41,6 +41,7 @@ import { cmdCompare } from './commands/compare.js';
 import { cmdLabel } from './commands/label.js';
 import { cmdJudgeCheck } from './commands/judge-check.js';
 import { cmdBisect } from './commands/bisect.js';
+import { ProjectWriterBusyError } from './db/writer-lock.js';
 
 const program = new Command();
 
@@ -269,4 +270,8 @@ program
 
 // ─── parse ───────────────────────────────────────────────────────────────────
 
-program.parse();
+program.parseAsync().catch((error: unknown) => {
+  if (!(error instanceof ProjectWriterBusyError)) throw error;
+  console.error(`Error: ${error.message}`);
+  process.exitCode = 1;
+});

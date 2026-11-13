@@ -13,7 +13,7 @@ export async function cmdHistory(name: string): Promise<void> {
   }
 
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'read');
 
   try {
     const prompt = await adapter.getPromptByName(name);

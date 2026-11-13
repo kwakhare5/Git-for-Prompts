@@ -35,7 +35,7 @@ export async function cmdAdd(name: string, options: AddOptions): Promise<void> {
   }
 
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
     // Resolve content and bundle from options

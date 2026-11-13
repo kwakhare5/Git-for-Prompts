@@ -22,7 +22,7 @@ export async function cmdDiff(name: string, v1Str: string, v2Str: string): Promi
   }
 
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'read');
 
   try {
     const prompt = await adapter.getPromptByName(name);

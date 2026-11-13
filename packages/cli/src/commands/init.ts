@@ -11,7 +11,7 @@ export async function cmdInit(): Promise<void> {
   const dbPath = getDbPath(projectDir);
 
   // Create the database + run migrations
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'write');
   adapter.close();
 
   console.log('\x1b[32m✓\x1b[0m Initialized gitforprompts project');

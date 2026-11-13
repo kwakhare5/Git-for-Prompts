@@ -5,7 +5,7 @@
  */
 
 import initSqlJs, { type Database } from 'sql.js';
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { randomUUID } from 'crypto';
 import type {
   Attempt,
@@ -27,6 +27,7 @@ import type {
   Version,
 } from '@gfp/core';
 import { runMigrations } from './migrations.js';
+import { acquireWriterLock } from './writer-lock.js';
 import {
   query,
   mapPrompt,
@@ -39,40 +40,97 @@ import {
   mapHeldOutRun,
 } from './mappers.js';
 
-export async function createSqliteAdapter(dbPath: string): Promise<SqliteStorageAdapter> {
-  const SQL = await initSqlJs();
+function replaceSnapshot(tempPath: string, dbPath: string): void {
+  for (let retries = 0; ; retries++) {
+    try {
+      renameSync(tempPath, dbPath);
+      return;
+    } catch (error) {
+      if (process.platform !== 'win32' || retries === 10
+        || !(error instanceof Error && 'code' in error)
+        || (error.code !== 'EPERM' && error.code !== 'EBUSY' && error.code !== 'EACCES')) {
+        throw error;
+      }
+      // A Windows reader can briefly prevent replacement while readFileSync
+      // has the old snapshot open. Keep it intact while we retry.
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
+}
 
-  const exists = existsSync(dbPath);
-  const db = exists ? new SQL.Database(readFileSync(dbPath)) : new SQL.Database();
-
+function saveSnapshot(dbPath: string, data: Uint8Array): void {
+  const tempPath = `${dbPath}.${randomUUID()}.tmp`;
+  const fd = openSync(tempPath, 'wx', 0o600);
   try {
+    try {
+      writeFileSync(fd, data);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    replaceSnapshot(tempPath, dbPath);
+  } finally {
+    rmSync(tempPath, { force: true });
+  }
+}
+
+export async function createSqliteAdapter(
+  dbPath: string,
+  mode: 'read' | 'write'
+): Promise<SqliteStorageAdapter> {
+  const release = mode === 'write' ? acquireWriterLock(dbPath) : undefined;
+  let db: Database | undefined;
+  try {
+    const SQL = await initSqlJs();
+    const exists = existsSync(dbPath);
+    db = exists ? new SQL.Database(readFileSync(dbPath)) : new SQL.Database();
     db.run('PRAGMA journal_mode = WAL');
     db.run('PRAGMA foreign_keys = ON');
     runMigrations(db);
 
-    if (!exists) {
-      writeFileSync(dbPath, Buffer.from(db.export()), { flag: 'wx' });
+    if (mode === 'read') {
+      db.run('PRAGMA query_only = ON');
+    } else if (!exists) {
+      saveSnapshot(dbPath, db.export());
     }
-    return new SqliteStorageAdapter(db, dbPath);
+    return new SqliteStorageAdapter(db, dbPath, release);
   } catch (error) {
-    db.close();
+    try {
+      db?.close();
+    } finally {
+      release?.();
+    }
     throw error;
   }
 }
 
 export class SqliteStorageAdapter implements StorageAdapter {
+  private saveFailed = false;
+
   constructor(
     private db: Database,
-    private dbPath: string
+    private dbPath: string,
+    private releaseWriter?: () => void
   ) {}
 
   private save(): void {
-    const data = this.db.export();
-    writeFileSync(this.dbPath, Buffer.from(data));
+    if (this.saveFailed) {
+      throw new Error('A previous save failed. Retry the command to reopen the local database.');
+    }
+    try {
+      saveSnapshot(this.dbPath, this.db.export());
+    } catch (error) {
+      this.saveFailed = true;
+      throw error;
+    }
   }
 
   close(): void {
-    this.db.close();
+    try {
+      this.db.close();
+    } finally {
+      this.releaseWriter?.();
+    }
   }
 
   // ── Prompts ──
