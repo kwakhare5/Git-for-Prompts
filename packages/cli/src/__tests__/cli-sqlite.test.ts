@@ -27,8 +27,27 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
   });
 
   it('initializes SQLite database and tables', async () => {
+    expect(existsSync(testDbPath)).toBe(true);
     const prompts = await adapter.listPrompts();
     expect(prompts).toEqual([]);
+  });
+
+  it('keeps a newer save when an older read-only adapter closes', async () => {
+    await adapter.createPrompt({ name: 'original' });
+    const reader = await createSqliteAdapter(testDbPath);
+    try {
+      expect(await reader.getPromptByName('original')).toBeTruthy();
+      await adapter.createPrompt({ name: 'newer save' });
+    } finally {
+      reader.close();
+    }
+
+    const reopened = await createSqliteAdapter(testDbPath);
+    try {
+      expect(await reopened.getPromptByName('newer save')).toBeTruthy();
+    } finally {
+      reopened.close();
+    }
   });
 
   it('creates and retrieves a prompt repository by name and id', async () => {

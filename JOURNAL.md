@@ -431,3 +431,9 @@ At the end of a session with meaningful changes:
 - **Still broken / unproven** — Human calibration and a fresh full held-out study remain pending. A Next.js stream-close error appeared during browser navigation while all assertions passed. Concurrent runs can still schedule overlapping provider work.
 - **Metric context** — Disposable local PostgreSQL for automated verification. The live Groq smoke had nine correct valid responses and one quota error for v8, and nine correct responses out of ten for v9.
 - **Engineering references** — `codex/gfp-eval-reliability`, `docs/f8-study.md`, `studies/grocer/README.md`.
+
+#### Work card: Preserve newer CLI writes when a reader closes
+- **Problem / tension** — Closing a read-only adapter re-exported its old SQLite snapshot and erased a newer save.
+- **Change / decision** — Initialize a new database at open with exclusive creation. Closing an existing adapter releases it without flushing a snapshot. Keep the writer-lock design separate.
+- **Proof** — The stale-reader regression failed before the change and passed afterward. All 90 CLI tests, targeted ESLint, root TypeScript, and the CLI build passed.
+- **Still broken / unproven** — Simultaneous CLI writers and cross-instance overlapping Web evals need coordination. The navigation warning still needs a proven trigger to fix.

@@ -42,19 +42,22 @@ import {
 export async function createSqliteAdapter(dbPath: string): Promise<SqliteStorageAdapter> {
   const SQL = await initSqlJs();
 
-  let db: Database;
-  if (existsSync(dbPath)) {
-    const buffer = readFileSync(dbPath);
-    db = new SQL.Database(buffer);
-  } else {
-    db = new SQL.Database();
+  const exists = existsSync(dbPath);
+  const db = exists ? new SQL.Database(readFileSync(dbPath)) : new SQL.Database();
+
+  try {
+    db.run('PRAGMA journal_mode = WAL');
+    db.run('PRAGMA foreign_keys = ON');
+    runMigrations(db);
+
+    if (!exists) {
+      writeFileSync(dbPath, Buffer.from(db.export()), { flag: 'wx' });
+    }
+    return new SqliteStorageAdapter(db, dbPath);
+  } catch (error) {
+    db.close();
+    throw error;
   }
-
-  db.run('PRAGMA journal_mode = WAL');
-  db.run('PRAGMA foreign_keys = ON');
-  runMigrations(db);
-
-  return new SqliteStorageAdapter(db, dbPath);
 }
 
 export class SqliteStorageAdapter implements StorageAdapter {
@@ -69,7 +72,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
   }
 
   close(): void {
-    this.save();
     this.db.close();
   }
 
