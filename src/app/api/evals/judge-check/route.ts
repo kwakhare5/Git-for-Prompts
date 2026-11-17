@@ -10,8 +10,11 @@ import {
   type EvaluationQuota,
   type HumanLabelValue,
 } from '@gfp/core';
-import { assertEvalCredentials, createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
-import { authorizeEvalRequest, createNdjsonStreamResponse } from '@/lib/eval-server';
+import { assertEvalCredentials, createEvalProviders, providerOverrideSchema, resolveEvalProviderConfig } from '@/lib/ai-provider';
+import {
+  authorizeEvalRequest, withEvaluationLease, type AuthorizedEvalContext, type EvalStreamHandler,
+} from '@/lib/eval-server';
+import type { EvaluationLease } from '@/lib/eval-lease';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +28,13 @@ export async function POST(req: NextRequest) {
   const auth = await authorizeEvalRequest(req, judgeCheckRequestSchema);
   if (!auth.ok) return auth.response;
 
-  const { storage, data, headers } = auth;
+  return withEvaluationLease(req, auth.data.promptId, auth.headers, (lease) => prepareJudgeCheck(auth, lease));
+}
+
+async function prepareJudgeCheck(
+  { storage, data, headers }: Extract<AuthorizedEvalContext<z.infer<typeof judgeCheckRequestSchema>>, { ok: true }>,
+  lease: EvaluationLease,
+): Promise<Response | EvalStreamHandler> {
   const [labeled, allCases] = await Promise.all([
     storage.listHumanLabelsForPrompt(data.promptId),
     storage.listTestCases(data.promptId),
@@ -49,12 +58,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let providers: ReturnType<typeof createEvalProviders>;
   let judgeModel: string;
   try {
-    providers = createEvalProviders(data);
-    assertEvalCredentials(providers.config, ['judge']);
-    judgeModel = modelIdentity(providers.config.judge);
+    const config = resolveEvalProviderConfig(data);
+    assertEvalCredentials(config, ['judge']);
+    judgeModel = modelIdentity(config.judge);
     if (judgeModel.length > 255) {
       throw new Error('Judge provider and model must fit within 255 characters.');
     }
@@ -65,7 +73,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return createNdjsonStreamResponse(async (emit) => {
+  return async (emit, signal) => {
+    const providers = createEvalProviders(data, null, lease.providerRequest(signal));
     const total = validItems.length;
     emit({
       type: 'start',
@@ -102,7 +111,7 @@ export async function POST(req: NextRequest) {
         judgeProvider: providers.judgeProvider,
         expectedJudge: providers.config.judge,
         quota,
-        signal: req.signal,
+        signal,
       });
 
       tokensInList.push(normal.tokensIn, orderSwap.tokensIn, repeat.tokensIn);
@@ -151,6 +160,7 @@ export async function POST(req: NextRequest) {
     const tokensOut = sumNullable(tokensOutList);
     const durationMs = sumNullable(durationList);
 
+    signal.throwIfAborted();
     const judgeCheck = await storage.insertJudgeCheck({
       promptId: data.promptId,
       judgeModel,
@@ -162,7 +172,7 @@ export async function POST(req: NextRequest) {
       tokensIn,
       tokensOut,
       durationMs,
-    });
+    }, lease);
 
     emit({
       type: 'done',
@@ -179,5 +189,5 @@ export async function POST(req: NextRequest) {
         items: details,
       },
     });
-  }, headers);
+  };
 }

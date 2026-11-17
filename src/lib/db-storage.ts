@@ -29,6 +29,7 @@ import {
   versions,
 } from '@/db/schema';
 import { insertNextVersion } from '@/lib/actions/versions';
+import type { EvaluationLease } from '@/lib/eval-lease';
 
 type PromptRow = InferSelectModel<typeof prompts>;
 type VersionRow = InferSelectModel<typeof versions>;
@@ -462,8 +463,8 @@ export class PostgresStorageAdapter implements StorageAdapter {
     return rows.map((row) => mapAttempt(row.attempt));
   }
 
-  async appendEvaluationAttempt(item: NewAttemptInput): Promise<Attempt> {
-    const [saved] = await this.writeAttempts([item], true);
+  async appendEvaluationAttempt(item: NewAttemptInput, lease?: EvaluationLease): Promise<Attempt> {
+    const [saved] = await this.writeAttempts([item], true, lease);
     return saved;
   }
 
@@ -471,7 +472,7 @@ export class PostgresStorageAdapter implements StorageAdapter {
     return this.writeAttempts(items, false);
   }
 
-  private async writeAttempts(items: NewAttemptInput[], append: boolean): Promise<Attempt[]> {
+  private async writeAttempts(items: NewAttemptInput[], append: boolean, lease?: EvaluationLease): Promise<Attempt[]> {
     if (items.length === 0) return [];
 
     return this.database.transaction(async (tx) => {
@@ -484,6 +485,9 @@ export class PostgresStorageAdapter implements StorageAdapter {
 
       if (ownedVersions.length !== uniqueVersionIds.length) {
         throw new Error('Prompt not found or access denied');
+      }
+      if (lease) {
+        await this.fenceEvaluationWrite(ownedVersions[0].promptId, lease, tx);
       }
 
       const uniqueTestCaseIds = [...new Set(items.map((item) => item.testCaseId))];
@@ -620,9 +624,16 @@ export class PostgresStorageAdapter implements StorageAdapter {
     return row ? mapJudgeCheck(row.judgeCheck) : null;
   }
 
-  async insertJudgeCheck(check: NewJudgeCheckInput): Promise<JudgeCheck> {
+  private async fenceEvaluationWrite(promptId: string, lease: EvaluationLease, tx: Tx): Promise<void> {
+    if (lease.promptId !== promptId) throw new Error('Evaluation lease belongs to another prompt.');
+    // Renewing in this transaction locks the lease row until the write commits.
+    await lease.renew(tx);
+  }
+
+  async insertJudgeCheck(check: NewJudgeCheckInput, lease?: EvaluationLease): Promise<JudgeCheck> {
     return this.database.transaction(async (tx) => {
       await this.assertPromptOwned(check.promptId, tx);
+      if (lease) await this.fenceEvaluationWrite(check.promptId, lease, tx);
 
       const [created] = await tx
         .insert(judgeChecks)
@@ -657,9 +668,10 @@ export class PostgresStorageAdapter implements StorageAdapter {
     return rows.map((row) => mapCompareReport(row.compareReport));
   }
 
-  async insertCompareReport(report: NewCompareReportInput): Promise<CompareReport> {
+  async insertCompareReport(report: NewCompareReportInput, lease?: EvaluationLease): Promise<CompareReport> {
     return this.database.transaction(async (tx) => {
       await this.assertPromptOwned(report.promptId, tx);
+      if (lease) await this.fenceEvaluationWrite(report.promptId, lease, tx);
 
       const uniqueVersionIds = [...new Set([report.versionAId, report.versionBId])];
       const promptVersions = await tx
@@ -709,9 +721,10 @@ export class PostgresStorageAdapter implements StorageAdapter {
     return rows.map((row) => mapHeldOutRun(row.heldOutRun));
   }
 
-  async insertHeldOutRun(run: NewHeldOutRunInput): Promise<HeldOutRun> {
+  async insertHeldOutRun(run: NewHeldOutRunInput, lease?: EvaluationLease): Promise<HeldOutRun> {
     return this.database.transaction(async (tx) => {
       await this.assertPromptOwned(run.promptId, tx);
+      if (lease) await this.fenceEvaluationWrite(run.promptId, lease, tx);
 
       const [promptVersion] = await tx
         .select({ id: versions.id })
