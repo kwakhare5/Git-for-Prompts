@@ -44,7 +44,8 @@ export interface OpenAICompatibleProviderOptions {
   max429Retries?: number;
   maxRetryDelayMs?: number;
   onBeforeRequest?: () => void;
-  beforeFetch?: () => Promise<void>;
+  /** Prepare a request and optionally check it again immediately before dispatch. */
+  beforeFetch?: () => Promise<(() => void) | void>;
   signal?: AbortSignal;
 }
 
@@ -259,19 +260,21 @@ export function createOpenAICompatibleProvider(
         while (true) {
           if (quota?.error) throw quota.error;
           signal?.throwIfAborted();
-          if (beforeFetch) await beforeFetch();
-          signal?.throwIfAborted();
+          const checkDispatch = beforeFetch ? await beforeFetch() : undefined;
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), timeoutMs);
           const startedAt = Date.now();
 
           try {
-            const response = await fetch(endpoint, {
+            const request = {
               method: 'POST',
               headers,
               body: JSON.stringify(buildRequestBody(candidateModel, params)),
               signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
-            });
+            };
+            signal?.throwIfAborted();
+            checkDispatch?.();
+            const response = await fetch(endpoint, request);
 
             if (!response.ok) {
               const detail = await readErrorDetails(response);

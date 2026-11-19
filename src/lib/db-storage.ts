@@ -169,13 +169,15 @@ export class PostgresStorageAdapter implements StorageAdapter {
 
   private async assertPromptOwned(
     promptId: string,
-    executor: DbExecutor = this.database
+    executor: DbExecutor = this.database,
+    lockForLease = false,
   ): Promise<void> {
-    const [owned] = await executor
+    const query = executor
       .select({ id: prompts.id })
       .from(prompts)
       .where(and(eq(prompts.id, promptId), eq(prompts.ownerId, this.ownerId)))
       .limit(1);
+    const [owned] = await (lockForLease ? query.for('key share') : query);
 
     if (!owned) {
       throw new Error('Prompt not found or access denied');
@@ -626,14 +628,16 @@ export class PostgresStorageAdapter implements StorageAdapter {
 
   private async fenceEvaluationWrite(promptId: string, lease: EvaluationLease, tx: Tx): Promise<void> {
     if (lease.promptId !== promptId) throw new Error('Evaluation lease belongs to another prompt.');
+    // Lock the parent before the lease, the same order as a prompt deletion.
+    await this.assertPromptOwned(promptId, tx, true);
     // Renewing in this transaction locks the lease row until the write commits.
     await lease.renew(tx);
   }
 
   async insertJudgeCheck(check: NewJudgeCheckInput, lease?: EvaluationLease): Promise<JudgeCheck> {
     return this.database.transaction(async (tx) => {
-      await this.assertPromptOwned(check.promptId, tx);
       if (lease) await this.fenceEvaluationWrite(check.promptId, lease, tx);
+      else await this.assertPromptOwned(check.promptId, tx);
 
       const [created] = await tx
         .insert(judgeChecks)
@@ -670,8 +674,8 @@ export class PostgresStorageAdapter implements StorageAdapter {
 
   async insertCompareReport(report: NewCompareReportInput, lease?: EvaluationLease): Promise<CompareReport> {
     return this.database.transaction(async (tx) => {
-      await this.assertPromptOwned(report.promptId, tx);
       if (lease) await this.fenceEvaluationWrite(report.promptId, lease, tx);
+      else await this.assertPromptOwned(report.promptId, tx);
 
       const uniqueVersionIds = [...new Set([report.versionAId, report.versionBId])];
       const promptVersions = await tx
@@ -723,8 +727,8 @@ export class PostgresStorageAdapter implements StorageAdapter {
 
   async insertHeldOutRun(run: NewHeldOutRunInput, lease?: EvaluationLease): Promise<HeldOutRun> {
     return this.database.transaction(async (tx) => {
-      await this.assertPromptOwned(run.promptId, tx);
       if (lease) await this.fenceEvaluationWrite(run.promptId, lease, tx);
+      else await this.assertPromptOwned(run.promptId, tx);
 
       const [promptVersion] = await tx
         .select({ id: versions.id })
