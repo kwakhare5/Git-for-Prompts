@@ -86,19 +86,34 @@ test.describe('Eval Studio — Tests, Compare, Judge Check, Bisect', () => {
   test('navigates across Compare, Judge Check, and Bisect tabs cleanly', async ({ page }) => {
     if (!promptUrl) throw new Error('Prompt URL missing');
 
-    await page.goto(`${promptUrl}/compare`);
+    const evaluationPosts: string[] = [];
+    const appOrigin = new URL(promptUrl).origin;
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (request.method() === 'POST' && url.origin === appOrigin && url.pathname.startsWith('/api/evals/')) {
+        evaluationPosts.push(url.pathname);
+      }
+    });
+    await page.goto(promptUrl);
+    const tabs = page.getByRole('navigation', { name: 'Prompt studio sections' });
+
+    await tabs.getByRole('link', { name: /5\. Compare/i }).click();
+    await expect(page).toHaveURL(`${promptUrl}/compare`);
     await expect(
       page.getByRole('heading', { name: /Need at least 2 versions to compare/i })
     ).toBeVisible();
 
-    await page.goto(`${promptUrl}/judge-check`);
+    await tabs.getByRole('link', { name: /6\. Judge Check/i }).click();
+    await expect(page).toHaveURL(`${promptUrl}/judge-check`);
     await expect(page.getByRole('heading', { name: 'Human Labeling' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Held-Out Run Log/i })).toBeVisible();
 
-    await page.goto(`${promptUrl}/bisect`);
+    await tabs.getByRole('link', { name: /7\. Bisect/i }).click();
+    await expect(page).toHaveURL(`${promptUrl}/bisect`);
     await expect(
       page.getByRole('heading', { name: /Need at least 2 versions to bisect/i })
     ).toBeVisible();
+    expect(evaluationPosts).toEqual([]);
   });
 
   test('cleans up the created prompt', async ({ page }) => {

@@ -104,3 +104,5 @@ Ran the ten saved dev cases against v8 and v9 on Groq `openai/gpt-oss-120b` with
 | v9 | 9 / 10 | 0 / 10 |
 
 After the first rate limit, resumed the remaining 16 requests with a 25-second delay between requests. v9 sent case `32-reorder-same-as-last-time` to `chat` instead of `reorder`. This is a one-repeat dev smoke result. The earlier formal study and held-out results are recorded above.
+
+An assistant also reviewed 20 saved Grocer dev answers against JSON and routing criteria. It marked 19 pass and one fail, the same reorder routing error. This review is assistant evidence. Human calibration remains open, and these criteria do not check store availability, prices, or completed cart and address actions.
