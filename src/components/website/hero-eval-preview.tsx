@@ -21,10 +21,10 @@ const REPLICA_KPIS = [
     tone: 'text-emerald-300',
     icon: CheckCircle2,
     iconTone: 'text-emerald-400',
-    sub: '59 / 118 valid runs',
+    sub: '59 / 118 valid dev runs',
   },
   {
-    label: 'Judge agreement',
+    label: 'Judge Kappa',
     value: '0.46',
     tone: 'text-orange-300',
     icon: ShieldCheck,
@@ -32,15 +32,15 @@ const REPLICA_KPIS = [
     sub: 'Assistant labels · F8 study',
   },
   {
-    label: 'Final test set',
-    value: '1 run',
+    label: 'Held-out passes',
+    value: '31 / 59',
     tone: 'text-yellow-300',
     icon: Lock,
     iconTone: 'text-yellow-300',
-    sub: 'cfpb v4 held-out',
+    sub: 'CFPB v4 rerun · reused cases',
   },
   {
-    label: 'Total runs and tokens',
+    label: 'Dev runs and tokens',
     value: '120',
     tone: 'text-zinc-100',
     icon: Activity,
@@ -79,7 +79,7 @@ const STUDIO_TABS = [
   { num: '4', name: 'Tests', detail: 'Import, split & repeat runs', tone: 'text-emerald-300' },
   { num: '5', name: 'Compare', detail: '95% confidence verdict', tone: 'text-pink-300' },
   { num: '6', name: 'Judge Check', detail: 'Human labels & κ score', tone: 'text-orange-300' },
-  { num: '7', name: 'Bisect', detail: 'Pinpoint the bad edit', tone: 'text-yellow-300' },
+  { num: '7', name: 'Bisect', detail: 'Search for the bad edit', tone: 'text-yellow-300' },
 ] as const;
 
 /**

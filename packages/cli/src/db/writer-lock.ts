@@ -3,8 +3,8 @@ import { closeSync, openSync, readdirSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 export class ProjectWriterBusyError extends Error {
-  constructor(pid: number) {
-    super(`Another gitforprompts command (PID ${pid}) is writing to this project. Wait for it to finish, then retry.`);
+  constructor(pid: number, markerPath: string) {
+    super(`This project has a writer lock for PID ${pid}. Wait for the writer to finish, then retry.\nLock marker: ${markerPath}`);
   }
 }
 
@@ -33,8 +33,9 @@ export function acquireWriterLock(dbPath: string): () => void {
       if (!marker) continue;
       const pid = Number(marker[1]);
       if (pid < 1 || pid > 0x7fffffff) continue;
-      if (processIsAlive(pid)) throw new ProjectWriterBusyError(pid);
-      rmSync(join(dir, name), { force: true });
+      const markerPath = join(dir, name);
+      if (processIsAlive(pid)) throw new ProjectWriterBusyError(pid, markerPath);
+      rmSync(markerPath, { force: true });
     }
   }
 

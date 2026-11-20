@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import dotenv from 'dotenv';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { db as dbInstance } from '@/db';
 import type * as schemaTypes from '@/db/schema';
 import type { createPostgresStorage as createPostgresStorageFn } from '@/lib/db-storage';
@@ -33,6 +33,62 @@ describe('PostgresStorageAdapter Integration Tests (Real DB)', () => {
       await db.delete(schema.prompts).where(eq(schema.prompts.id, id));
     }
   });
+
+  it('deletes a prompt while a leased evaluation is trying to save its judge check', async () => {
+    const { claimEvaluationLease } = await import('@/lib/eval-lease');
+    const storage = createPostgresStorage(OWNER_A);
+    const prompt = await storage.createPrompt({
+      name: 'Concurrent prompt deletion', description: null, currentVersionId: null,
+    });
+    createdPromptIds.push(prompt.id);
+    const lease = await claimEvaluationLease(prompt.id);
+    if (!lease) throw new Error('Expected an evaluation lease for the new prompt');
+
+    const locked = Promise.withResolvers<number>();
+    const proceed = Promise.withResolvers<void>();
+    const deletion = db.transaction(async (tx) => {
+      await tx.select({ id: schema.prompts.id }).from(schema.prompts)
+        .where(eq(schema.prompts.id, prompt.id)).for('update');
+      const [{ pid }] = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
+      locked.resolve(pid);
+      await proceed.promise;
+      await tx.delete(schema.prompts).where(eq(schema.prompts.id, prompt.id));
+    });
+    let write: ReturnType<typeof storage.insertJudgeCheck> | undefined;
+    try {
+      const deletionPid = await Promise.race([
+        locked.promise,
+        deletion.then(() => { throw new Error('Deletion ended before acquiring the prompt lock'); }),
+      ]);
+      write = storage.insertJudgeCheck({
+        promptId: prompt.id, judgeModel: 'test-judge', sampleSize: 1,
+        rawAgreement: 1, cohensKappa: 1, orderSwapFlipRate: 0, repeatFlipRate: 0,
+        tokensIn: null, tokensOut: null, durationMs: null,
+      }, lease);
+      const finished = Promise.allSettled([deletion, write] as const);
+      // Wait for the writer to reach the conflict before allowing the delete
+      // to cascade. PostgreSQL identifies the wait without timing assumptions.
+      await vi.waitFor(async () => {
+        const [{ blocked }] = await db.execute<{ blocked: boolean }>(sql`
+          select exists (
+            select from pg_stat_activity
+            where datname = current_database() and ${deletionPid} = any(pg_blocking_pids(pid))
+          ) as blocked
+        `);
+        expect(blocked).toBe(true);
+      }, { timeout: 2_000 });
+      proceed.resolve();
+      const [deleted, saved] = await finished;
+      expect(deleted).toEqual({ status: 'fulfilled', value: undefined });
+      expect(saved).toEqual({
+        status: 'rejected', reason: expect.objectContaining({ message: 'Prompt not found or access denied' }),
+      });
+      expect(await storage.getPrompt(prompt.id)).toBeNull();
+    } finally {
+      proceed.resolve();
+      await Promise.allSettled([deletion, write]);
+    }
+  }, 10_000);
 
   it('creates, fetches, lists prompts and enforces multi-tenant isolation', async () => {
     const storageA = createPostgresStorage(OWNER_A);

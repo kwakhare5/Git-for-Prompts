@@ -48,6 +48,7 @@ Postgres (`src/db/schema.ts`) and local SQLite (`packages/cli/src/db/migrations.
 - **`judge_checks`**: Calibration reports (`judge_model`, `sample_size`, `raw_agreement`, `cohens_kappa`, `order_swap_flip_rate`, `repeat_flip_rate`, tokens, duration).
 - **`compare_reports`**: Paired bootstrap verdicts (`BETTER | WORSE | CANT_TELL | UNRELIABLE`, `gap_points`, `ci_low`, `ci_high`, error rates, `weak_judge_warning`).
 - **`held_out_runs`**: Audit log of every `held_out` evaluation run.
+- **`evaluation_leases`** *(Postgres)*: One lease per prompt across Run, Compare, Judge Check, and Bisect. A token identifies the owner and an expiry permits recovery after a worker exits.
 - **`api_keys`** *(Postgres)*: `gfp_live_*` keys stored strictly as SHA-256 `key_lookup_hash` with `scopes[]`, `revoked_at`, `expires_at`, and 10-minute throttled `last_used_at`.
 
 ## 4. Core Seams & Invariants
@@ -56,6 +57,7 @@ Postgres (`src/db/schema.ts`) and local SQLite (`packages/cli/src/db/migrations.
 3. **`@gfp/core` engine**: `validateBundle`, `diffBundles`/`diffVersions`/`diffWords`, `extractBundleVariables`/`interpolateBundle`, `runEvaluation`, `compareVersions`, `splitTestCases`, `computeJudgeAgreement`, `computeFlipRate`, `bisectVersions`.
 4. **`StorageAdapter`**: Implemented by `DbStorageAdapter` (`src/lib/db-storage.ts`, owner-scoped) and SQLite adapter (`packages/cli/src/db/sqlite.ts`).
 5. **Sync protocol**: `push` reads local SQLite versions and calls `POST /api/v1/prompts/:id/versions`; `pull` calls `GET /api/v1/prompts/:id/latest` and writes to local SQLite.
+6. **Evaluation concurrency**. Web routes claim a prompt lease before planning attempts. The owner renews the lease before provider calls and checks the token while saving results. SQLite commands that write acquire a project lock before reading their snapshot and publish changes by replacing the complete file.
 
 ## 5. Key Architecture Decisions
 | Decision | Why |

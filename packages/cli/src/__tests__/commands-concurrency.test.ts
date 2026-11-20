@@ -1,6 +1,9 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { renameSync, writeFileSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { cleanupTempDirs, createTempProject, withAdapter } from './cli-test-helpers.js';
@@ -30,6 +33,26 @@ async function succeeds(cwd: string, ...args: string[]) {
   expect(result.code, result.stderr).toBe(0);
   return result.stdout;
 }
+
+it('identifies an abandoned lock attached to an unrelated live PID', async () => {
+  const { dir, gfpDir } = createTempProject('gfp-cli-reused-pid-');
+  try {
+    await succeeds(dir, 'init');
+    // Simulate PID reuse by attaching an abandoned marker to this test process.
+    const marker = join(gfpDir, `bundles.db.writer-${process.pid}-${randomUUID()}.lock`);
+    writeFileSync(marker, '', { flag: 'wx' });
+
+    const blocked = await launch(dir, 'add', 'example', 'first').done;
+    expect(blocked.code).toBe(1);
+    expect(blocked.stderr).toContain(`Lock marker: ${marker}`);
+
+    renameSync(marker, `${marker}.abandoned`);
+    await succeeds(dir, 'add', 'example', 'first');
+    expect(await succeeds(dir, 'history', 'example')).toContain('1 version(s)');
+  } finally {
+    cleanupTempDirs([dir]);
+  }
+}, 10_000);
 
 it.each(['finish', 'kill'] as const)('protects local history when a paused push would %s', async (ending) => {
   const { dir, gfpDir } = createTempProject('gfp-cli-writers-');
@@ -107,7 +130,8 @@ it.each(['finish', 'kill'] as const)('protects local history when a paused push 
     }
 
     expect(competing.code).toBe(1);
-    expect(competing.stderr).toMatch(/another gitforprompts command.*writing/i);
+    expect(competing.stderr).toContain(`writer lock for PID ${push.child.pid}`);
+    expect(competing.stderr).toContain(`bundles.db.writer-${push.child.pid}-`);
     await succeeds(dir, 'add', 'example', 'retry', '-m', 'retried version');
     await succeeds(dir, 'pull', 'example', '--cloud-id', 'cloud');
     const history = await succeeds(dir, 'history', 'example');

@@ -30,7 +30,7 @@ Live demo: [gitforprompts.vercel.app](https://gitforprompts.vercel.app) — port
 - **Repeat-N Evals & Error Isolation**: Runs each case `N` times (`-n 5`), stores every attempt separately, and logs API/judge failures as `error` (excluded from pass rates; `>10%` errors marked `UNRELIABLE`).
 - **Bootstrap Version Comparison**: Runs 2,000 paired case-level bootstrap resamples (`95%` CI) and reports `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`.
 - **Judge Calibration & 50/50 Split Guard**: Measures Cohen's Kappa + order-swap/repeat flip rates against human labels, and locks half of your test cases into `held_out` once.
-- **Regression Bisect & Cloud Sync**: Binary-searches version history on `dev` to print the culprit word diff, and syncs snapshots to PostgreSQL via advisory-locked REST APIs (`gfp_live_*` SHA-256 keys).
+- **Regression Bisect & Cloud Sync**: Searches version history on `dev` and shows a word diff when the comparisons identify a bad edit. Sync prompt versions between the local CLI and web studio with a scoped API key.
 
 ---
 
@@ -87,6 +87,8 @@ For daily edits, use the [10-case Grocer smoke check](studies/grocer/README.md).
 
 Compare requires at least 10 paired cases and 90% coverage for a decisive verdict. It reports `UNRELIABLE` for more than 10% errors or when there are no usable pairs. A new comparison on 20 cases with three repeats and two versions may need 240 provider calls. Compatible completed attempts lower that count. Save held-out cases for the final check.
 
+The CLI allows one writer per project. The web studio allows one active evaluation per prompt across Run, Compare, Bisect, and Judge Check. Retry after the active command finishes to reuse compatible saved attempts.
+
 Cloud sync (optional):
 
 ```bash
@@ -142,7 +144,9 @@ Integration tests run against real local PostgreSQL only (`vitest.config.ts` and
 
 ## Case Studies (`F8`) & Prior Art
 
-See [the F8 study report](docs/f8-study.md) for measured `grocer-router` and `cfpb-triage` runs on free-tier Groq models (`3/3` comparisons returned `CAN'T TELL` at `N=3` on `20` dev cases, assistant-label judge Kappa of `0.459` vs `1.000`, and `39/60` `UNRELIABLE` TPD isolation on `cfpb-triage` held-out), explicit sample/quota limits, and prior-art credits (`promptbisect`, `Opik`, `GEPA`, `evalproof`, `flowprompt`, `promptfoo`, `Inspect`, `Langfuse`).
+All three initial comparisons on 20 dev cases returned `CAN'T TELL` at three repeats per case. The smaller Grocer smoke check caught v9 routing a reorder as chat, with one provider rate limit on v8. An assistant review of 20 saved Grocer dev answers marked 19 pass and one fail for the same routing error.
+
+Human calibration and a comparison on fresh held-out cases remain open. The report includes earlier held-out results, sample sizes, provider errors, and prior art. [F8 study report](docs/f8-study.md)
 
 ---
 

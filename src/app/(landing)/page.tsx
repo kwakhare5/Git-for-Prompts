@@ -46,7 +46,7 @@ const STUDIO_SPECS = [
   },
   {
     title: 'Incremental evaluation streams',
-    body: 'Attempts save as they finish. Resume can reuse completed work after a quota limit or interruption.',
+    body: 'Attempts save as they finish. Resume reuses compatible completed attempts after a quota limit or interruption. Each prompt runs one evaluation at a time.',
     icon: Zap,
     iconClass: 'text-emerald-300',
   },
@@ -67,7 +67,7 @@ const STUDIO_SPECS = [
 const FAQS = [
   {
     q: 'Who is Git for Prompts built for?',
-    a: 'Developers tuning single-turn AI prompts who want measurable proof after each edit instead of spot-checking a few messages by hand.',
+    a: 'Developers tuning single-turn AI prompts who want to measure the effect of each edit across repeated test cases.',
   },
   {
     q: "Why does compare sometimes return CAN'T TELL?",
@@ -79,11 +79,11 @@ const FAQS = [
   },
   {
     q: 'Do I need paid API keys?',
-    a: 'No. Both the CLI and web studio support free-tier Groq and OpenRouter models as well as local Ollama, with independent execution and judge model settings.',
+    a: 'You can use Groq or OpenRouter models available on your free tier. The CLI can run with Ollama on your machine. The web studio can use Ollama when its server can reach an Ollama instance.',
   },
   {
-    q: 'How does the 50/50 split prevent overfitting?',
-    a: 'Splitting locks half your cases as held-out once and routes new cases to dev. Routine comparisons and bisect use dev, and running held-out more than once triggers a caution banner.',
+    q: 'How does the 50/50 split help limit overfitting?',
+    a: 'Use dev cases while tuning and reserve held-out cases for a final check. New cases start in dev. Running held-out more than once triggers a caution banner.',
   },
   {
     q: 'Can I run everything locally, and what is out of scope?',
@@ -140,6 +140,18 @@ export default function Home() {
           <div className="mt-14 lg:mt-16">
             <BentoGrid />
           </div>
+          <p className="type-small text-zinc-400 mt-5">
+            The Grocer smoke check caught v9 routing a reorder as chat. One v8 request hit a
+            rate limit. A separate assistant review of 20 saved dev answers marked 19 pass and one
+            fail for the same routing error. Human calibration and a fresh held-out comparison
+            remain open.{' '}
+            <a
+              href="https://github.com/kwakhare5/Git-for-Prompts/blob/HEAD/docs/f8-study.md"
+              className="inline-flex items-center min-h-11 text-zinc-200 underline underline-offset-4 hover:text-white"
+            >
+              Read the study report
+            </a>
+          </p>
         </div>
       </section>
 
@@ -183,7 +195,7 @@ export default function Home() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Terminal className="w-4 h-4 text-orange-300 shrink-0" strokeWidth={1.5} />
-                    <span className="type-small font-semibold text-zinc-100">Terminal session</span>
+                    <span className="type-small font-semibold text-zinc-100">Study excerpt</span>
                   </div>
                 </div>
                 <code className="font-mono text-xs text-emerald-300/90">npx gitforprompts</code>
