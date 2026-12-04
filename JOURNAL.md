@@ -457,3 +457,9 @@ At the end of a session with meaningful changes:
 - **Change / decision** — Align the landing and study descriptions with recorded results, show the lock marker in the CLI error, and document safe manual recovery.
 - **Proof** — A disposable CLI test exercises a reused process ID. A PostgreSQL test reproduces the deletion deadlock when the lock-order fix is removed and passes with the fix restored.
 - **Still broken / unproven** — Automatic recovery cannot distinguish a reused process ID, and the intermittent navigation warning remains unidentified.
+
+#### Work card: Update landing accents and investigate navigation
+- **Problem / tension** — The landing used pink accents, and dashboard navigation intermittently logged a stream-close warning.
+- **Change / decision** — Replace the landing's pink accents with red. Trace interrupted page responses during repeated dashboard navigation.
+- **Proof** — All 306 tests, lint, typecheck and the production build passed. Desktop and mobile landing checks found no pink classes or horizontal overflow. Repeated dashboard tests reproduced the warning and recorded canceled speculative page requests.
+- **Still broken / unproven** — The warning could not be tied to a specific request. Authenticated browser tests skipped in the final session because test credentials were unavailable.
