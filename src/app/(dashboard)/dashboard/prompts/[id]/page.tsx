@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PromptDetailClient } from '@/components/domain/prompts/prompt-detail-client';
+import { DeletePromptButton } from '@/components/domain/prompts/delete-prompt-button';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
 import {
   loadPromptPage,
@@ -63,6 +64,9 @@ export default async function PromptDetailPage({
           >
             Save first version
           </Link>
+          <div className="max-w-xs mx-auto">
+            <DeletePromptButton promptId={id} />
+          </div>
         </div>
       )}
     </div>

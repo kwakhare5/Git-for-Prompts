@@ -23,6 +23,17 @@ import { MISSING_CREDENTIALS_REASON, hasE2ECredentials, signInWithClerk as signI
 
 test.skip(!hasE2ECredentials(), MISSING_CREDENTIALS_REASON);
 
+test('deletes a prompt before its first version is saved', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/dashboard/new');
+  await page.getByLabel(/prompt name/i).fill(`Empty prompt ${Date.now()}`);
+  await page.getByRole('button', { name: /create prompt/i }).click();
+  await page.waitForURL(/\/dashboard\/prompts\/[^/]+$/, { timeout: 20_000 });
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: /delete prompt/i }).click({ timeout: 5000 });
+  await page.waitForURL(/\/dashboard$/, { timeout: 15_000 });
+});
+
 // ─── Prompt lifecycle (serial: one prompt, created once and cleaned up) ───────
 
 test.describe('Dashboard — prompt lifecycle', () => {
