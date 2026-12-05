@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — The Technical Blueprint (Version 1)
 
-_This document is for HUMANS to read. The AI will only read this when explicitly commanded via `@ZOOM` or when investigating complex database/architecture tasks._
+_Load on demand when changing database schema, security boundaries, or core architecture._
 
 ## 1. PROJECT OVERVIEW & BUSINESS LOGIC
 
