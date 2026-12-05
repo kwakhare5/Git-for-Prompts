@@ -19,7 +19,6 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 ## 3. Project rules
 - Data contract: Drizzle ORM in `src/db/schema.ts` (prompts, versions, test_cases, runs, bundles).
 - Invariants and gotchas:
-  - Graphify First: `graphify-out/graph.json` exists with AST nodes. Inspect `GRAPH_REPORT.md` / `graph.json` before raw grepping.
   - Strict SSRF & Auth Guards: All prompt test executions must route through SSRF guards in `src/lib/security/ssrf.ts` (`validateDestinationUrl()`) and auth checks in `src/lib/api-auth.ts`.
   - [2026-08-10] Direct DB mutations bypassed Clerk user context -> Always assert `getAuthUserId()` before querying Drizzle.
   - [2026-08-12] Unchecked external webhook URLs triggered SSRF warnings -> Route all outbound test requests through `validateDestinationUrl()`.
@@ -64,6 +63,5 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 
 ## 10. Doc map
 - `DESIGN.md`: Visual design specifications and tokens.
-- `GRAPH_REPORT.md`: AST knowledge graph report.
 - `README.md`: Public repo documentation.
 - `JOURNAL.md`: Work log and proofs.
