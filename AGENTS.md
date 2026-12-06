@@ -3,7 +3,7 @@
 Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds project-specific rules. It can make global limits stricter, never looser. Do not repeat global rules here.
 
 ## 1. What this is
-- One-line promise: Version control, staging, diffing, and automated testing studio for AI prompts (Launch Ready).
+- One-line promise: Version control, staging, diffing, and automated testing studio for AI prompts. Portfolio project and resume demo, not a public SaaS.
 - What is out of scope: Live production external webhooks without SSRF validation; mock databases in integration runs.
 
 ## 2. Stack and commands
@@ -42,7 +42,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Specialist skills: `C:\Users\kwakh\.agents\skills\neon-postgres` (Neon/Postgres), `library/stack/vercel-react-best-practices`, `library/ui-and-polish/` (`frontend-ui-engineering`, `accessibility-engineering`), and `library/verify-and-audit/security-audit`.
 
 ## 5. Surfaces and verification
-- Screen or endpoint map: `/#features`, `/#workflow`, `/#about`, `/#faq`, `/about`, `/contact`, `/privacy`, `/developers`, `/sign-in`, `/dashboard`, `/dashboard/new`, `/dashboard/api-keys`, `/dashboard/webhooks`, `/api/v1/prompts`.
+- Screen or endpoint map: `/#features`, `/#workflow`, `/#about`, `/#faq`, `/about`, `/sign-in`, `/dashboard`, `/dashboard/new`, `/dashboard/api-keys`, `/dashboard/webhooks`, `/api/v1/prompts`, `/openapi.json`.
 - Verification skills (project-only): `.agents/skills/full-verify` (test → lint → tsc → build → production E2E on :3100, local Postgres only) and `.agents/skills/visual-verify` (Playwright screenshots at 1440/390 with measured h1/overflow/44px/font checks).
 - Done check: 295/295 passing unit, integration & security tests (`pnpm test`), `pnpm lint`, `pnpm exec tsc --noEmit`, and successful build (`pnpm build`); E2E via `playwright.prod.config.ts` after a build.
 
@@ -60,7 +60,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - `e2e/`: Playwright specs; `playwright.config.ts` (dev :3100) and `playwright.prod.config.ts` (production build :3100).
 
 ## 8. Open decisions
-- Clerk production keys: decision 2026-12-06 is to ship on the development instance until a custom domain exists (Clerk production needs DNS records you control). To finish later: `clerk deploy --domain <domain>`, add DNS records, set live keys in Vercel, redeploy.
+- Clerk stays on the development instance. This is a resume/portfolio demo, so production keys and a custom domain are out of scope.
 
 ## 9. Do not touch
 - Locked migration history and applied schema definitions.

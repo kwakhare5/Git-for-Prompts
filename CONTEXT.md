@@ -112,7 +112,7 @@ src/
 │   │       └── tests/page.tsx           ← Eval test runner
 │   ├── (landing)/
 │   │   └── page.tsx                     ← Marketing page (force-static, sub-50ms TTFB)
-│   ├── about/, contact/, privacy/       ← Static trust anchor pages & security policy
+│   ├── about/                           ← Project story and engineering highlights
 │   ├── not-found.tsx                    ← Machine-readable agent 404 recovery
 │   └── api/
 │       ├── markdown/route.ts            ← AcceptMarkdown content negotiation
@@ -233,15 +233,15 @@ _Package-level checks: `playwright.config.ts` (dev :3100), `playwright.prod.conf
 | 2026-08-09 | Dedicated Auth Canvas & Hide Floating Navbar | Hide floating Navbar on /sign-in and /sign-up; update email input label to 'Email' with 'developer@example.com' placeholder; add '← Back to Home' link |
 | 2026-08-09 | Single-Card Auth UI Redesign & Website Color Alignment | Redesign sign-in/sign-up cards to spacious max-w-md single container (rounded-3xl, bg-[#161619], border-zinc-800) with top logo header inside card, matching website dark charcoal & electric blue color system |
 | 2026-09-06 | Speed Insights Static Edge Caching | Remove await auth() from RootLayout, scope clerkMiddleware strictly to protected routes, enabling sub-50ms Edge cache HIT |
-| 2026-09-06 | Agentic Web Standards & Content Negotiation | Implement Accept: text/markdown negotiation on /, deploy /llms.txt, live MCP discovery manifest, and machine-readable agent 404 recovery |
-| 2026-09-06 | Trust Anchors, OpenAPI 3.1 & Post-Launch Infra | Static /about, /contact, and /privacy trust pages, RFC 9116 security.txt, OpenAPI 3.1 spec at /openapi.json, CORS for /api/v1/*, IndexNow protocol, and in-app dashboard feedback modal |
+| 2026-09-06 | Agentic Web Standards & Content Negotiation | Implement Accept: text/markdown negotiation on /; llms.txt, the MCP manifest and agent-specific 404 recovery were removed 2026-12 with the public-product surface |
+| 2026-09-06 | Trust Anchors, OpenAPI 3.1 & Post-Launch Infra | Static /about, RFC 9116 security.txt, OpenAPI 3.1 spec at /openapi.json, CORS for /api/v1/*, and in-app dashboard feedback modal; /contact, /privacy and the IndexNow key were removed 2026-12 |
 | 2026-09-06 | Content Copy De-Slopping & Terminology Standardization | Overhaul landing page & dashboard copy into direct, human, developer-first language; standardize on 'Prompt' and 'Prompt Bundle' |
 | 2026-12-06 | Neon PostgreSQL cutover | Supabase retired; pooled URL for app traffic, unpooled for Drizzle Kit; tests and E2E refuse hosted hosts |
 | 2026-12-06 | Sans-only type system | Plus Jakarta Sans for every UI element, Instrument Serif 400 for display headings, system mono only for literal code |
 | 2026-12-06 | Dashboard consolidation + blue action colour | One `prompt-repositories-list` module (controls, table, grid) with sortable columns; blue = actions/active, emerald/rose/amber = states |
 | 2026-12-06 | Inert hero replica | Landing hero renders the real dashboard components at a fixed canvas as an `inert` image role; fixture mirrors a populated starter-bundle account |
 | 2026-12-06 | Project verification skills | `.agents/skills/full-verify` and `visual-verify` encode the done-check and measured UI proof |
-| 2026-12-06 | Ship on Clerk development instance | Clerk production needs DNS records on a domain we own; key swap deferred until a custom domain exists |
+| 2026-12-06 | Keep Clerk on the development instance | This is a resume/portfolio demo; production keys and a custom domain are out of scope |
 
 ---
 

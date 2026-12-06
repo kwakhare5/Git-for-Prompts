@@ -229,7 +229,7 @@ export function ApiKeysManager({ initialKeys }: Props) {
                       onClick={() => handleRevoke(key.id)}
                       disabled={deletingId === key.id || isPending}
                       aria-label={`Revoke key "${key.name}"`}
-                      className="min-h-11 px-3 border border-rose-500/30 hover:border-rose-500/60 rounded-lg type-small text-rose-400 hover:text-rose-300 bg-rose-500/10 transition-colors cursor-pointer btn-interactive"
+                      className="btn-danger btn-interactive"
                     >
                       Revoke
                     </button>
