@@ -70,7 +70,7 @@ git-for-prompts/
 │       ├── package.json
 │       └── tsconfig.json
 │
-├── src/                             # Next.js 16.3.1 cloud SaaS app (16 static routes + 9 API route handlers)
+├── src/                             # Next.js 16.3.1 cloud SaaS app (16 pages + 8 API route handlers)
 │   ├── app/
 │   │   ├── (auth)/                  # Route group — auth pages (sign-in, sign-up)
 │   │   ├── (dashboard)/             # Route group — protected app layout
@@ -105,13 +105,13 @@ git-for-prompts/
 │   │       └── cron/regression-tests/ # Scheduled prompt regression evaluator
 │   ├── components/                  # React components
 │   │   ├── domain/                  # Feature domain components
-│   │   │   ├── dashboard/           # prompt-repositories-list.tsx, dashboard-sidebar.tsx
-│   │   │   ├── prompts/             # prompt-editor.tsx, bundle-editor.tsx, version-history.tsx
+│   │   │   ├── dashboard/           # prompt-repositories-list.tsx (single list module: controls, sortable table, grid), dashboard-overview.tsx
+│   │   │   ├── prompts/             # prompt-editor.tsx, bundle-editor.tsx, version-history.tsx, create-sample-prompt-button.tsx
 │   │   │   ├── diff/                # diff-viewer.tsx, compare-runner.tsx
 │   │   │   ├── testing/             # test-runner.tsx, use-test-runner-state.ts
 │   │   │   └── api-keys/            # api-keys-manager.tsx
-│   │   ├── layout/                  # brand-logo.tsx, feedback-modal.tsx, top-header-bar.tsx
-│   │   └── website/                 # Navbar.tsx, DeveloperFooter.tsx, HeroSection.tsx, AboutSection.tsx
+│   │   ├── layout/                  # dashboard-sidebar.tsx (sidebar + shell + drawer), sidebar-user-button.tsx, feedback-modal.tsx, top-header-bar.tsx
+│   │   └── website/                 # Navbar.tsx, DeveloperFooter.tsx, HeroSection.tsx, DashboardHeroScreen.tsx (inert dashboard replica), showcases
 │   ├── db/
 │   │   ├── schema.ts                # Drizzle schema — bundle JSONB column + BOLA indexes
 │   │   ├── index.ts                 # Drizzle client instance
@@ -127,8 +127,11 @@ git-for-prompts/
 │       └── ai.ts                    # Groq + OpenRouter client
 │
 ├── public/                          # Static assets (icon.svg, llms.txt, openapi.json, .well-known/mcp.json)
+├── .agents/skills/                  # Project-only verification skills (full-verify, visual-verify)
 ├── docker-compose.yml               # Local PostgreSQL container configuration
-└── vitest.config.ts                 # Hermetic Vitest test runner configuration (293 passing tests)
+├── playwright.config.ts             # E2E harness — dev server on :3100, local Postgres only
+├── playwright.prod.config.ts        # E2E harness — next start on :3100 after pnpm build
+└── vitest.config.ts                 # Hermetic Vitest test runner configuration (295 passing tests)
 ```
 
 ### Data Flow
@@ -314,3 +317,9 @@ gitforprompts pull <prompt-name>
 | 2026-10 | Module Decomposition & Ponytail Audit | Decomposed oversized files (>250 LOC) into focused single-responsibility modules |
 | 2026-10 | Hermetic Zero-Mock Verification | 150/150 tests pass hermetically in CI without ambient external API keys |
 | 2026-10 | Semantic Git History Curation | Curated 304 commits to 150 clean semantic commits matching engineering timeline |
+| 2026-12 | Neon Postgres cutover | Supabase retired; pooled URL for app traffic, unpooled for Drizzle Kit; tests refuse hosted hosts |
+| 2026-12 | ClerkProvider scoped to `(auth)` + `(dashboard)` layouts | Landing pages ship zero Clerk JS (170 KB vs 599 KB) |
+| 2026-12 | Sans-only type system | Plus Jakarta Sans for all UI, Instrument Serif 400 for display headings, system mono only for literal code |
+| 2026-12 | One dashboard list module + blue action palette | Table/grid/controls merged into `prompt-repositories-list.tsx` with sortable columns; blue marks actions, emerald/rose/amber mark states |
+| 2026-12 | Inert hero replica | Landing hero renders the real dashboard components at a fixed 1440×900 (390×844) canvas as an `inert` image; fixture mirrors a populated starter-bundle account |
+| 2026-12 | Project-only verification skills | `.agents/skills/full-verify` + `visual-verify` encode the done-check and measured UI proof for agents |

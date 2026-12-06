@@ -21,10 +21,26 @@ authenticated dashboard (Clerk). The harness is local-only.
 Note: Next 16 allows only one dev server per project directory. If another
 `next dev` is already running in this repo (for example on port 3000), the
 harness cannot start its own and fails with "Another next dev server is already
-running". Stop that server before running the harness.
+running". Stop that server before running the harness — or use the production
+config below, which starts `next start` and does not take the dev-server lock.
 
 The local PostgreSQL container (`gfp-postgres`, port 5432, database
 `git_for_prompts`) must be running and migrated.
+
+## Production mode
+
+`playwright.prod.config.ts` runs the same specs against a production build
+instead of a dev server:
+
+```bash
+pnpm build
+pnpm exec playwright test --config playwright.prod.config.ts
+```
+
+It starts `pnpm exec next start -p 3100` (build output required first), keeps
+the identical local-database guard and credentials loading, and refuses to run
+against Neon. Use it for the honest done-check; use the default config while
+iterating on code.
 
 ## Dashboard auth requirement
 

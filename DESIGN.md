@@ -28,6 +28,7 @@
 - **Fragile / Fail / Delete**: `rose-300` (`#fca5a5`) with `bg-rose-500/10 border-rose-500/20`
 - **Primary / Info / Active**: `blue-300` (`#93c5fd`) with `bg-blue-500/10 border-blue-500/20`
 - **Credentials / Warning**: `amber-300` (`#fcd34d`) with `bg-amber-500/10 border-amber-500/20`
+- **Action buttons / Active navigation** (`.btn-primary`, active nav + repo rows, row action chips): blue tint — `bg-blue-500/12–15`, `border-blue-500/25–35`, `text-blue-200/300`, hover `bg-blue-500/20`. Blue is the only action accent; one accent per surface, states keep emerald/rose/amber semantics.
 
 ---
 
@@ -79,5 +80,6 @@ No hover lift on data cards; hover changes border colour only. No glow, blur, gr
 - **Spacing scale**: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 80. Card padding 24px, compact rows 16px, grid gaps 16–24px.
 - **Radii**: panels 12px (`rounded-xl`), controls 8px (`rounded-lg`), status chips 6px (`rounded-md`). No `rounded-2xl/3xl` cards.
 - **Surfaces**: one fill (`bg-bg-card`) and one 1px border (`zinc-800/90`) per element. Never nest cards inside cards — use dividers or spacing. No box-shadows on content; only floating layers (dropdowns, modals) may use a border.
-- **Primitives**: `.panel`, `.btn-primary`, `.btn-secondary`, `.btn-ghost` in `globals.css`. New UI should reuse these instead of ad-hoc button classes.
+- **Primitives**: `.panel`, `.btn-primary` (the blue action button), `.btn-secondary`, `.btn-ghost` in `globals.css`. New UI should reuse these instead of ad-hoc button classes. All three primitives carry `focus-visible` blue rings and 44px min height.
 - **States**: every async surface keeps loading, empty and error states; empty states explain the next action in one sentence plus one control.
+- **Landing hero replica**: one framed `.panel` containing the real dashboard shell on a fixed 1440×900 (390×844) canvas, scaled to fit. The canvas is `inert` with a single `role="img"` — no hover affordance, no focusable links, no navigation from inside the preview.
