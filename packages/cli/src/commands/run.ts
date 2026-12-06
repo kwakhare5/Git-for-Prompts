@@ -121,12 +121,17 @@ export async function cmdRun(name: string, options: RunOptions): Promise<void> {
     const bundle: PromptBundle = latest.bundle ?? createBundleFromLegacy(latest.content);
     const modelStr = options.model ?? bundle.modelConfig.model;
 
+    // --model must override the bundle model for execution, not just the evaluator.
+    const runnableBundle: PromptBundle = options.model
+      ? { ...bundle, modelConfig: { ...bundle.modelConfig, model: options.model } }
+      : bundle;
+
     console.log(`\x1b[1mRunning ${testCases.length} test(s) for "${name}" v${latest.versionNumber}\x1b[0m`);
     console.log(`  \x1b[90mProvider: ${providerName}  Model: ${modelStr}\x1b[0m\n`);
 
     // Create provider and run evals
     const provider = createProvider(baseUrl, apiKey, modelStr);
-    const results = await runEvaluations(provider, bundle, testCases);
+    const results = await runEvaluations(provider, runnableBundle, testCases);
 
     // Persist results locally
     const rowsToInsert = results
