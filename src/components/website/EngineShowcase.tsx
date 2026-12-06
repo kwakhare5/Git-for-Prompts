@@ -5,63 +5,6 @@ import React from 'react';
 export function EngineShowcase() {
   return (
     <>
-      {/* 4-Grid Engine Section */}
-      <section id="engine" className="px-4 sm:px-6 max-w-6xl mx-auto mb-16 sm:mb-28">
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16 font-sans">
-          <span className="text-[10px] sm:text-xs font-mono font-bold tracking-widest text-zinc-400 uppercase block mb-2 sm:mb-3">Core capabilities</span>
-          <h2 className="text-2xl sm:text-4xl md:text-5xl font-semibold tracking-normal text-zinc-100 font-serif mb-3 sm:mb-4 [text-wrap:balance]">
-            Built for developers who ship AI to production
-          </h2>
-          <p className="text-zinc-400 text-xs sm:text-base font-sans">
-            Version control your prompts, model settings, and structured outputs without cloud lock-in.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 font-sans">
-          
-          <div className="bg-bg-card p-5 sm:p-8 rounded-2xl border border-zinc-800/90 card-interactive hover:border-zinc-700">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 flex items-center justify-center font-mono font-bold mb-3 sm:mb-4 text-xs sm:text-base">
-              01
-            </div>
-            <h3 className="text-base sm:text-xl font-bold text-zinc-100 mb-1.5 sm:mb-2 font-mono">Saved versions</h3>
-            <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans">
-              Every save creates a new version with full change history. Roll back instantly or view changes side-by-side.
-            </p>
-          </div>
-
-          <div className="bg-bg-card p-5 sm:p-8 rounded-2xl border border-zinc-800/90 card-interactive hover:border-zinc-700">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-500/10 text-blue-300 border border-blue-500/20 flex items-center justify-center font-mono font-bold mb-3 sm:mb-4 text-xs sm:text-base">
-              02
-            </div>
-            <h3 className="text-base sm:text-xl font-bold text-zinc-100 mb-1.5 sm:mb-2 font-mono">Offline SQLite storage</h3>
-            <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans">
-              The CLI runs completely offline in your terminal using local SQLite. No cloud account required.
-            </p>
-          </div>
-
-          <div className="bg-bg-card p-5 sm:p-8 rounded-2xl border border-zinc-800/90 card-interactive hover:border-zinc-700">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/20 flex items-center justify-center font-mono font-bold mb-3 sm:mb-4 text-xs sm:text-base">
-              03
-            </div>
-            <h3 className="text-base sm:text-xl font-bold text-zinc-100 mb-1.5 sm:mb-2 font-mono">Everything versioned together</h3>
-            <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans">
-              Keep your system prompt, model settings, and response schemas saved together in one place.
-            </p>
-          </div>
-
-          <div className="bg-bg-card p-5 sm:p-8 rounded-2xl border border-zinc-800/90 card-interactive hover:border-zinc-700">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-500/10 text-blue-300 border border-blue-500/20 flex items-center justify-center font-mono font-bold mb-3 sm:mb-4 text-xs sm:text-base">
-              04
-            </div>
-            <h3 className="text-base sm:text-xl font-bold text-zinc-100 mb-1.5 sm:mb-2 font-mono">Secure team sync</h3>
-            <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans">
-              Push prompt versions to the web dashboard and serve them to your apps using secure API keys.
-            </p>
-          </div>
-
-        </div>
-      </section>
-
       {/* CLI Command Showcase */}
       <section id="cli" className="px-4 sm:px-6 max-w-5xl mx-auto mb-16 sm:mb-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -87,10 +30,10 @@ export function EngineShowcase() {
               <span className="ml-auto text-[10px]">zsh — gitforprompts diff</span>
             </div>
 
-            <p className="text-emerald-300 font-bold mb-2 text-[11px] sm:text-xs truncate">$ gitforprompts diff prompt-v1 prompt-v2</p>
+            <p className="text-emerald-300 font-bold mb-2 text-[11px] sm:text-xs truncate">$ gitforprompts diff security-audit 1 2</p>
             <div className="space-y-1 bg-bg-panel p-3 rounded border border-zinc-800 text-[10px] sm:text-[11px] leading-relaxed overflow-x-auto">
-              <p className="text-zinc-400 truncate">--- prompt-v1 (2026-08-06)</p>
-              <p className="text-zinc-400 truncate">+++ prompt-v2 (2026-08-07)</p>
+              <p className="text-zinc-400 truncate">--- security-audit v1 (2026-08-06)</p>
+              <p className="text-zinc-400 truncate">+++ security-audit v2 (2026-08-07)</p>
               <p className="text-rose-300 bg-rose-500/10 p-0.5 rounded whitespace-nowrap">- systemPrompt: &quot;You are a helper.&quot;</p>
               <p className="text-emerald-300 bg-emerald-500/10 p-0.5 rounded whitespace-nowrap">+ systemPrompt: &quot;You are a strict code reviewer.&quot;</p>
               <p className="text-emerald-300 bg-emerald-500/10 p-0.5 rounded whitespace-nowrap">+ tools: [&quot;run_static_analysis&quot;, &quot;lint_check&quot;]</p>
@@ -100,21 +43,12 @@ export function EngineShowcase() {
         </div>
       </section>
 
-      {/* Creator Engineering Note */}
+      {/* Maintainer Note */}
       <section className="px-4 sm:px-6 max-w-3xl mx-auto mb-16 sm:mb-28 text-center font-sans">
-        <blockquote className="text-xl sm:text-2xl md:text-3xl font-serif font-semibold tracking-normal text-zinc-100 leading-snug sm:leading-tight mb-5 sm:mb-6 [text-wrap:balance]">
-          &ldquo;Treat prompts like production code: version them, diff them, and test them in your terminal before they hit production.&rdquo;
-        </blockquote>
-
-        <div className="flex items-center justify-center gap-3 font-mono">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-bg-card text-emerald-300 font-bold flex items-center justify-center text-xs border border-zinc-800">
-            KW
-          </div>
-          <div className="text-left">
-            <div className="text-xs font-bold text-zinc-200">Karan Wakhare</div>
-            <div className="text-[11px] text-zinc-500">Creator &bull; Git for Prompts</div>
-          </div>
-        </div>
+        <p className="text-xl sm:text-2xl md:text-3xl font-serif font-semibold tracking-normal text-zinc-100 leading-snug sm:leading-tight mb-4 [text-wrap:balance]">
+          The rule behind the tool: treat prompts like production code. Version them, diff them, and test them in your terminal before they ship.
+        </p>
+        <p className="text-[11px] sm:text-xs font-mono text-zinc-500">Karan Wakhare, maintainer</p>
       </section>
     </>
   );

@@ -15,16 +15,16 @@ export function PromptStudioShowcase() {
             PROMPT EVALUATION SUITE
           </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-normal text-zinc-100 font-serif mb-3 sm:mb-4 leading-tight [text-wrap:balance]">
-            Test &amp; Evaluate prompt bundles before pushing
+            Test and evaluate prompt bundles before pushing
           </h2>
           <p className="text-zinc-400 text-xs sm:text-sm mb-6 leading-relaxed font-sans">
-            Run test cases against dual AI models (Groq &amp; OpenRouter). Validate variable interpolations and strict Zod JSON output schemas.
+            Run test cases against Groq, with OpenRouter as the fallback. Validate variable interpolation and strict Zod JSON output schemas.
           </p>
 
           <ul className="space-y-2.5 sm:space-y-3 mb-6 sm:mb-8 text-xs font-medium text-zinc-300 font-mono">
             <li className="flex items-center gap-2">
               <CheckIcon className="w-4 h-4 text-emerald-300 shrink-0" />
-              <span>Dual-Model Benchmark (Groq Llama 3.3 + Claude 3.5)</span>
+              <span>Groq execution with OpenRouter fallback</span>
             </li>
             <li className="flex items-center gap-2">
               <CheckIcon className="w-4 h-4 text-emerald-300 shrink-0" />
@@ -36,7 +36,7 @@ export function PromptStudioShowcase() {
             </li>
             <li className="flex items-center gap-2">
               <CheckIcon className="w-4 h-4 text-emerald-300 shrink-0" />
-              <span>Zero Key Storage — Direct User Provider Keys</span>
+              <span>Your provider keys stay in your environment</span>
             </li>
           </ul>
 
@@ -44,7 +44,7 @@ export function PromptStudioShowcase() {
             href="/dashboard"
             className="w-full sm:w-auto bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold font-mono px-5 py-2.5 rounded-xl shadow-xs btn-interactive inline-flex items-center justify-center min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
-            Run Local Evals →
+            Open dashboard →
           </Link>
         </div>
 
@@ -55,7 +55,7 @@ export function PromptStudioShowcase() {
             <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-zinc-800 flex items-center justify-between font-bold text-zinc-200">
               <div className="flex items-center gap-2 min-w-0">
                 <TerminalIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-300 shrink-0" />
-                <span className="truncate text-[11px] sm:text-xs">gitforprompts run test-suite --all</span>
+                <span className="truncate text-[11px] sm:text-xs">gitforprompts run security-audit</span>
               </div>
               <span className="text-zinc-400 text-[10px] bg-bg-panel px-2 py-0.5 rounded border border-zinc-800 font-mono font-bold tracking-wider shrink-0">
                 Sample run
