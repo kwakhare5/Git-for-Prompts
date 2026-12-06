@@ -67,7 +67,11 @@ export function WebhooksClient({ webhooks: initialWebhooks }: WebhooksClientProp
       {newSecret && (
         <div className="p-5 rounded-2xl border border-emerald-500/30 bg-bg-card flex flex-col gap-3 font-sans shadow-xl">
           <p className="text-sm font-bold text-emerald-300 font-mono">Webhook Created — Copy Secret Now</p>
-          <p className="text-xs text-zinc-400 font-sans">Used to verify HMAC-SHA256 headers. This secret is shown only once.</p>
+          <p className="text-xs text-zinc-400 font-sans">
+            Signatures are <span className="font-mono text-zinc-300">sha256=&lt;hmac&gt;</span>, where
+            the HMAC is HMAC-SHA256 of the raw request body keyed by the SHA-256 hash of this secret.
+            Recipients must hash the secret once before verifying, and this secret is shown only once.
+          </p>
           <div className="flex items-center gap-2 mt-1">
             <code className="flex-1 text-xs font-mono text-zinc-200 bg-bg-page border border-zinc-800 rounded-xl px-3 py-2 break-all">
               {newSecret}
