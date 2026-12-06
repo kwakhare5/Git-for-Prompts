@@ -112,8 +112,8 @@ export default async function DashboardPage() {
         totalKeys,
       }}
       emptyState={
-        <div className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+        <div className="panel p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="type-h3 text-zinc-100">No prompts yet</h2>
               <p className="type-small text-zinc-400 max-w-md">
@@ -128,9 +128,9 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-zinc-800 bg-bg-page p-5 space-y-3">
+          <div className="border-t border-zinc-800/80 pt-5 space-y-3">
             <div className="type-label text-zinc-500">CLI quickstart</div>
-            <div className="space-y-2 type-small text-zinc-300 font-mono">
+            <div className="space-y-2 type-small font-mono">
               <div>
                 <span className="text-zinc-500 select-none">$ </span>
                 <span className="text-zinc-100">npx gitforprompts init my-prompt-repo</span>

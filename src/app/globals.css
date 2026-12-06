@@ -144,17 +144,26 @@ body {
   min-height: 2.75rem;
   padding-inline: 1rem;
   border-radius: 0.5rem;
-  background-color: #f4f4f5;
-  color: #09090b;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background-color: rgba(59, 130, 246, 0.12);
+  color: #bfdbfe;
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 150ms var(--ease-out-custom);
+  transition: background-color 150ms var(--ease-out-custom), border-color 150ms var(--ease-out-custom);
 }
 
 .btn-primary:hover {
-  background-color: #ffffff;
+  background-color: rgba(59, 130, 246, 0.2);
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-ghost:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
 }
 
 .btn-secondary {
@@ -293,12 +302,17 @@ body {
   }
 }
 
+/* Clerk avatar trigger: meet the 44px touch-target rule */
+.cl-userButtonTrigger .cl-avatarBox {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
 /* Custom Thin Dark Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: #121214;
 }

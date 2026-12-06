@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { ClerkProvider } from "@clerk/nextjs";
 import { getAuthUserId } from "@/lib/auth";
 import { db } from "@/db";
-import { prompts } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { prompts, versions } from "@/db/schema";
+import { eq, desc, count } from "drizzle-orm";
 import { DashboardShell, DashboardSidebar } from "@/components/layout/dashboard-sidebar";
 import { TopHeaderBar } from "@/components/layout/top-header-bar";
 
@@ -19,9 +19,12 @@ export default async function DashboardLayout({
     .select({
       id: prompts.id,
       name: prompts.name,
+      versionCount: count(versions.id),
     })
     .from(prompts)
+    .leftJoin(versions, eq(versions.promptId, prompts.id))
     .where(eq(prompts.ownerId, userId))
+    .groupBy(prompts.id, prompts.name, prompts.updatedAt)
     .orderBy(desc(prompts.updatedAt));
 
   const shell = (
