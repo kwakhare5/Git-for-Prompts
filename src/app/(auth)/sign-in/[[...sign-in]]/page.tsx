@@ -3,7 +3,7 @@ import Link from "next/link";
 import { clerkAppearance } from "@/lib/clerk-appearance";
 import { Lock } from "lucide-react";
 
-export const metadata = { title: "Sign In · Git for Prompts" };
+export const metadata = { title: "Sign In" };
 
 const hasClerkKeys = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
