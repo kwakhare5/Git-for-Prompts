@@ -4,10 +4,58 @@ import React, { useEffect, useRef, useState } from 'react';
 import { DashboardSidebar, DashboardShell } from '@/components/layout/dashboard-sidebar';
 import { TopHeaderBar } from '@/components/layout/top-header-bar';
 import { DashboardOverview } from '@/components/domain/dashboard/dashboard-overview';
-import { DEMO_PROMPTS } from './hero-preview/types';
+import type { PromptWithStats } from '@/components/domain/dashboard/prompt-repositories-list';
 
 const DESKTOP_FRAME = { width: 1440, height: 900 };
 const MOBILE_FRAME = { width: 390, height: 844 };
+
+/**
+ * Exactly what the local sample account holds after "Initialize starter
+ * bundle" plus a few realistic neighbours, so every list state appears:
+ * public/private, with/without evals, and a spread of versions.
+ */
+const DEMO_PROMPTS: PromptWithStats[] = [
+  {
+    id: 'demo-1',
+    name: 'code-reviewer-v3',
+    description: 'Senior Automated Code Reviewer & Static Analysis Engine.',
+    versionCount: 1,
+    testsPassed: 0,
+    testsTotal: 0,
+    isPublic: false,
+    updatedAt: '2026-12-06T21:30:00.000Z',
+  },
+  {
+    id: 'demo-2',
+    name: 'support-triage-agent',
+    description: 'Classifies inbound support tickets and drafts a first reply with refund guardrails.',
+    versionCount: 6,
+    testsPassed: 22,
+    testsTotal: 24,
+    isPublic: true,
+    updatedAt: '2026-12-06T19:30:00.000Z',
+  },
+  {
+    id: 'demo-3',
+    name: 'release-notes-writer',
+    description: 'Turns merged pull requests into grouped release notes.',
+    versionCount: 2,
+    testsPassed: 0,
+    testsTotal: 0,
+    isPublic: false,
+    updatedAt: '2026-12-04T18:30:00.000Z',
+  },
+  {
+    id: 'demo-4',
+    name: 'sql-optimizer',
+    description: 'Rewrites slow Postgres queries with EXPLAIN-aware suggestions.',
+    versionCount: 1,
+    testsPassed: 8,
+    testsTotal: 9,
+    isPublic: false,
+    updatedAt: '2026-12-02T22:30:00.000Z',
+  },
+];
 
 function buildDemoStats() {
   const totalVersions = DEMO_PROMPTS.reduce((sum, prompt) => sum + prompt.versionCount, 0);
@@ -26,8 +74,8 @@ const DEMO_STATS = buildDemoStats();
 /**
  * Landing preview of the studio. Renders the real dashboard shell and
  * overview components with demo data inside a fixed viewport canvas
- * (1440×900 on desktop, 390×844 on phones) and scales the canvas to the
- * available width so the replica never stretches.
+ * (1440×900 on desktop, 390×844 on phones), scaled to the available width.
+ * The canvas is inert: it is a picture of the product, not a sandbox.
  */
 export function DashboardHeroScreen() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -61,21 +109,6 @@ export function DashboardHeroScreen() {
   return (
     <section className="section-shell mt-6 mb-4">
       <div className="panel overflow-hidden">
-        {/* Frame chrome: real URL, honest demo label */}
-        <div className="flex items-center justify-between gap-3 border-b border-zinc-800/90 bg-bg-page px-4 py-2.5">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex gap-1.5 shrink-0" aria-hidden="true">
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-            </div>
-            <span className="type-small text-zinc-500 truncate">
-              gitforprompts.vercel.app/dashboard
-            </span>
-          </div>
-          <span className="type-small text-zinc-500 shrink-0">Demo data</span>
-        </div>
-
         {/* Fixed viewport canvas, scaled to fit */}
         <div
           ref={containerRef}
@@ -89,7 +122,9 @@ export function DashboardHeroScreen() {
               height: isDesktop ? DESKTOP_FRAME.height : MOBILE_FRAME.height,
               transform: `scale(${layout.scale})`,
             }}
-            aria-label="Preview of the Git for Prompts dashboard with demo data"
+            role="img"
+            aria-label="Preview of the Git for Prompts dashboard showing example prompt repositories"
+            inert
           >
             <DashboardShell prompts={DEMO_PROMPTS}>
               <div className="flex h-full bg-bg-page text-zinc-100 font-sans">
