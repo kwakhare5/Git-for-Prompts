@@ -1,0 +1,63 @@
+# E2E tests
+
+Playwright specs that exercise the real app: public landing page and the
+authenticated dashboard (Clerk). The harness is local-only.
+
+## How it runs
+
+`playwright.config.ts` starts the dev server itself; do not start one manually.
+
+- Command: `pnpm exec next dev -p 3100`
+- URL / `baseURL`: `http://localhost:3100`
+- `reuseExistingServer: false` — port 3100 must be free, or the run fails.
+- `DATABASE_URL` is forced to
+  `postgresql://postgres:postgres@localhost:5432/git_for_prompts` in the
+  dev-server environment. This overrides the Neon URL that lives in
+  `.env.local` (Next.js never overwrites an existing process env value).
+- A config-load guard resolves the effective `DATABASE_URL`
+  (webServer override > `process.env` > `.env.local`) and throws before any
+  test runs if the host is not `localhost` / `127.0.0.1` / `::1`, or if it is a
+  `neon.tech` host. Tests never touch the hosted Neon database.
+
+The local PostgreSQL container (`gfp-postgres`, port 5432, database
+`git_for_prompts`) must be running and migrated.
+
+## Dashboard auth requirement
+
+Dashboard specs sign in through Clerk. They need a dedicated test user with
+**password sign-in enabled** on the Clerk development instance:
+
+- `E2E_TEST_EMAIL`
+- `E2E_TEST_PASSWORD`
+
+Put them in the environment or in `.env.local` (the config reads `.env.local`
+for these two keys only; values are never printed).
+
+There is no auth bypass and the middleware is not weakened. If the variables
+are missing, every test in `e2e/dashboard.spec.ts` is reported as **skipped**
+with the reason "Missing E2E_TEST_EMAIL / E2E_TEST_PASSWORD ..." — it is not
+silently passed. If Clerk does not offer a password step for the user, the
+spec fails with a message saying the user must allow password sign-in.
+
+## Commands
+
+```bash
+pnpm exec playwright install chromium   # once, if browsers are missing
+pnpm exec playwright test               # all specs (starts the dev server)
+pnpm exec playwright test e2e/landing-page.spec.ts
+pnpm exec playwright test e2e/dashboard.spec.ts
+pnpm exec playwright test --reporter=list   # console output with skip reasons
+```
+
+The default reporter is HTML; open `playwright-report/index.html` for details.
+
+## Test data
+
+- Prompts are created as `E2E Test Prompt <timestamp>` and deleted by the last
+  test of the serial lifecycle block (the dashboard UI supports deletion, via a
+  native confirm dialog).
+- API keys are created as `E2E Key <timestamp>` and revoked in the same test
+  (two-step Revoke/Confirm), which also acts as cleanup.
+- If a run is interrupted before cleanup, the local database keeps the leftover
+  prompt/key. That is safe: delete it from `/dashboard` or re-create the local
+  database. Never point the harness at Neon.
