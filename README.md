@@ -299,7 +299,6 @@ webhooks
 | `pnpm dev` | Start local Next.js development server with Turbopack |
 | `pnpm build` | Build `@gfp/core` and compile Next.js production build |
 | `pnpm test` | Run complete Vitest suite (unit, BOLA security, and real DB integration) |
-| `pnpm test:unit` | Run fast zero-network unit tests |
 | `pnpm lint` | Run ESLint validation across the workspace |
 | `pnpm db:push` | Push Drizzle schema changes directly to PostgreSQL |
 | `pnpm kill` | Terminate dangling processes on development ports 3000 and 3001 |
@@ -352,7 +351,8 @@ pnpm test src/lib/__tests__/authorization-bola.test.ts
 1. Connect your repository to Vercel.
 2. In Project Settings, set Build Command to `pnpm build`.
 3. Add the required environment variables:
-   - `DATABASE_URL`: Hosted PostgreSQL connection string (Supabase, Neon, or AWS RDS).
+   - `DATABASE_URL`: Neon pooled PostgreSQL connection string (`-pooler` host).
+   - `DATABASE_URL_UNPOOLED`: Neon direct connection string, used by Drizzle Kit for migrations.
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` & `CLERK_SECRET_KEY`: Production Clerk keys (`pk_live_...`).
    - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`: Upstash Redis instance.
 4. Deploy.

@@ -7,14 +7,14 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - What is out of scope: Live production external webhooks without SSRF validation; mock databases in integration runs.
 
 ## 2. Stack and commands
-- Stack: Next.js 16.3.1 (Turbopack + App Router), React 19.2.8, TypeScript 6.0, Tailwind CSS v4 (`@tailwindcss/postcss` 4.3.3) + Monaco Editor, PostgreSQL (`postgres` 3.4.9) + Drizzle ORM (`drizzle-orm` 0.45.2, `drizzle-kit` 0.31.10), Clerk (`@clerk/nextjs` 7.7.9), Upstash Redis (`@upstash/ratelimit`), Vitest 4.1.11, Playwright. Monorepo via pnpm (`@gfp/core` & `gitforprompts` CLI).
+- Stack: Next.js 16.3.1 (Turbopack + App Router), React 19.2.8, TypeScript 6.0, Tailwind CSS v4 (`@tailwindcss/postcss` 4.3.3) + Monaco Editor, Neon PostgreSQL (`postgres` 3.4.9) + Drizzle ORM (`drizzle-orm` 0.45.2, `drizzle-kit` 0.31.10), Clerk (`@clerk/nextjs` 7.7.9), Upstash Redis (`@upstash/ratelimit`), Vitest 4.1.11, Playwright. Monorepo via pnpm (`@gfp/core` & `gitforprompts` CLI).
 - Install: `pnpm install`
 - Dev server: `pnpm dev`
-- Test: `pnpm test` (or `pnpm test:unit` for fast zero-network unit & security suite)
+- Test: `pnpm test` (unit, security and real-Postgres integration suite)
 - Build: `pnpm build`
 - Lint / typecheck: `pnpm lint`
 - Database / seed: `pnpm db:push`
-- Environment variable names: `DATABASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. No secrets or values.
+- Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. No secrets or values.
 
 ## 3. Project rules
 - Data contract: Drizzle ORM in `src/db/schema.ts` (prompts, versions, test_cases, runs, bundles).
@@ -36,7 +36,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Monaco Editor Theme Sync: Monaco editor tokens must sync with `globals.css` and `DESIGN.md`.
 - Anti-AI Slop: High contrast typography, calibrated Lucide icons (`strokeWidth={1.5}`), clean spacing.
 - Handle loading, empty and error states for every async call.
-- Specialist library skills (`C:\Users\kwakh\.agents\docs\SKILL-CATALOG.md`): `library/stack/` (`vercel-react-best-practices`, `supabase-postgres-best-practices`), `library/ui-and-polish/` (`frontend-ui-engineering`, `accessibility-engineering`), and `library/verify-and-audit/security-audit`.
+- Specialist skills: `C:\Users\kwakh\.agents\skills\neon-postgres` (Neon/Postgres), `library/stack/vercel-react-best-practices`, `library/ui-and-polish/` (`frontend-ui-engineering`, `accessibility-engineering`), and `library/verify-and-audit/security-audit`.
 
 ## 5. Surfaces and verification
 - Screen or endpoint map: `/#features`, `/#workflow`, `/#about`, `/#faq`, `/about`, `/contact`, `/privacy`, `/dashboard`, `/prompts`, `/api/prompts`.

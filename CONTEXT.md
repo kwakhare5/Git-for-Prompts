@@ -190,7 +190,7 @@ src/
 | Date | Decision | Why |
 |------|---------|-----|
 | — | Drizzle ORM over Prisma | Better raw SQL control, lighter weight |
-| — | Clerk over Supabase Auth | Simpler setup, built-in UI components |
+| — | Clerk for authentication | Simpler setup, built-in UI components |
 | — | Immutable versions table | Git-style history — safe, auditable, no data loss |
 | — | Groq primary, OpenRouter fallback | Groq speed + OpenRouter model variety as backup |
 | — | API keys as SHA-256 only (no bcrypt) | 128-bit entropy keys make bcrypt unnecessary; SHA-256 is O(1) and collision-safe |
