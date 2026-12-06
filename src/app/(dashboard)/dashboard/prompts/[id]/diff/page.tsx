@@ -16,7 +16,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return promptPageMetadata(id, (name) => (name ? `Diff — ${name}` : 'Diff'), 'Diff · Git for Prompts');
+  return promptPageMetadata(id, (name) => (name ? `Diff — ${name}` : 'Diff'), 'Diff');
 }
 
 export default async function DiffPage({

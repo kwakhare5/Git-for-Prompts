@@ -13,7 +13,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return promptPageMetadata(id, (name) => (name ? `Tests — ${name}` : 'Tests'), 'Tests · Git for Prompts');
+  return promptPageMetadata(id, (name) => (name ? `Tests — ${name}` : 'Tests'), 'Tests');
 }
 
 export default async function TestsPage({

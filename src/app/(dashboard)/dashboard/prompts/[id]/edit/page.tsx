@@ -18,7 +18,7 @@ export async function generateMetadata({
   return promptPageMetadata(
     id,
     (name) => (name ? `Edit — ${name}` : 'Edit Prompt'),
-    'Edit Prompt · Git for Prompts'
+    'Edit Prompt'
   );
 }
 

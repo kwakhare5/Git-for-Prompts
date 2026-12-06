@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { PageShell } from '@/components/website/PageShell';
 
 export const metadata: Metadata = {
-  title: 'Contact Git for Prompts',
+  title: 'Contact',
   description: 'Get in touch with the Git for Prompts core maintainers, report bugs, ask security questions, or contribute.',
   alternates: {
     canonical: 'https://gitforprompts.vercel.app/contact',

@@ -19,7 +19,7 @@ export async function generateMetadata({
   return promptPageMetadata(
     id,
     (name) => (name ? `Compare — ${name}` : 'Compare'),
-    'Compare · Git for Prompts'
+    'Compare'
   );
 }
 

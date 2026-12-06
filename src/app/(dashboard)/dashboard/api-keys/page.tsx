@@ -6,7 +6,7 @@ import { ApiKeysManager } from '@/components/domain/api-keys/api-keys-manager';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'API Keys · Git for Prompts',
+  title: 'API Keys',
   description: 'Generate and manage API keys to fetch your prompts programmatically.',
 };
 

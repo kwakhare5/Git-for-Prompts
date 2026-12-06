@@ -5,7 +5,7 @@ import { PageShell } from '@/components/website/PageShell';
 import { EndpointsSection } from './endpoints-section';
 
 export const metadata: Metadata = {
-  title: 'Developer Portal & API Reference | Git for Prompts',
+  title: 'Developer Portal & API Reference',
   description:
     'Complete developer documentation for Git for Prompts: CLI commands, REST API v1 endpoints, RFC rate limiting, 90-day deprecation policy, and Model Context Protocol (MCP) server configuration.',
   alternates: {
