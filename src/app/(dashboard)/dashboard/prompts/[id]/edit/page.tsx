@@ -57,12 +57,12 @@ export default async function EditPromptPage({
           <h1 className="type-page-title text-zinc-100 flex items-center gap-2">
             Edit Bundle
             {latestVersion && (
-              <span className="type-label font-semibold text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">
+              <span className="type-label font-semibold text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-md">
                 v{latestVersion.versionNumber}
               </span>
             )}
           </h1>
-          <p className="type-small text-zinc-400 font-mono mt-0.5">
+          <p className="type-small text-zinc-400 mt-0.5">
             {latestVersion
               ? `New commit snapshot · basing on v${latestVersion.versionNumber}`
               : 'Initial commit snapshot'}

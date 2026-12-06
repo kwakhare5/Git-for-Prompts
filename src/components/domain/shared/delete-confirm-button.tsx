@@ -47,7 +47,7 @@ export function DeleteConfirmButton({
     <button
       onClick={() => setConfirming(true)}
       aria-label={ariaLabel}
-      className="p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-zinc-400 hover:text-rose-400 rounded tab-interactive"
+      className="p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-zinc-400 hover:text-rose-400 rounded-lg tab-interactive"
     >
       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
     </button>

@@ -7,7 +7,6 @@ import { usePathname } from 'next/navigation';
 import { FeedbackModal } from './feedback-modal';
 import { BadgeVersion, Tooltip } from '@/components/website/ui-tokens';
 import {
-  Home,
   LayoutDashboard,
   PlusCircle,
   Key,
@@ -48,8 +47,7 @@ export function DashboardSidebar({ prompts = [], isDemo = false, className, onNa
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const navItems = [
-    { label: 'Home', href: '/', icon: Home },
-    { label: 'Overview', href: '/dashboard', icon: LayoutDashboard },
+    { label: 'Prompts', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Create prompt', href: '/dashboard/new', icon: PlusCircle },
     { label: 'API keys', href: '/dashboard/api-keys', icon: Key },
     { label: 'Webhooks', href: '/dashboard/webhooks', icon: Webhook },
@@ -77,14 +75,13 @@ export function DashboardSidebar({ prompts = [], isDemo = false, className, onNa
               alt="Git for Prompts Logo"
               width={28}
               height={28}
-              className="w-7 h-7 rounded-lg shrink-0 shadow-md group-hover:scale-105 transition-transform"
+              className="w-7 h-7 rounded-lg shrink-0"
             />
             {!isCollapsed && (
               <div className="min-w-0">
                 <span className="font-bold text-sm tracking-tight text-zinc-100 block truncate group-hover:text-white">
                   Git for Prompts
                 </span>
-                <span className="type-label text-zinc-400 block">Workspace Studio</span>
               </div>
             )}
           </Link>
@@ -132,9 +129,9 @@ export function DashboardSidebar({ prompts = [], isDemo = false, className, onNa
         </nav>
 
         {/* Prompt Repositories Subtree */}
-        {!isCollapsed && (
+        {!isCollapsed && prompts.length > 0 && (
           <div className="pt-4 border-t border-zinc-800/80 space-y-2">
-            <div className="flex items-center justify-between gap-2 type-label text-zinc-500 uppercase px-1">
+            <div className="flex items-center justify-between gap-2 type-label text-zinc-500 px-1">
               <span className="flex items-center gap-1.5">
                 <FolderGit2 className="w-3 h-3 text-zinc-400" strokeWidth={1.5} />
                 Repositories ({prompts.length})
@@ -192,9 +189,8 @@ export function DashboardSidebar({ prompts = [], isDemo = false, className, onNa
               <span className="flex items-center gap-1">
                 <Terminal className="w-3 h-3 text-zinc-300" strokeWidth={1.5} /> CLI Tool
               </span>
-              <span className="bg-bg-panel border border-zinc-800 px-1 rounded text-zinc-400 type-label">Offline</span>
             </div>
-            <code className="text-zinc-200 block truncate type-label">$ npx gitforprompts init</code>
+            <code className="text-zinc-200 block truncate font-mono text-xs">$ npx gitforprompts init</code>
           </div>
         )}
 
@@ -316,10 +312,10 @@ export function DashboardShell({
             aria-modal="true"
             aria-label="Workspace navigation"
             tabIndex={-1}
-            className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-bg-card border-r border-zinc-800/90 shadow-2xl flex flex-col overflow-hidden outline-none"
+            className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-bg-card border-r border-zinc-800/90 flex flex-col overflow-hidden outline-none"
           >
             <div className="flex items-center justify-between gap-2 px-2 py-1 border-b border-zinc-800/80">
-              <span className="type-label text-zinc-400 uppercase pl-2">Navigation</span>
+              <span className="type-label text-zinc-400 pl-2">Navigation</span>
               <button
                 type="button"
                 onClick={closeMobileSidebar}

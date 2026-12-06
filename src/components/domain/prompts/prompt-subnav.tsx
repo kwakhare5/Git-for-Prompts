@@ -31,16 +31,16 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
           <Link
             key={tab.href}
             href={tab.href}
-            className={`flex items-center gap-1.5 px-3.5 min-h-11 rounded-xl font-semibold tab-interactive shrink-0 ${
+            className={`flex items-center gap-1.5 px-3.5 min-h-11 rounded-lg font-semibold tab-interactive shrink-0 ${
               isActive
-                ? 'bg-zinc-100/10 text-zinc-100 border border-zinc-800 shadow-xs'
+                ? 'bg-zinc-100/10 text-zinc-100 border border-zinc-800'
                 : 'text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel'
             }`}
           >
             <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{tab.label}</span>
             {tab.count !== undefined && tab.count > 0 && (
-              <span className="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded type-number">
+              <span className="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded-md type-number">
                 {tab.count}
               </span>
             )}

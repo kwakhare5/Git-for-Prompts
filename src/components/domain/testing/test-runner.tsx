@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { TestCaseCard } from './test-case-card';
 import { createTestCase } from '@/lib/actions/tests';
 import { formatVersionLabel } from '@/lib/format-version-label';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, FlaskConical } from 'lucide-react';
 import { useTestRunnerState, type TestCase, type Version } from './use-test-runner-state';
 
 type TestRunnerProps = {
@@ -82,10 +82,10 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
             <select
               value={selectedVersionId}
               onChange={(e) => setSelectedVersionId(e.target.value)}
-              className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
+              className="cursor-pointer appearance-none rounded-lg border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
             >
               {versions.map((v) => (
-                <option key={v.id} value={v.id} className="bg-bg-page text-zinc-100 font-mono">
+                <option key={v.id} value={v.id} className="bg-bg-page text-zinc-100">
                   {formatVersionLabel(v)}
                 </option>
               ))}
@@ -94,17 +94,17 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 font-mono">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={() => setShowForm((prev) => !prev)}
-            className="min-h-11 px-3.5 border border-zinc-800 rounded-xl type-small text-zinc-200 hover:text-white bg-bg-panel hover:bg-zinc-700 font-semibold btn-interactive"
+            className="btn-secondary btn-interactive"
           >
             {showForm ? 'Cancel' : '+ Add Test Case'}
           </button>
           <button
             onClick={handleRunTests}
             disabled={isRunning || testCases.length === 0 || !selectedVersionId}
-            className="min-h-11 px-4 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold shadow-xs btn-interactive disabled:opacity-50"
+            className="btn-primary btn-interactive disabled:opacity-50"
           >
             {isRunning ? 'Running Evals…' : '▶ Run All Evals'}
           </button>
@@ -113,22 +113,22 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
 
       {/* Run error banner */}
       {runError && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 type-small text-rose-300 font-mono">
+        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 type-small text-rose-300">
           ✕ {runError}
         </div>
       )}
 
       {/* Score summary */}
       {hasResults && (
-        <div className="rounded-2xl border border-zinc-800/90 bg-bg-card p-5 space-y-3 shadow-xl">
-          <div className="flex items-center justify-between font-mono gap-3 flex-wrap">
+        <div className="panel p-5 space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-baseline gap-2.5">
               <span className="type-number text-2xl text-zinc-100">
                 {passedCount}/{testCases.length}
               </span>
               <span className="type-label text-zinc-400">Assertions Passed</span>
               {selectedVersion && (
-                <span className="font-mono type-label bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded ml-2 font-semibold">
+                <span className="type-label bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-md ml-2 font-semibold">
                   v{selectedVersion.versionNumber}
                 </span>
               )}
@@ -147,7 +147,7 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
       {showForm && (
         <form
           onSubmit={handleSubmit(onAddSubmit)}
-          className="rounded-2xl border border-zinc-800/90 bg-bg-card p-5 space-y-4 font-mono shadow-xl"
+          className="panel p-5 space-y-4"
         >
           <h3 className="type-h3 text-zinc-100">Configure New Test Assertion</h3>
 
@@ -156,7 +156,7 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
             <input
               {...register('name')}
               placeholder='e.g. "Security & Token Refund Constraint"'
-              className="w-full min-h-11 rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 outline-none focus:border-zinc-600"
+              className="w-full min-h-11 rounded-lg border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 outline-none focus:border-zinc-600"
             />
             {errors.name && (
               <p className="type-small text-rose-300">{errors.name.message}</p>
@@ -169,7 +169,7 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
               {...register('inputText')}
               placeholder="User prompt input text..."
               rows={3}
-              className="w-full rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 outline-none focus:border-zinc-600"
+              className="w-full rounded-lg border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 outline-none focus:border-zinc-600"
             />
             {errors.inputText && (
               <p className="type-small text-rose-300">{errors.inputText.message}</p>
@@ -182,7 +182,7 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
               {...register('expectedCriteria')}
               placeholder='e.g. "Response must return valid JSON with status=200"'
               rows={3}
-              className="w-full rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 outline-none focus:border-zinc-600"
+              className="w-full rounded-lg border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 outline-none focus:border-zinc-600"
             />
             {errors.expectedCriteria && (
               <p className="type-small text-rose-300">{errors.expectedCriteria.message}</p>
@@ -190,7 +190,7 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
           </div>
 
           {addError && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 type-small text-rose-300">
+            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 type-small text-rose-300">
               ✕ {addError}
             </div>
           )}
@@ -202,14 +202,14 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
                 setShowForm(false);
                 reset();
               }}
-              className="min-h-11 px-3 type-small text-zinc-400 hover:text-zinc-200 cursor-pointer"
+              className="btn-ghost"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isAdding}
-              className="min-h-11 px-4 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold cursor-pointer transition-all"
+              className="btn-primary btn-interactive disabled:opacity-50"
             >
               {isAdding ? 'Adding…' : '+ Add Test Case'}
             </button>
@@ -219,19 +219,19 @@ export function TestRunner({ promptId, versions, initialTestCases }: TestRunnerP
 
       {/* Test case list */}
       {testCases.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 bg-bg-card py-12 px-6 text-center space-y-4">
-          <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-300 flex items-center justify-center font-mono font-semibold type-small">
-            eval
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800/90 bg-bg-card py-12 px-6 text-center space-y-4">
+          <div className="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300 flex items-center justify-center">
+            <FlaskConical className="h-5 w-5" strokeWidth={1.5} />
           </div>
           <div className="space-y-1 max-w-sm">
-            <h3 className="type-h3 text-zinc-200 font-mono">No Test Assertions Defined</h3>
+            <h3 className="type-h3 text-zinc-200">No Test Assertions Defined</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
               Add example user inputs and expected criteria so Git for Prompts can automatically evaluate future prompt versions and catch regressions.
             </p>
           </div>
           <button
             onClick={() => setShowForm(true)}
-            className="min-h-11 px-4 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-mono font-semibold shadow-xs btn-interactive"
+            className="btn-primary btn-interactive"
           >
             + Add First Test Assertion
           </button>

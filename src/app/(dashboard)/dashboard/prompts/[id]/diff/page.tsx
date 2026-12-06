@@ -51,10 +51,10 @@ export default async function DiffPage({
           <h1 className="type-page-title text-zinc-100">{prompt.name} Diff</h1>
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 bg-bg-card">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 bg-bg-card">
           <h2 className="type-h3 text-zinc-200 mb-1">Need at least 2 commit snapshots</h2>
           <p className="type-small text-zinc-500 mb-5">Create another version of this prompt bundle to view Monaco side-by-side diffs.</p>
-          <Link href={`/dashboard/prompts/${id}/edit`} className="min-h-11 inline-flex items-center px-4 bg-zinc-100 hover:bg-white text-zinc-950 type-small font-semibold rounded-xl btn-interactive">
+          <Link href={`/dashboard/prompts/${id}/edit`} className="btn-primary btn-interactive">
             + Create New Version
           </Link>
         </div>
@@ -132,15 +132,13 @@ export default async function DiffPage({
       </div>
 
       {/* Diff editor */}
-      <div className="rounded-2xl border border-zinc-800/90 bg-bg-card shadow-xl overflow-hidden p-2">
-        <DiffViewer
-          originalContent={fromVersion.content}
-          modifiedContent={toVersion.content}
-          originalLabel={fromLabel}
-          modifiedLabel={toLabel}
-          height="calc(100vh - 280px)"
-        />
-      </div>
+      <DiffViewer
+        originalContent={fromVersion.content}
+        modifiedContent={toVersion.content}
+        originalLabel={fromLabel}
+        modifiedLabel={toLabel}
+        height="calc(100vh - 280px)"
+      />
     </div>
   );
 }

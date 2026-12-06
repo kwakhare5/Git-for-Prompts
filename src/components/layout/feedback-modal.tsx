@@ -39,7 +39,7 @@ export function FeedbackModal({ isCollapsed = false }: { isCollapsed?: boolean }
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className={`w-full flex items-center gap-2.5 px-3 py-2 min-h-11 rounded-xl type-label font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 border border-zinc-800/80 transition-colors group cursor-pointer ${
+        className={`w-full flex items-center gap-2.5 px-3 py-2 min-h-11 rounded-lg type-label font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 border border-zinc-800/80 transition-colors group cursor-pointer ${
           isCollapsed ? 'justify-center' : ''
         }`}
         title="Share feedback or report an issue"
@@ -51,19 +51,14 @@ export function FeedbackModal({ isCollapsed = false }: { isCollapsed?: boolean }
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/80 transition-opacity"
             onClick={() => setIsOpen(false)}
           />
 
-          <div className="relative bg-bg-card border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg p-6 font-sans z-10 animate-in fade-in zoom-in-95 duration-150">
+          <div className="relative bg-bg-card border border-zinc-800 rounded-xl w-full max-w-lg p-6 font-sans z-10 animate-in fade-in zoom-in-95 duration-150">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-zinc-800/90 pb-4 mb-5">
-              <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <h3 className="type-label font-bold text-zinc-100 uppercase">
-                  Product Feedback &amp; Issues
-                </h3>
-              </div>
+              <h3 className="type-h3 text-zinc-100">Product Feedback &amp; Issues</h3>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
@@ -76,13 +71,13 @@ export function FeedbackModal({ isCollapsed = false }: { isCollapsed?: boolean }
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Type Selectors */}
-              <div className="grid grid-cols-3 gap-2 type-label">
+              <div className="grid grid-cols-3 gap-2 type-small">
                 <button
                   type="button"
                   onClick={() => setFeedbackType('bug')}
-                  className={`p-2.5 min-h-11 rounded-xl border flex items-center justify-center gap-1.5 cursor-pointer font-bold transition-all ${
+                  className={`p-2.5 min-h-11 rounded-lg border flex items-center justify-center gap-1.5 cursor-pointer font-semibold transition-colors ${
                     feedbackType === 'bug'
-                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 shadow-xs'
+                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
                       : 'bg-bg-page text-zinc-400 border-zinc-800 hover:text-zinc-200'
                   }`}
                 >
@@ -93,9 +88,9 @@ export function FeedbackModal({ isCollapsed = false }: { isCollapsed?: boolean }
                 <button
                   type="button"
                   onClick={() => setFeedbackType('feature')}
-                  className={`p-2.5 rounded-xl border flex items-center justify-center gap-1.5 cursor-pointer font-bold transition-all ${
+                  className={`p-2.5 rounded-lg border flex items-center justify-center gap-1.5 cursor-pointer font-semibold transition-colors ${
                     feedbackType === 'feature'
-                      ? 'bg-blue-500/15 text-blue-300 border-blue-500/40 shadow-xs'
+                      ? 'bg-blue-500/15 text-blue-300 border-blue-500/40'
                       : 'bg-bg-page text-zinc-400 border-zinc-800 hover:text-zinc-200'
                   }`}
                 >
@@ -106,9 +101,9 @@ export function FeedbackModal({ isCollapsed = false }: { isCollapsed?: boolean }
                 <button
                   type="button"
                   onClick={() => setFeedbackType('general')}
-                  className={`p-2.5 rounded-xl border flex items-center justify-center gap-1.5 cursor-pointer font-bold transition-all ${
+                  className={`p-2.5 rounded-lg border flex items-center justify-center gap-1.5 cursor-pointer font-semibold transition-colors ${
                     feedbackType === 'general'
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 shadow-xs'
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
                       : 'bg-bg-page text-zinc-400 border-zinc-800 hover:text-zinc-200'
                   }`}
                 >
@@ -119,7 +114,7 @@ export function FeedbackModal({ isCollapsed = false }: { isCollapsed?: boolean }
 
               {/* Subject */}
               <div className="space-y-1.5">
-                <label className="type-label text-zinc-400 uppercase block">
+                <label className="type-label text-zinc-400 block">
                   Subject
                 </label>
                 <input
@@ -132,13 +127,13 @@ export function FeedbackModal({ isCollapsed = false }: { isCollapsed?: boolean }
                       ? 'e.g. Diff view fails on large Zod schemas'
                       : 'e.g. Add Anthropic Claude 3.7 Sonnet provider'
                   }
-                  className="w-full min-h-11 bg-bg-page border border-zinc-800 rounded-xl px-3.5 py-2 type-label text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-600 transition-colors"
+                  className="w-full min-h-11 bg-bg-page border border-zinc-800 rounded-lg px-3.5 py-2 type-label text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-600 transition-colors"
                 />
               </div>
 
               {/* Details */}
               <div className="space-y-1.5">
-                <label className="type-label text-zinc-400 uppercase block">
+                <label className="type-label text-zinc-400 block">
                   Details / Reproduction Steps
                 </label>
                 <textarea
@@ -146,22 +141,22 @@ export function FeedbackModal({ isCollapsed = false }: { isCollapsed?: boolean }
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                   placeholder="Describe what happened or the use case you want solved..."
-                  className="w-full bg-bg-page border border-zinc-800 rounded-xl p-3 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-600 transition-colors"
+                  className="w-full min-h-11 bg-bg-page border border-zinc-800 rounded-lg p-3 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-600 transition-colors"
                 />
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-2 flex items-center justify-end gap-2.5 type-label">
+              <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="px-4 py-2 min-h-11 inline-flex items-center rounded-xl text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 min-h-11 bg-zinc-100 hover:bg-white text-zinc-950 font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
+                  className="btn-primary btn-interactive"
                 >
                   <span>Submit to GitHub</span>
                   <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />

@@ -16,94 +16,81 @@ export const dynamic = 'force-static';
 export default function ContactPage() {
   return (
     <PageShell>
-      {/* Header */}
-      <div className="space-y-4 border-b border-zinc-800/90 pb-8">
-        <div className="inline-flex items-center gap-2 type-label text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
-          <span>GET IN TOUCH</span>
-        </div>
-        <h1 className="type-h1 text-zinc-100">
-          Contact &amp; Support
-        </h1>
+      <header className="space-y-4">
+        <h1 className="type-h1 text-zinc-100">Contact and support</h1>
         <p className="type-lead text-zinc-400 max-w-2xl">
-          Git for Prompts is open source and built by Karan Wakhare. If you hit a bug, have a feature idea, or want to get in touch, here is where to find me.
+          Git for Prompts is open source and built by Karan Wakhare. If you hit a bug or have a feature idea, here is where to find me.
         </p>
-      </div>
+      </header>
 
-      {/* Contact Channels Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-mono text-xs">
-        {/* GitHub Issues */}
-        <div className="p-6 rounded-2xl bg-bg-card border border-zinc-800/90 space-y-3 flex flex-col justify-between">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="flex flex-col justify-between gap-5 rounded-xl border border-zinc-800/90 bg-bg-card p-6">
           <div className="space-y-3">
-            <div className="type-label text-zinc-500 uppercase">Public Discussions</div>
-            <h3 className="type-h3 text-zinc-100">GitHub Issues &amp; Discussions</h3>
+            <p className="type-label text-zinc-500">Public discussions</p>
+            <h2 className="type-h3 text-zinc-100">GitHub issues and discussions</h2>
             <p className="type-small text-zinc-400">
-              For bug reports, CLI feedback, questions, and feature requests. Opening an issue on GitHub keeps discussions open and searchable for everyone.
+              For bug reports, CLI feedback, questions, and feature requests. Opening an issue on GitHub keeps the discussion open and searchable for everyone.
             </p>
           </div>
-          <div className="pt-2">
+          <div>
             <a
               href="https://github.com/kwakhare5/Git-for-Prompts/issues"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold transition-colors btn-interactive"
+              className="btn-primary"
             >
-              Open GitHub Issues →
+              Open GitHub issues
             </a>
           </div>
         </div>
 
-        {/* Direct Contact */}
-        <div className="p-6 rounded-2xl bg-bg-card border border-zinc-800/90 space-y-3 flex flex-col justify-between">
+        <div className="flex flex-col justify-between gap-5 rounded-xl border border-zinc-800/90 bg-bg-card p-6">
           <div className="space-y-3">
-            <div className="type-label text-zinc-500 uppercase">Direct Message</div>
-            <h3 className="type-h3 text-zinc-100">Karan Wakhare</h3>
+            <p className="type-label text-zinc-500">Direct message</p>
+            <h2 className="type-h3 text-zinc-100">Karan Wakhare</h2>
             <p className="type-small text-zinc-400">
-              For direct questions, feedback, or quick chats, send an email or message me on X.
+              For direct questions, feedback, or a quick chat, send an email or message me on X.
             </p>
           </div>
-          <div className="pt-2 flex flex-wrap items-center gap-3">
-            <a
-              href="mailto:kwakhare5@gmail.com"
-              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl border border-zinc-800 bg-bg-panel hover:bg-zinc-800 text-zinc-200 font-bold transition-colors btn-interactive"
-            >
-              <span>kwakhare5@gmail.com</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <a href="mailto:kwakhare5@gmail.com" className="btn-secondary">
+              kwakhare5@gmail.com
             </a>
             <a
               href="https://x.com/kwakhare5"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl border border-zinc-800 bg-bg-panel hover:bg-zinc-800 text-zinc-200 font-bold transition-colors btn-interactive"
+              className="btn-secondary"
             >
-              <span>X: @kwakhare5 →</span>
+              X: @kwakhare5
             </a>
           </div>
         </div>
       </div>
 
-      {/* Community & FAQ */}
-      <section className="space-y-4 border-t border-zinc-800/90 pt-8">
-        <h2 className="type-h2 text-zinc-100">Additional Resources</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <section className="space-y-6">
+        <h2 className="type-h2 text-zinc-100">Related pages</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Link
             href="/about"
-            className="p-4 rounded-xl border border-zinc-800 bg-bg-page hover:bg-bg-panel text-zinc-300 transition-colors block"
+            className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 transition-colors hover:border-zinc-700"
           >
             <h3 className="type-h3 text-zinc-100 mb-1">About Git for Prompts</h3>
-            <div className="type-small text-zinc-500">Learn our story and architectural principles.</div>
+            <p className="type-small text-zinc-500">Our story and architectural principles.</p>
           </Link>
           <Link
             href="/privacy"
-            className="p-4 rounded-xl border border-zinc-800 bg-bg-page hover:bg-bg-panel text-zinc-300 transition-colors block"
+            className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 transition-colors hover:border-zinc-700"
           >
-            <h3 className="type-h3 text-zinc-100 mb-1">Privacy &amp; Security</h3>
-            <div className="type-small text-zinc-500">Details on key custody and data isolation.</div>
+            <h3 className="type-h3 text-zinc-100 mb-1">Privacy and security</h3>
+            <p className="type-small text-zinc-500">How keys and data are handled.</p>
           </Link>
           <Link
             href="/llms.txt"
-            className="p-4 rounded-xl border border-zinc-800 bg-bg-page hover:bg-bg-panel text-zinc-300 transition-colors block"
+            className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 transition-colors hover:border-zinc-700"
           >
-            <h3 className="type-h3 text-zinc-100 mb-1">Agent Index (llms.txt)</h3>
-            <div className="type-small text-zinc-500">Machine-readable index for autonomous agents.</div>
+            <h3 className="type-h3 text-zinc-100 mb-1">Agent index (llms.txt)</h3>
+            <p className="type-small text-zinc-500">Machine-readable index for autonomous agents.</p>
           </Link>
         </div>
       </section>

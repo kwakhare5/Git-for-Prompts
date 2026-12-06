@@ -1,7 +1,7 @@
 import { SignUp } from "@clerk/nextjs";
 import Link from "next/link";
 import { clerkAppearance } from "@/lib/clerk-appearance";
-import { ArrowRight, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 
 export const metadata = { title: "Get Started · Git for Prompts" };
 
@@ -9,7 +9,7 @@ const hasClerkKeys = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
 function GoogleIcon() {
   return (
-    <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
+    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -33,88 +33,81 @@ function GoogleIcon() {
 export default function SignUpPage() {
   if (!hasClerkKeys) {
     return (
-      <div className="w-full max-w-md mx-auto p-8 rounded-3xl border border-zinc-800/90 bg-bg-card shadow-2xl font-sans space-y-6">
-        {/* Embedded Logo Header */}
-        <div className="flex flex-col items-center text-center space-y-3 font-mono">
-          <Link href="/" className="flex items-center gap-2.5 group">
+      <div className="w-full max-w-md mx-auto p-6 sm:p-8 rounded-xl border border-zinc-800/90 bg-bg-card space-y-6">
+        <div className="flex flex-col items-center text-center space-y-4">
+          <Link href="/" className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icon.svg"
               alt="Git for Prompts Logo"
-              width={36}
-              height={36}
-              className="w-9 h-9 rounded-xl shrink-0 shadow-md group-hover:scale-105 transition-transform"
+              width={32}
+              height={32}
+              className="w-8 h-8 rounded-lg shrink-0"
             />
-            <div className="flex items-center gap-2 font-mono">
-              <span className="font-bold text-lg tracking-tight text-zinc-100">
-                Git for Prompts
-              </span>
-              <span className="text-[10px] font-bold tracking-wider bg-zinc-100/10 text-zinc-100 px-2 py-0.5 rounded-md border border-zinc-800">
-                LOCAL-FIRST VCS
-              </span>
-            </div>
+            <span className="text-lg font-semibold text-zinc-100">
+              Git for Prompts
+            </span>
+            <span className="type-label text-zinc-500">Local-first VCS</span>
           </Link>
-          <div className="space-y-1 pt-1">
-            <h1 className="text-xl font-bold text-zinc-100 font-mono tracking-normal">
-              Create Your Account
-            </h1>
-            <p className="text-xs text-zinc-400 font-sans max-w-xs mx-auto leading-relaxed">
+          <div className="space-y-2">
+            <h1 className="type-h1 text-zinc-100">Create your account</h1>
+            <p className="type-small text-zinc-400 max-w-xs mx-auto">
               Local-first prompt package manager for AI engineering.
             </p>
           </div>
         </div>
 
         <div className="space-y-4">
-          <Link href="/dashboard" className="w-full block">
-            <button className="w-full flex items-center justify-center px-4 py-2.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl text-xs font-mono font-bold shadow-xs btn-interactive h-11">
-              <GoogleIcon />
-              Continue with Google
-            </button>
+          <Link href="/dashboard" className="btn-primary w-full">
+            <GoogleIcon />
+            Continue with Google
           </Link>
 
-          <div className="relative my-2 text-center text-[11px] text-zinc-500 font-mono flex items-center gap-3">
+          <div className="flex items-center gap-3 type-label text-zinc-500">
             <div className="h-px bg-zinc-800 flex-1" />
             <span>Or email</span>
             <div className="h-px bg-zinc-800 flex-1" />
           </div>
 
           <div className="space-y-1.5 text-left">
-            <label htmlFor="email" className="text-xs font-mono font-bold text-zinc-300 block">Email</label>
+            <label htmlFor="email" className="type-label text-zinc-300 block">
+              Email
+            </label>
             <input
               id="email"
               type="email"
               placeholder="developer@example.com"
-              className="w-full rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 text-xs text-zinc-100 outline-none font-mono focus:border-zinc-600 shadow-inner"
+              className="w-full min-h-11 rounded-lg border border-zinc-800 bg-bg-page px-3 text-sm text-zinc-100 outline-none focus:border-zinc-600"
             />
           </div>
 
           <div className="space-y-1.5 text-left">
-            <label htmlFor="password" className="text-xs font-mono font-bold text-zinc-300 block">Password</label>
+            <label htmlFor="password" className="type-label text-zinc-300 block">
+              Password
+            </label>
             <input
               id="password"
               type="password"
               placeholder="Create a strong password..."
-              className="w-full rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 text-xs text-zinc-100 outline-none font-mono focus:border-zinc-600 shadow-inner"
+              className="w-full min-h-11 rounded-lg border border-zinc-800 bg-bg-page px-3 text-sm text-zinc-100 outline-none focus:border-zinc-600"
             />
           </div>
 
-          <Link href="/dashboard" className="w-full block">
-            <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-bg-panel hover:bg-zinc-700 text-zinc-100 border border-zinc-800 rounded-xl text-xs font-mono font-bold shadow-xs btn-interactive h-11">
-              <span>Create Account &amp; Enter Workspace</span>
-              <ArrowRight className="w-4 h-4 text-zinc-400" />
-            </button>
+          <Link href="/dashboard" className="btn-secondary w-full">
+            Create account and enter workspace
           </Link>
 
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300 flex items-start gap-2 font-mono">
-            <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 type-small text-amber-300 flex items-start gap-2">
+            <Lock className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
             <div>
-              <strong>Local Dev Mode:</strong> Add Clerk keys to <code className="font-mono bg-bg-page px-1 border border-zinc-800 rounded">.env.local</code>.
+              <strong className="font-semibold">Local dev mode:</strong> add Clerk keys to{" "}
+              <code className="font-mono text-[0.9em]">.env.local</code>.
             </div>
           </div>
 
-          <p className="text-xs text-zinc-400 text-center pt-2 font-sans">
+          <p className="type-small text-zinc-400 text-center">
             Already have an account?{" "}
-            <Link href="/sign-in" className="text-blue-300 font-semibold hover:underline">
+            <Link href="/sign-in" className="text-blue-300 font-medium hover:underline">
               Sign in
             </Link>
           </p>
@@ -123,15 +116,5 @@ export default function SignUpPage() {
     );
   }
 
-  return (
-    <>
-      <SignUp appearance={clerkAppearance} path="/sign-up" routing="path" />
-      <p className="text-xs font-sans text-zinc-400 mt-4 text-center">
-        Already have an account?{" "}
-        <Link href="/sign-in" className="text-blue-300 hover:underline font-semibold">
-          Sign in
-        </Link>
-      </p>
-    </>
-  );
+  return <SignUp appearance={clerkAppearance} path="/sign-up" routing="path" />;
 }

@@ -3,7 +3,7 @@ export default function CompareLoading() {
     <div className="space-y-6 font-sans">
       {/* Stacked Breadcrumb Header Skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-zinc-800/90 pb-5 gap-3">
-        <div className="space-y-2 font-mono">
+        <div className="space-y-2">
           <div className="skeleton h-4 w-48" style={{ opacity: 0.6 }} />
           <div className="skeleton h-7 w-48" />
         </div>
@@ -19,9 +19,9 @@ export default function CompareLoading() {
       </div>
 
       {/* Side-by-side result panels skeleton */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {[0, 1].map((col) => (
-          <div key={col} className="rounded-2xl border border-zinc-800/90 bg-bg-card p-4 space-y-3 shadow-xl">
+          <div key={col} className="rounded-xl border border-zinc-800/90 bg-bg-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="skeleton h-4 w-16" />
               <div className="skeleton h-5 w-12" />

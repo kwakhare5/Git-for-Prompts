@@ -48,28 +48,26 @@ export default async function TestsPage({
           <h1 className="type-page-title text-zinc-100">Test Suite & Evals</h1>
         </div>
         {existingCases.length > 0 && (
-          <span className="shrink-0 type-label bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2.5 py-0.5 rounded-lg font-semibold w-fit">
+          <span className="shrink-0 type-label bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2.5 py-0.5 rounded-md font-semibold w-fit">
             {existingCases.length} assertion{existingCases.length !== 1 ? 's' : ''} configured
           </span>
         )}
       </div>
 
       {!hasVersions ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 bg-bg-card">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 bg-bg-card">
           <h2 className="type-h3 text-zinc-200 mb-1">No version snapshots to test</h2>
           <p className="type-small text-zinc-500 mb-5">Create a version snapshot of your prompt bundle before adding test assertions.</p>
-          <Link href={`/dashboard/prompts/${id}/edit`} className="min-h-11 inline-flex items-center px-4 bg-zinc-100 hover:bg-white text-zinc-950 type-small font-semibold rounded-xl btn-interactive">
+          <Link href={`/dashboard/prompts/${id}/edit`} className="btn-primary btn-interactive">
             + Create First Version
           </Link>
         </div>
       ) : (
-        <div className="rounded-2xl border border-zinc-800/90 bg-bg-card shadow-xl overflow-hidden p-6">
-          <TestRunner
-            promptId={id}
-            versions={allVersions}
-            initialTestCases={existingCases}
-          />
-        </div>
+        <TestRunner
+          promptId={id}
+          versions={allVersions}
+          initialTestCases={existingCases}
+        />
       )}
     </div>
   );

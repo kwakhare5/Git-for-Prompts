@@ -121,7 +121,7 @@ export function Tooltip({ text, children, position = "right" }: { text: string; 
     >
       {children}
       <div
-        className={`absolute z-50 px-2.5 py-1 rounded-lg bg-bg-panel border border-zinc-800 text-zinc-100 type-label shadow-xl whitespace-nowrap pointer-events-none transition-all duration-150 ease-out ${
+        className={`absolute z-50 px-2.5 py-1 rounded-lg bg-bg-panel border border-zinc-800 text-zinc-100 type-label whitespace-nowrap pointer-events-none transition-all duration-150 ease-out ${
           positionStyles[position]
         } ${visible ? "opacity-100 scale-100" : "opacity-0 scale-95"}`}
       >

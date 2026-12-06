@@ -67,14 +67,14 @@ export function PromptDetailClient({
         )}
       </div>
 
-      <div className="flex flex-col gap-4 font-sans bg-bg-card p-5 border border-zinc-800/90 rounded-2xl shadow-xl">
+      <div className="flex flex-col gap-4 font-sans panel p-5">
         {/* Version Timeline Section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between font-sans">
-            <h2 className="type-label text-zinc-100 uppercase">
+            <h2 className="type-label text-zinc-100">
               Version Timeline
             </h2>
-            <span className="type-label font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-lg type-number">
+            <span className="type-label font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-md type-number">
               {totalVersionCount} {totalVersionCount === 1 ? 'snapshot' : 'snapshots'}
             </span>
           </div>
@@ -93,24 +93,24 @@ export function PromptDetailClient({
 
         {/* Model Config Details */}
         {modelConfig && (
-          <div className="pt-3 border-t border-zinc-800/80 font-mono space-y-2">
-            <h3 className="type-label text-zinc-400 uppercase">
+          <div className="pt-3 border-t border-zinc-800/80 space-y-3">
+            <h3 className="type-label text-zinc-400">
               Active Snapshot Specs
             </h3>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="bg-bg-page p-2 rounded-lg border border-zinc-800">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+              <div>
                 <span className="text-zinc-500 block type-label">Provider</span>
                 <span className="text-zinc-200 font-semibold type-small">{modelConfig.provider ?? 'groq'}</span>
               </div>
-              <div className="bg-bg-page p-2 rounded-lg border border-zinc-800">
+              <div className="min-w-0">
                 <span className="text-zinc-500 block type-label">Model</span>
                 <span className="text-blue-300 font-semibold truncate block type-small">{modelConfig.model ?? 'llama-3.3-70b'}</span>
               </div>
-              <div className="bg-bg-page p-2 rounded-lg border border-zinc-800">
+              <div>
                 <span className="text-zinc-500 block type-label">Temperature</span>
                 <span className="text-emerald-300 font-semibold type-number type-small">{modelConfig.temperature ?? 0.7}</span>
               </div>
-              <div className="bg-bg-page p-2 rounded-lg border border-zinc-800">
+              <div>
                 <span className="text-zinc-500 block type-label">Max Tokens</span>
                 <span className="text-zinc-200 font-semibold type-number type-small">{modelConfig.maxTokens ?? 1024}</span>
               </div>
@@ -119,9 +119,9 @@ export function PromptDetailClient({
         )}
 
         {/* cURL API Code Snippet Box */}
-        <div className="pt-3 border-t border-zinc-800/80 font-mono space-y-2">
+        <div className="pt-3 border-t border-zinc-800/80 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="type-label text-zinc-400 uppercase flex items-center gap-1.5">
+            <span className="type-label text-zinc-400 flex items-center gap-1.5">
               <Code className="w-3.5 h-3.5 text-blue-300" strokeWidth={1.5} /> API cURL Fetch
             </span>
             <button
@@ -136,13 +136,13 @@ export function PromptDetailClient({
               <span>{copiedCurl ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
-          <pre className="bg-bg-page p-3 border border-zinc-800 rounded-xl text-zinc-300 type-small leading-relaxed overflow-x-auto">
+          <pre className="bg-bg-page p-3 border border-zinc-800 rounded-lg text-zinc-300 type-small leading-relaxed overflow-x-auto font-mono">
             {curlSnippet}
           </pre>
         </div>
 
         {/* Repository Actions */}
-        <div className="pt-3 border-t border-zinc-800/80 font-mono space-y-2">
+        <div className="pt-3 border-t border-zinc-800/80 space-y-2">
           <button
             onClick={() =>
               startToggle(async () => {
@@ -153,7 +153,7 @@ export function PromptDetailClient({
               })
             }
             disabled={toggling}
-            className="w-full min-h-11 flex items-center justify-between border border-zinc-800 bg-bg-panel hover:bg-zinc-700 px-3.5 rounded-xl type-small text-zinc-200 btn-interactive"
+            className="w-full min-h-11 flex items-center justify-between border border-zinc-800 bg-bg-panel hover:bg-zinc-700 px-3.5 rounded-lg type-small text-zinc-200 btn-interactive"
             aria-label={isPublic ? 'Make this prompt private' : 'Make this prompt public'}
           >
             <span className="flex items-center gap-1.5 font-semibold">
@@ -172,7 +172,7 @@ export function PromptDetailClient({
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="w-full min-h-11 flex items-center justify-center gap-2 border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 rounded-xl type-small text-rose-300 font-semibold btn-interactive"
+            className="w-full min-h-11 flex items-center justify-center gap-2 border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 rounded-lg type-small text-rose-300 font-semibold btn-interactive"
           >
             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{deleting ? 'Deleting…' : 'Delete Repository'}</span>
