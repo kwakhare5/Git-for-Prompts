@@ -59,7 +59,7 @@ export default function AboutPage() {
           <div className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 space-y-2">
             <h3 className="type-h3 text-zinc-100">Agent readiness</h3>
             <p className="type-small text-zinc-400">
-              Built for both human developers and autonomous coding agents: Model Context Protocol (MCP) support, structured schemas, standard llms.txt endpoints, and spec-compliant Markdown content negotiation.
+              Built for both human developers and autonomous coding agents: a Model Context Protocol (MCP) discovery manifest, structured schemas, llms.txt endpoints, and spec-compliant Markdown content negotiation.
             </p>
           </div>
         </div>

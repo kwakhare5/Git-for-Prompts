@@ -42,7 +42,7 @@ Git for Prompts (`gitforprompts`) treats prompt templates, hyperparameter config
 - **Automated Regression Evals**: Execute batch test cases against live models (Groq, OpenRouter, OpenAI, Anthropic, Ollama) and score responses against criteria.
 - **Advisory-Locked Cloud Sync**: Synchronize local prompt snapshots with cloud PostgreSQL using transaction-level advisory locks (`pg_advisory_xact_lock`) to eliminate push collisions.
 - **Zero Plaintext Key Storage**: Cloud API keys are stored as one-way SHA-256 hashes. Local CLI tests execute using your local shell environment variables.
-- **Agent & MCP Ready**: Discoverable Model Context Protocol (MCP) server manifest at `/.well-known/mcp.json` and `/api/v1/mcp` for autonomous agents (Claude Desktop, Cursor).
+- **Agent & MCP Ready**: MCP discovery manifest at `/.well-known/mcp.json` (also `/api/v1/mcp`) describes the prompt tool surface for autonomous agents; execution goes through the authenticated REST API. `llms.txt` and Markdown content negotiation round out agent-friendly access.
 - **HMAC-Signed Webhooks**: Fire-and-forget `version.created` payloads with HMAC-SHA256 signatures to trigger downstream deployment pipelines. The `X-GFP-Signature: sha256=<hex>` header is HMAC-SHA256 of the raw body keyed by the SHA-256 hash of the webhook secret, so recipients hash the secret once before verifying.
 
 ---

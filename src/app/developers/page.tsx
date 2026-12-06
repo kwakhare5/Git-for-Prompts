@@ -7,7 +7,7 @@ import { EndpointsSection } from './endpoints-section';
 export const metadata: Metadata = {
   title: 'Developer Portal & API Reference',
   description:
-    'Complete developer documentation for Git for Prompts: CLI commands, REST API v1 endpoints, RFC rate limiting, 90-day deprecation policy, and Model Context Protocol (MCP) server configuration.',
+    'Complete developer documentation for Git for Prompts: CLI commands, REST API v1 endpoints, RFC rate limiting, 90-day deprecation policy, and the Model Context Protocol (MCP) discovery manifest.',
   alternates: {
     canonical: 'https://gitforprompts.vercel.app/developers',
   },
@@ -28,7 +28,7 @@ export default function DevelopersPage() {
       <header className="space-y-5">
         <h1 className="type-h1 text-zinc-100">Developer reference</h1>
         <p className="type-lead text-zinc-400 max-w-3xl">
-          Use the CLI, REST API v1, and Model Context Protocol (MCP) server to manage prompt versions, diffs, and evaluations from your terminal, CI pipeline, or AI agent runtime.
+          Use the CLI, REST API v1, and the MCP discovery manifest to manage prompt versions, diffs, and evaluations from your terminal, CI pipeline, or AI agent runtime.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -80,7 +80,7 @@ export default function DevelopersPage() {
       <section className="space-y-4">
         <h2 className="type-h2 text-zinc-100">2. API authentication and scopes</h2>
         <p className="type-body text-zinc-400 max-w-3xl">
-          All REST API and MCP requests require an API key passed in the <code className={inlineCode}>Authorization</code> header as a Bearer token. Generate keys in your{' '}
+          All REST API requests require an API key passed in the <code className={inlineCode}>Authorization</code> header as a Bearer token. Generate keys in your{' '}
           <Link href="/dashboard/api-keys" className="text-zinc-100 underline underline-offset-4 hover:text-white">
             API Keys dashboard
           </Link>
@@ -153,26 +153,18 @@ export default function DevelopersPage() {
       </section>
 
       <section className="space-y-4">
-        <h2 className="type-h2 text-zinc-100">6. Model Context Protocol (MCP) setup</h2>
+        <h2 className="type-h2 text-zinc-100">6. Model Context Protocol (MCP) discovery</h2>
         <p className="type-body text-zinc-400 max-w-3xl">
-          Git for Prompts supports Anthropic&apos;s open Model Context Protocol. Connect Cursor, Claude Desktop, or Windsurf to inspect prompts and run evaluations inside your chat agent.
+          The MCP discovery manifest describes the tool surface agents can use against your prompts: listing repositories, fetching a version bundle, running evaluations, and creating prompts. It is a discovery document, not a live protocol endpoint — agents execute these operations through the REST API with a{' '}
+          <code className={inlineCode}>gfp_live_</code> key.
         </p>
-        <div className="rounded-xl border border-zinc-800/90 bg-bg-card p-6 space-y-3">
-          <h3 className="type-h3 text-zinc-100">
-            Cursor / Claude Desktop config (<code className="font-mono text-[0.9em] text-zinc-300">.cursor/mcp.json</code>)
-          </h3>
-          <div className={codeBlock}>
-            <pre>{`{
-  "mcpServers": {
-    "gitforprompts": {
-      "url": "https://gitforprompts.vercel.app/api/v1/mcp",
-      "headers": {
-        "Authorization": "Bearer gfp_live_YOUR_API_KEY"
-      }
-    }
-  }
-}`}</pre>
-          </div>
+        <div className={codeBlock}>
+          <pre>{`# Fetch the manifest (public, no auth)
+curl https://gitforprompts.vercel.app/.well-known/mcp.json
+
+# Execute through the authenticated REST API
+curl -H "Authorization: Bearer gfp_live_YOUR_API_KEY" \\
+  https://gitforprompts.vercel.app/api/v1/prompts?name=customer-support`}</pre>
         </div>
       </section>
 

@@ -66,10 +66,12 @@ All API routes are served over HTTPS under `/api/v1`. Authenticate requests with
 - `POST /api/v1/prompts/:id/versions` - Push and commit an immutable new version snapshot.
 - `POST /api/v1/prompts` - Create a new prompt repository with `{ name, description }`.
 
-## Model Context Protocol (MCP) Tools
+## Model Context Protocol (MCP) Discovery
 
-Autonomous agents can invoke Git for Prompts via MCP:
+An MCP discovery manifest describes the prompt tool surface for autonomous agents at `https://gitforprompts.vercel.app/.well-known/mcp.json` (also served at `/api/v1/mcp`):
 - `gfp_list_prompts`: Query available prompt repositories.
 - `gfp_get_prompt_version`: Fetch system prompt, user template, and model parameters for a specific version.
 - `gfp_run_test_suite`: Execute evals and return pass/fail assertion metrics.
 - `gfp_create_prompt`: Create a new prompt repository with system prompt, user template, and model configuration.
+
+Agents execute these operations through the authenticated REST API below using a `gfp_live_` key.

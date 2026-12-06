@@ -249,7 +249,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "API Key",
-        "description": "Git for Prompts API key (e.g. gfp_live_... or gfp_test_...)"
+        "description": "Git for Prompts API key (e.g. gfp_live_...)"
       }
     },
     "schemas": {
