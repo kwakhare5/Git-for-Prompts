@@ -2,13 +2,11 @@
 
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { toast } from 'sonner';
 import {
   CopyIcon,
   CheckIcon,
   PanelElevated,
   BadgeVersion,
-  ButtonPrimary,
 } from '@/components/website/ui-tokens';
 import { DEMO_PROMPTS } from './types';
 
@@ -21,8 +19,7 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
   const [copiedKey, setCopiedKey] = useState(false);
   const [tempValue, setTempValue] = useState(0.2);
   const [selectedPromptId, setSelectedPromptId] = useState<string>('demo-1');
-  const [demoVersion, setDemoVersion] = useState(3);
-  const [isSaved, setIsSaved] = useState(false);
+  const demoVersion = 3;
 
   const activePromptName = DEMO_PROMPTS.find((p) => p.id === selectedPromptId)?.name ?? 'security-audit-v2';
   const activePromptDesc = DEMO_PROMPTS.find((p) => p.id === selectedPromptId)?.description ?? 'Version-controlled prompt bundle.';
@@ -104,13 +101,9 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
             >
               <span>Test Suite &amp; Evals</span>
             </button>
-            <button
-              type="button"
-              onClick={() => toast.success('API key credentials are generated with SHA-256 hashes.')}
-              className="flex items-center gap-2 hover:text-zinc-200 px-3 py-2 rounded-xl cursor-pointer w-full text-left text-zinc-400 hover:bg-bg-panel transition-colors"
-            >
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl w-full text-left text-zinc-400">
               <span>API Key Credentials</span>
-            </button>
+            </div>
           </div>
         </div>
       </div>
@@ -128,16 +121,9 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
             </p>
           </div>
 
-          <ButtonPrimary
-            onClick={() => {
-              setDemoVersion((v) => v + 1);
-              setIsSaved(true);
-              toast.success(`✓ Saved snapshot v${demoVersion + 1} to local SQLite database with commit: 'Updated prompt variables'`);
-              setTimeout(() => setIsSaved(false), 2200);
-            }}
-          >
-            {isSaved ? `✓ Saved v${demoVersion}` : '+ Save Version'}
-          </ButtonPrimary>
+          <span className="bg-zinc-100 text-zinc-950 font-mono font-bold px-4 py-2 rounded-xl text-xs inline-flex items-center justify-center">
+            + Save Version
+          </span>
         </div>
 
         <div className="flex items-center gap-6 border-b border-zinc-800/90 text-xs font-mono pb-2.5">
@@ -157,7 +143,7 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
             onClick={() => setActiveTab('evals')}
             className={`pb-2.5 -mb-2.5 font-bold cursor-pointer transition-colors ${activeTab === 'evals' ? 'text-zinc-100 border-b-2 border-zinc-100' : 'text-zinc-400 hover:text-zinc-200'}`}
           >
-            Local Evals (100% pass)
+            Local Evals
           </button>
         </div>
 
@@ -275,13 +261,11 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
         {activeTab === 'evals' && (
           <div className="space-y-3 font-mono">
             <div className="p-4 bg-bg-card rounded-xl border border-zinc-800 text-xs space-y-3">
-              <div className="flex items-center justify-between text-emerald-300 font-bold">
+              <div className="text-emerald-300 font-bold">
                 <span>✓ test-case-security-pass</span>
-                <span className="bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded">100% match</span>
               </div>
-              <div className="flex items-center justify-between text-emerald-300 font-bold">
+              <div className="text-emerald-300 font-bold">
                 <span>✓ test-case-syntax-check</span>
-                <span className="bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded">100% match</span>
               </div>
             </div>
           </div>

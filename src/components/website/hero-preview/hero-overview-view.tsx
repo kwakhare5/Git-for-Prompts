@@ -29,27 +29,26 @@ export function HeroOverviewView() {
 
       {/* 4 Metric Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 font-mono">
-        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 shadow-xl space-y-1">
-          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Active Prompts</div>
-          <div className="text-2xl sm:text-3xl font-bold text-zinc-100">3</div>
+        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 space-y-1">
+          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Prompt bundles</div>
+          <div className="text-[10px] text-zinc-500 font-mono">Sample</div>
           <div className="text-[10px] text-zinc-400 font-mono">Tracked in local SQLite</div>
         </div>
 
-        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 shadow-xl space-y-1">
-          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Total Commits</div>
-          <div className="text-2xl sm:text-3xl font-bold text-blue-300">12</div>
+        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 space-y-1">
+          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Version history</div>
+          <div className="text-[10px] text-zinc-500 font-mono">Sample</div>
           <div className="text-[10px] text-zinc-400 font-mono">Immutable snapshots</div>
         </div>
 
-        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 shadow-xl space-y-1">
-          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Evals Passed</div>
-          <div className="text-2xl sm:text-3xl font-bold text-emerald-300">53/54</div>
-          <div className="text-[10px] text-emerald-400 font-mono font-bold">98.1% pass rate</div>
+        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 space-y-1">
+          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">Eval results</div>
+          <div className="text-[10px] text-zinc-500 font-mono">Sample</div>
         </div>
 
-        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 shadow-xl space-y-1">
-          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">API Credentials</div>
-          <div className="text-2xl sm:text-3xl font-bold text-zinc-100">2</div>
+        <div className="bg-bg-card p-4 rounded-2xl border border-zinc-800/90 space-y-1">
+          <div className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider font-semibold">API credentials</div>
+          <div className="text-[10px] text-zinc-500 font-mono">Sample</div>
           <div className="text-[10px] text-zinc-400 font-mono">SHA-256 hashed</div>
         </div>
       </div>

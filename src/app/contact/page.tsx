@@ -47,7 +47,7 @@ export default function ContactPage() {
                 href="https://github.com/kwakhare5/Git-for-Prompts/issues"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold transition-colors btn-interactive"
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold transition-colors btn-interactive"
               >
                 Open GitHub Issues →
               </a>
@@ -66,7 +66,7 @@ export default function ContactPage() {
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <a
                 href="mailto:kwakhare5@gmail.com"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-800 bg-bg-panel hover:bg-zinc-800 text-zinc-200 font-bold transition-colors btn-interactive"
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl border border-zinc-800 bg-bg-panel hover:bg-zinc-800 text-zinc-200 font-bold transition-colors btn-interactive"
               >
                 <span>kwakhare5@gmail.com</span>
               </a>
@@ -74,7 +74,7 @@ export default function ContactPage() {
                 href="https://x.com/kwakhare5"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-zinc-800 bg-bg-panel hover:bg-zinc-800 text-zinc-200 font-bold transition-colors btn-interactive"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl border border-zinc-800 bg-bg-panel hover:bg-zinc-800 text-zinc-200 font-bold transition-colors btn-interactive"
               >
                 <span>X: @kwakhare5 →</span>
               </a>

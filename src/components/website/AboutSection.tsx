@@ -33,7 +33,7 @@ export function AboutSection() {
       title: 'Built for developers and AI agents',
       desc: 'Built for both human developers and AI coding assistants. Supports clean schemas, standard API endpoints, and direct CLI commands.',
       icon: Bot,
-      accent: 'text-purple-300 bg-purple-500/10 border-purple-500/20',
+      accent: 'text-blue-300 bg-blue-500/10 border-blue-500/20',
     },
   ];
 
@@ -44,7 +44,7 @@ export function AboutSection() {
         <span className="text-[10px] sm:text-xs font-mono font-bold tracking-widest text-emerald-300 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 uppercase inline-block mb-3 sm:mb-4">
           About Git for Prompts
         </span>
-        <h2 className="text-2.5xl sm:text-4xl md:text-5xl font-semibold tracking-normal text-zinc-100 font-serif mb-3 sm:mb-4 [text-wrap:balance]">
+        <h2 className="text-2xl sm:text-4xl md:text-5xl font-semibold tracking-normal text-zinc-100 font-serif mb-3 sm:mb-4 [text-wrap:balance]">
           Version control built for AI engineering
         </h2>
         <p className="text-zinc-400 text-xs sm:text-base leading-relaxed font-sans">
@@ -59,7 +59,7 @@ export function AboutSection() {
           return (
             <div
               key={item.number}
-              className="bg-bg-card p-5 sm:p-7 rounded-2xl border border-zinc-800/90 shadow-xl card-interactive hover:border-zinc-700 transition-all flex flex-col justify-between"
+              className="bg-bg-card p-5 sm:p-7 rounded-2xl border border-zinc-800/90 card-interactive hover:border-zinc-700 transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -81,10 +81,10 @@ export function AboutSection() {
       </div>
 
       {/* Open Source & Deep Documentation Banner */}
-      <div className="bg-bg-card border border-zinc-800/90 rounded-2xl p-5 sm:p-8 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6">
+      <div className="bg-bg-card border border-zinc-800/90 rounded-2xl p-5 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6">
         <div className="space-y-1 sm:space-y-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span className="text-[11px] font-mono font-bold tracking-wider text-emerald-300 uppercase">
               100% open source &bull; MIT license
             </span>
@@ -99,14 +99,14 @@ export function AboutSection() {
             href="https://github.com/kwakhare5/Git-for-Prompts"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold transition-colors btn-interactive"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold transition-colors btn-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
             <GithubIcon className="w-3.5 h-3.5" />
             <span>GitHub</span>
           </a>
           <Link
             href="/about"
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-zinc-800 bg-bg-panel hover:bg-zinc-800 text-zinc-300 transition-colors btn-interactive"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-800 bg-bg-panel hover:bg-zinc-800 text-zinc-300 transition-colors btn-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
             <span>Full Story</span>
             <ArrowRight className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.5} />

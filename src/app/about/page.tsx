@@ -84,19 +84,19 @@ export default function AboutPage() {
               href="https://github.com/kwakhare5/Git-for-Prompts"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold transition-colors"
+              className="px-4 py-2.5 min-h-[44px] rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold transition-colors inline-flex items-center"
             >
               View GitHub Repository →
             </a>
             <Link
               href="/contact"
-              className="px-4 py-2.5 rounded-xl border border-zinc-800 bg-bg-card hover:bg-bg-panel text-zinc-300 transition-colors"
+              className="px-4 py-2.5 min-h-[44px] rounded-xl border border-zinc-800 bg-bg-card hover:bg-bg-panel text-zinc-300 transition-colors inline-flex items-center"
             >
               Contact Team
             </Link>
             <Link
               href="/privacy"
-              className="px-4 py-2.5 rounded-xl border border-zinc-800 bg-bg-card hover:bg-bg-panel text-zinc-300 transition-colors"
+              className="px-4 py-2.5 min-h-[44px] rounded-xl border border-zinc-800 bg-bg-card hover:bg-bg-panel text-zinc-300 transition-colors inline-flex items-center"
             >
               Privacy Policy
             </Link>
