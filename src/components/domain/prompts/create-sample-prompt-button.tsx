@@ -27,9 +27,9 @@ export function CreateSamplePromptButton() {
       <button
         onClick={handleCreateSample}
         disabled={isPending}
-        className="inline-flex items-center justify-center gap-2 min-h-11 px-5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-lg type-small font-semibold btn-interactive shrink-0 disabled:opacity-50"
+        className="btn-secondary btn-interactive shrink-0 disabled:opacity-50"
       >
-        <Zap className="w-4 h-4 text-blue-300" strokeWidth={1.5} />
+        <Zap className="w-4 h-4 text-zinc-400" strokeWidth={1.5} />
         <span>{isPending ? 'Initializing Sample Bundle…' : 'Initialize Starter Bundle'}</span>
       </button>
       {error && (
