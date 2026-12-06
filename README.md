@@ -30,11 +30,11 @@
 
 A local-first prompt package manager and version control system for AI engineering. Version, diff, evaluate, and deploy prompts like production code.
 
-Git for Prompts (`gitforprompts`) treats prompt templates, hyperparameter configs, tools, and output schemas as immutable, versioned code units. Work completely offline with an in-process WebAssembly SQLite database, run regression evaluations in your terminal, and push to a collaborative cloud studio with transactional advisory locks.
+Git for Prompts (`gitforprompts`) treats prompt templates, hyperparameter configs, tools, and output schemas as immutable, versioned code units. Keep prompt history in an in-process WebAssembly SQLite database, run regression evaluations in your terminal against your configured provider, and push to a collaborative cloud studio with transactional advisory locks.
 
 ## Key Features
 
-- **Local-First SQLite Engine**: Work 100% offline. `npx gitforprompts init` provisions a WebAssembly-powered SQLite database in `.gitforprompts/` with zero native compilation dependencies.
+- **Local-First SQLite Engine**: Snapshots, history, and diffs stay local. `npx gitforprompts init` provisions a WebAssembly-powered SQLite database in `.gitforprompts/` with zero native compilation dependencies.
 - **Structured Prompt Bundles**: Versions track system prompts, user templates, variable interpolation (`{{var}}`), model parameters (provider, model, temperature, topP, maxTokens), tools, and response format schemas.
 - **Monaco Diff Engine**: Visual side-by-side comparison with inline additions, deletions, variable highlights, and model config differences.
 - **Automated Regression Evals**: Execute batch test cases against live models (Groq, OpenRouter, OpenAI, Anthropic, Ollama) and score responses against criteria.
@@ -284,7 +284,7 @@ webhooks
 | Variable | Description | Default |
 |---|---|---|
 | `GROQ_API_KEY` | Groq LLM API key for automated test evaluations | — |
-| `OPENROUTER_API_KEY` | OpenRouter LLM API key for multi-model comparisons | — |
+| `OPENROUTER_API_KEY` | OpenRouter LLM API key used as fallback for evaluations | — |
 | `UPSTASH_REDIS_REST_URL` | Upstash Redis URL for distributed rate limiting | In-memory fallback if unset |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis token | In-memory fallback if unset |
 | `CRON_SECRET` | Secret token to authenticate scheduled cron triggers | — |
@@ -308,6 +308,8 @@ webhooks
 ## Testing
 
 Git for Prompts enforces a strict zero-internal-mocking policy. Integration tests run directly against real database state in PostgreSQL to guarantee authorization guards, transaction advisory locks, and unique constraint invariants.
+
+Tests run only against local PostgreSQL. The suite refuses to start if `DATABASE_URL` or `TEST_DATABASE_URL` points at a non-local host, so a hosted Neon URL in `.env.local` can never be mutated by tests. Set `TEST_DATABASE_URL` to override the default local test database (`postgresql://postgres:postgres@localhost:5432/git_for_prompts`).
 
 ### Running Tests
 
@@ -334,7 +336,7 @@ pnpm test src/lib/__tests__/authorization-bola.test.ts
   - `src/lib/__tests__/actions.test.ts`: Server action mutations for prompt repositories, bundles, versions, and webhooks.
   - `src/lib/__tests__/database-correctness.test.ts`: Advisory locking (`pg_advisory_xact_lock`) and JSONB bundle preservation.
   - `src/lib/__tests__/concurrency.test.ts`: Multi-threaded parallel push conflict avoidance and auto-increment version numbering.
-  - `src/lib/__tests__/tests.test.ts`: Evaluation test case execution, dual-model comparison, and metric assertion scoring.
+  - `src/lib/actions/__tests__/tests.test.ts`: Evaluation test case execution, A/B version comparison, and metric assertion scoring.
 - **REST APIs & Schemas**:
   - `src/app/api/v1/prompts/__tests__/`: REST endpoint verification for prompt creation, version retrieval, and variable interpolation.
   - `src/lib/__tests__/validations.test.ts`: Zod schema validation rules for inputs, model hyperparameters, and bundles.

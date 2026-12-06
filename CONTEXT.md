@@ -111,9 +111,6 @@ src/
 │   │   └── page.tsx                     ← Marketing page (force-static, sub-50ms TTFB)
 │   ├── about/, contact/, privacy/       ← Static trust anchor pages & security policy
 │   ├── not-found.tsx                    ← Machine-readable agent 404 recovery
-│   ├── .well-known/                     ← MCP discovery manifest & RFC 9116 security.txt
-│   ├── llms.txt/                        ← LLM documentation plain text index
-│   ├── openapi.json/                    ← Public OpenAPI 3.1 specification
 │   └── api/
 │       ├── markdown/route.ts            ← AcceptMarkdown content negotiation
 │       ├── v1/prompts/[id]/

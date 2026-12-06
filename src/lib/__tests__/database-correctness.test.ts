@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
-import dotenv from 'dotenv';
 import { eq } from 'drizzle-orm';
 
+const clerkState = vi.hoisted(() => ({ userId: '' }));
+
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }));
+vi.mock('@clerk/nextjs/server', () => ({
+  auth: async () => ({ userId: clerkState.userId }),
+}));
 
-dotenv.config({ path: '.env.local' });
-
-import { auth } from '@clerk/nextjs/server';
 import type { db as dbInstance } from '@/db';
 import type * as schemaTypes from '@/db/schema';
 import type { restoreVersion as restoreVersionFn } from '@/lib/actions/versions';
@@ -31,9 +31,7 @@ describe('Database Correctness & Invariants (Real DB)', () => {
     schema = schemaModule;
     restoreVersion = versionsModule.restoreVersion;
 
-    vi.mocked(auth).mockResolvedValue({
-      userId: TEST_USER_ID,
-    } as ReturnType<typeof auth> extends Promise<infer T> ? T : never);
+    clerkState.userId = TEST_USER_ID;
   });
 
   afterAll(async () => {

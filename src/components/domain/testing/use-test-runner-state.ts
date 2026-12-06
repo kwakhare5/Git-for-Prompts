@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { runTestsForVersion } from '@/lib/actions/tests';
+import { toTestResultStatus } from '@/lib/test-result-status';
 
 export type TestCase = {
   id: string;
@@ -55,7 +56,7 @@ export function useTestRunnerState(initialTestCases: TestCase[], versions: Versi
 
       for (const r of testResults) {
         const testCaseId = r.testCaseId;
-        newStatuses[testCaseId] = r.passed ? 'pass' : r.persisted ? 'fail' : 'ai-error';
+        newStatuses[testCaseId] = toTestResultStatus(r);
         newResults[testCaseId] = {
           passed: r.passed,
           actualOutput: r.actualOutput,

@@ -17,23 +17,32 @@ export const deletePromptSchema = z.object({
   promptId: z.string().uuid('Invalid prompt ID'),
 });
 
-export const createVersionSchema = z
-  .object({
-    promptId: z.string().uuid('Invalid prompt ID'),
-    content: z.string().max(100_000).optional(),
-    bundle: promptBundleSchema.optional(),
-    commitMessage: z.string().max(500).optional(),
-  })
-  .refine((data) => data.content || data.bundle, {
+const createVersionBaseSchema = z.object({
+  promptId: z.string().uuid('Invalid prompt ID'),
+  content: z.string().optional(),
+  bundle: promptBundleSchema.optional(),
+  commitMessage: z.string().max(500).optional(),
+});
+
+const requireContentOrBundle = (data: { content?: string; bundle?: unknown }) =>
+  Boolean(data.content || data.bundle);
+
+export const createVersionSchema = createVersionBaseSchema.refine(requireContentOrBundle, {
+  message: 'Either content or bundle is required',
+});
+
+export const createVersionApiSchema = createVersionBaseSchema
+  .extend({ content: z.string().max(100_000).optional() })
+  .refine(requireContentOrBundle, {
     message: 'Either content or bundle is required',
   });
+
+export type CreateVersionInput = z.infer<typeof createVersionSchema>;
 
 export const restoreVersionSchema = z.object({
   versionId: z.string().uuid('Invalid version ID'),
   promptId: z.string().uuid('Invalid prompt ID'),
 });
-
-export type CreateVersionInput = z.infer<typeof createVersionSchema>;
 
 export const createTestCaseSchema = z.object({
   promptId: z.string().uuid('Invalid prompt ID'),

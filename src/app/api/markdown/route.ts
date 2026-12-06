@@ -8,7 +8,7 @@ const markdownLanding = `# Git for Prompts · Local-First Prompt Version Control
 
 OPEN SOURCE PROMPT VERSION CONTROL
 
-Version-control system prompts, model configs, and output schemas. Track changes, run terminal evals, and catch regressions before production. 100% offline via CLI or synced to the cloud.
+Version-control system prompts, model configs, and output schemas. Track changes, run terminal evals, and catch regressions before production. Local SQLite storage; evaluations call the provider you configure.
 
 ## Quickstart
 
@@ -31,7 +31,7 @@ Every prompt version encapsulates:
 
 ### 2. Local-First Engine
 - Embedded SQLite executes directly in your project root (\`.gitforprompts/\`).
-- Save immutable snapshots, diff changes, and execute evals with zero cloud dependency.
+- Save immutable snapshots and diff changes locally; evaluations call the provider you configure.
 
 ### 3. Transactional Concurrency
 - Cloud synchronization handles concurrent team pushes safely.

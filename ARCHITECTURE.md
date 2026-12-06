@@ -93,7 +93,6 @@ git-for-prompts/
 │   │   ├── about/, contact/, privacy/ # Static trust anchor pages & security policy
 │   │   ├── developers/              # Public API documentation, CLI quickstart, & MCP instructions
 │   │   ├── not-found.tsx            # Agent-friendly 404 with machine-readable recovery paths
-│   │   ├── llms.txt/route.ts        # Dynamic plaintext LLM documentation endpoint
 │   │   └── api/
 │   │       ├── markdown/route.ts    # AcceptMarkdown content negotiation handler
 │   │       ├── status/route.ts      # Health check and service status endpoint
@@ -119,13 +118,13 @@ git-for-prompts/
 │   │   └── migrations/              # Drizzle migrations
 │   └── lib/
 │       ├── actions/                 # Server Actions: prompts.ts, versions.ts, tests.ts, api-keys.ts, webhooks.ts
-│       ├── validations/             # Zod schema validation: prompt.ts, version.ts, test.ts, api-key.ts
+│       ├── validations.ts               # Zod schemas for prompts, versions, tests, keys, webhooks
 │       ├── api-auth.ts              # Shared API key authentication (SHA-256)
 │       ├── rate-limit.ts            # Upstash Redis token bucket + fail-closed protection
 │       ├── security/ssrf.ts         # Outbound URL security firewall & IP-pinning
 │       ├── test-runner.ts           # Cloud test runner (delegates to @gfp/core eval)
 │       ├── webhooks.ts              # HMAC-SHA256 webhook delivery
-│       └── ai.ts                    # Groq + OpenRouter client with test-mode fallback
+│       └── ai.ts                    # Groq + OpenRouter client
 │
 ├── public/                          # Static assets (icon.svg, llms.txt, openapi.json, .well-known/mcp.json)
 ├── docker-compose.yml               # Local PostgreSQL container configuration

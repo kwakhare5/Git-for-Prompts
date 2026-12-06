@@ -28,10 +28,8 @@ export default async function DiffPage({
 }) {
   const { id } = await params;
   const { from, to } = await searchParams;
-  const page = await loadPromptPage(id);
-  if (!page) return null;
-
-  const { prompt } = page;
+  const prompt = await loadPromptPage(id);
+  if (!prompt) return null;
 
   const recentVersions = await getRecentVersions(id);
 

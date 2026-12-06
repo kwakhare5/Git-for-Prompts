@@ -29,10 +29,8 @@ export default async function ComparePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const page = await loadPromptPage(id);
-  if (!page) return null;
-
-  const { prompt } = page;
+  const prompt = await loadPromptPage(id);
+  if (!prompt) return null;
 
   const allVersions = await getVersionSummaries(id);
 
