@@ -363,3 +363,11 @@ At the end of a session with meaningful changes:
 - **Still broken / unproven:** Local `main` is 10 commits ahead of `origin/main` and has not been pushed. The Neon runtime smoke was proven on the preceding deployment; this redeploy changed no database code.
 - **Metric context:** Local PostgreSQL container on port 5432; 19 test files / 150 tests; live checks run 2026-12-06T15:36Z.
 - **Engineering references:** Commit `338907c`, `vitest.config.ts`, `src/lib/validations.ts`, `drizzle.config.ts`, deployment `git-for-prompts-lews9l8qn-kwakhare5s-projects.vercel.app`.
+
+#### Work card: Test-quality audit and P0 API/webhook coverage
+- **Problem / tension:** The audit confirmed 150 tests were passing, but the public write API and webhook delivery paths had no tests; webhooks were at 16% line coverage. A cross-tenant webhook prompt reference was possible.
+- **Change / decision:** Added 35 real-Postgres tests for `GET/POST /api/v1/prompts`, `POST /api/v1/prompts/[id]/versions`, and webhook create/list/delete/delivery. Fixed `createWebhook` to reject a `promptId` owned by another user. Wrote the ownership test first (red), then added the check.
+- **Proof:** `pnpm test` 22 files / 185 tests pass; coverage 84.35% statements / 86.23% lines; `webhooks.ts` 84% lines; `actions/webhooks.ts` 88% lines; versions route 89% lines. `pnpm lint`, `tsc --noEmit`, and `pnpm build` pass.
+- **Still broken / unproven:** Typography fixes are not started. Playwright E2E remains non-runnable (no webServer, no test user, can write to whatever DB the dev server uses). Webhook TLS delivery to real hostnames is unproven: the pinned-IP + `Host` header approach likely fails certificate validation because SNI uses the IP. The IPv4-mapped IPv6 classifier gap and the `validateDestinationUrl` doc mismatch remain.
+- **Metric context:** Local PostgreSQL container on port 5432; 22 test files / 185 tests; audit and tests run 2026-12-06.
+- **Engineering references:** `src/lib/__tests__/api-prompts.test.ts`, `src/lib/__tests__/api-prompt-versions.test.ts`, `src/lib/__tests__/webhooks.test.ts`, `src/lib/actions/webhooks.ts`.
