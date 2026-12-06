@@ -10,7 +10,8 @@
 
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest';
 import dotenv from 'dotenv';
-import { eq, and } from 'drizzle-orm';
+import { randomUUID } from 'crypto';
+import { eq, and, count, inArray } from 'drizzle-orm';
 import type { db as dbInstance } from '@/db';
 import type * as schemaTypes from '@/db/schema';
 import type {
@@ -67,10 +68,13 @@ let runTestsForVersion: typeof runTestsForVersionFn;
 let runComparisonForVersions: typeof runComparisonForVersionsFn;
 
 describe('Test Runner Server Actions', () => {
-  const TEST_USER_ID = 'user_clerk_test_runner_123';
-  const OTHER_USER_ID = 'user_clerk_test_runner_other';
+  // Unique per run so a crashed previous run can never collide with this one
+  // (prompt names are unique per owner, owner IDs are unique per run).
+  const RUN_ID = `${Date.now()}_${randomUUID().slice(0, 8)}`;
+  const TEST_USER_ID = `user_clerk_test_runner_${RUN_ID}`;
+  const OTHER_USER_ID = `user_clerk_test_runner_other_${RUN_ID}`;
 
-  // IDs tracked for cleanup
+  // IDs tracked for assertions within the run (cleanup is scoped by owner IDs).
   const promptIds: string[] = [];
   const versionIds: string[] = [];
   const testCaseIds: string[] = [];
@@ -117,25 +121,42 @@ describe('Test Runner Server Actions', () => {
   });
 
   afterAll(async () => {
-    // Clean up in FK order: results → cases → versions → prompts
-    // Delete test_results for ALL our versions (catches any leakage from failed runs)
-    for (const id of versionIds) {
-      await db.delete(schema.testResults).where(eq(schema.testResults.versionId, id)).catch(() => {});
+    if (!db) return;
+
+    // Cleanup is scoped to this run's unique owner IDs, so it removes exactly
+    // the rows this test created and can never touch another run's data.
+    // Errors are NOT swallowed: a failed cleanup must fail the suite loudly.
+    await db
+      .delete(schema.prompts)
+      .where(inArray(schema.prompts.ownerId, [TEST_USER_ID, OTHER_USER_ID]));
+
+    // Verify the cascade actually removed every dependent row.
+    const [remainingPrompts] = await db
+      .select({ count: count() })
+      .from(schema.prompts)
+      .where(inArray(schema.prompts.ownerId, [TEST_USER_ID, OTHER_USER_ID]));
+    expect(Number(remainingPrompts.count)).toBe(0);
+
+    if (promptIds.length) {
+      const [remainingCases] = await db
+        .select({ count: count() })
+        .from(schema.testCases)
+        .where(inArray(schema.testCases.promptId, promptIds));
+      expect(Number(remainingCases.count)).toBe(0);
     }
-    if (testCaseIds.length) {
-      for (const id of testCaseIds) {
-        await db.delete(schema.testCases).where(eq(schema.testCases.id, id)).catch(() => {});
-      }
-    }
-    // Also delete ALL test cases for our prompt IDs (catches any not tracked in testCaseIds)
-    for (const id of promptIds) {
-      await db.delete(schema.testCases).where(eq(schema.testCases.promptId, id)).catch(() => {});
-    }
-    for (const id of versionIds) {
-      await db.delete(schema.versions).where(eq(schema.versions.id, id)).catch(() => {});
-    }
-    for (const id of promptIds) {
-      await db.delete(schema.prompts).where(eq(schema.prompts.id, id)).catch(() => {});
+
+    if (versionIds.length) {
+      const [remainingVersions] = await db
+        .select({ count: count() })
+        .from(schema.versions)
+        .where(inArray(schema.versions.id, versionIds));
+      expect(Number(remainingVersions.count)).toBe(0);
+
+      const [remainingResults] = await db
+        .select({ count: count() })
+        .from(schema.testResults)
+        .where(inArray(schema.testResults.versionId, versionIds));
+      expect(Number(remainingResults.count)).toBe(0);
     }
   });
 
