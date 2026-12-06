@@ -7,11 +7,11 @@ import { CliCopyButton } from './ui-tokens';
 export function HeroSection() {
   return (
     <section className="pt-12 sm:pt-16 pb-8 px-4 sm:px-6 max-w-4xl mx-auto text-center font-sans">
-      {/* Kicker Badge */}
-      <div className="inline-flex items-center gap-2 mb-6 type-label bg-bg-card text-zinc-300 border border-zinc-800 px-3.5 py-1.5 rounded-full">
+      {/* Kicker */}
+      <p className="type-label text-zinc-500 mb-6 inline-flex items-center gap-2">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
         <span>Open-source prompt version control</span>
-      </div>
+      </p>
 
       {/* Hero Title */}
       <h1 className="type-display text-zinc-100 mb-6 [text-wrap:balance]">
@@ -24,21 +24,19 @@ export function HeroSection() {
       </p>
 
       {/* Action CTAs */}
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-6 font-sans max-w-md sm:max-w-none mx-auto">
-        <div className="w-full sm:w-auto flex justify-center">
-          <CliCopyButton command="npx gitforprompts init" />
-        </div>
-        <Link 
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6 max-w-md sm:max-w-none mx-auto">
+        <CliCopyButton command="npx gitforprompts init" />
+        <Link
           href="/dashboard"
-          className="w-full sm:w-auto bg-zinc-100 hover:bg-white text-zinc-950 font-mono font-bold px-6 py-3 rounded-xl btn-interactive flex items-center justify-center gap-2 text-xs min-h-[48px] sm:min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+          className="btn-primary w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
         >
           <span>Open dashboard →</span>
         </Link>
       </div>
 
       {/* Micro Text */}
-      <p className="type-label text-zinc-500">
-        Open source • Local SQLite storage • Your keys stay on your machine
+      <p className="type-small text-zinc-500">
+        Open source · Local SQLite storage · Your keys stay on your machine
       </p>
 
     </section>

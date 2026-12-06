@@ -2,8 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { UserButton } from '@clerk/nextjs';
 import { FeedbackModal } from './feedback-modal';
 import { BadgeVersion, Tooltip } from '@/components/website/ui-tokens';
 import {
@@ -19,6 +19,12 @@ import {
   X,
 } from 'lucide-react';
 
+// Clerk's UserButton stays in its own chunk so marketing pages never download it.
+const SidebarUserButton = dynamic(
+  () => import('./sidebar-user-button').then((mod) => mod.SidebarUserButton),
+  { ssr: false, loading: () => <div className="w-7 h-7 rounded-lg bg-zinc-800 shrink-0" /> }
+);
+
 interface PromptSummary {
   id: string;
   name: string;
@@ -32,10 +38,13 @@ interface DashboardSidebarProps {
   className?: string;
   /** Optional hook fired when a navigation link is followed (used to close the mobile drawer). */
   onNavigate?: () => void;
+  /** Route used for active-link highlighting; defaults to the current pathname. */
+  activePath?: string;
 }
 
-export function DashboardSidebar({ prompts = [], className, onNavigate }: DashboardSidebarProps) {
+export function DashboardSidebar({ prompts = [], isDemo = false, className, onNavigate, activePath }: DashboardSidebarProps) {
   const pathname = usePathname();
+  const currentPath = activePath ?? pathname;
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const navItems = [
@@ -94,7 +103,7 @@ export function DashboardSidebar({ prompts = [], className, onNavigate }: Dashbo
         <nav className="space-y-1 type-label">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive = currentPath === item.href;
 
             const linkContent = (
               <Link
@@ -193,22 +202,19 @@ export function DashboardSidebar({ prompts = [], className, onNavigate }: Dashbo
         <FeedbackModal isCollapsed={isCollapsed} />
 
         {/* User Profile */}
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
-              <UserButton />
-            ) : (
-              <div className="w-7 h-7 rounded-lg bg-zinc-100/10 text-zinc-100 border border-zinc-800 font-bold text-xs flex items-center justify-center shrink-0">
-                DEV
-              </div>
-            )}
-            {!isCollapsed && (
-              <div className="min-w-0">
-                <span className="text-zinc-200 font-bold block truncate text-sm">Workspace</span>
-                <span className="type-label text-emerald-300">Active</span>
-              </div>
-            )}
-          </div>
+        <div className="flex items-center gap-3 pt-1">
+          {isDemo ? (
+            <div
+              className="w-7 h-7 rounded-full bg-zinc-700 shrink-0"
+              aria-hidden="true"
+            />
+          ) : process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
+            <SidebarUserButton />
+          ) : (
+            <div className="w-7 h-7 rounded-lg bg-zinc-100/10 text-zinc-100 border border-zinc-800 font-semibold text-xs flex items-center justify-center shrink-0">
+              DEV
+            </div>
+          )}
         </div>
       </div>
     </aside>
