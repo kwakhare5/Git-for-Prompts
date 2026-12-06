@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { validateBundle, extractBundleVariables } from '@gfp/core';
+import { validateBundle, extractBundleVariables, DEFAULT_GROQ_EXECUTION_MODEL } from '@gfp/core';
 import type { PromptBundle } from '@gfp/core';
 import { BundlePromptTab } from './bundle-editor/bundle-prompt-tab';
 import { BundleModelTab } from './bundle-editor/bundle-model-tab';
@@ -23,7 +23,7 @@ function makeDefault(): PromptBundle {
     userTemplate: '',
     modelConfig: {
       provider: 'groq',
-      model: 'llama-3.3-70b-versatile',
+      model: DEFAULT_GROQ_EXECUTION_MODEL,
       temperature: 0.7,
       maxTokens: 1024,
     },

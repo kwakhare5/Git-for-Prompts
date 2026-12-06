@@ -3,7 +3,7 @@
 import { getAuthUserId } from '@/lib/auth';
 import { db } from '@/db';
 import { versions, testCases, prompts } from '@/db/schema';
-import { createTestCaseSchema, runTestsSchema, runComparisonSchema, deleteTestCaseSchema } from '@/lib/validations/test';
+import { createTestCaseSchema, runTestsSchema, runComparisonSchema, deleteTestCaseSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
 import { eq, and } from 'drizzle-orm';
 import { ZodError } from 'zod';

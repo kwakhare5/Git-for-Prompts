@@ -1,12 +1,9 @@
-import { getAuthUserId } from '@/lib/auth';
 import { db } from '@/db';
-import { prompts, versions, testCases } from '@/db/schema';
-import { and, eq, desc } from 'drizzle-orm';
-import { notFound } from 'next/navigation';
+import { testCases } from '@/db/schema';
+import { eq } from 'drizzle-orm';
 import Link from 'next/link';
-import { TestRunner } from '@/components/domain/testing';
-import { RECENT_VERSIONS_LIMIT } from '@/lib/constants';
-import type { Metadata } from 'next';
+import { TestRunner } from '@/components/domain/testing/test-runner';
+import { loadPromptPage, getVersionSummaries, promptPageMetadata } from '@/lib/prompt-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,16 +11,9 @@ export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
-}): Promise<Metadata> {
+}) {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return { title: 'Tests · Git for Prompts' };
-
-  const [prompt] = await db
-    .select({ name: prompts.name })
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
-  return { title: prompt ? `Tests — ${prompt.name}` : 'Tests' };
+  return promptPageMetadata(id, (name) => (name ? `Tests — ${name}` : 'Tests'), 'Tests · Git for Prompts');
 }
 
 export default async function TestsPage({
@@ -32,26 +22,12 @@ export default async function TestsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return null;
+  const page = await loadPromptPage(id);
+  if (!page) return null;
 
-  const [prompt] = await db
-    .select()
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
+  const { prompt } = page;
 
-  if (!prompt) notFound();
-
-  const allVersions = await db
-    .select({
-      id: versions.id,
-      versionNumber: versions.versionNumber,
-      commitMessage: versions.commitMessage,
-    })
-    .from(versions)
-    .where(eq(versions.promptId, id))
-    .orderBy(desc(versions.versionNumber))
-    .limit(RECENT_VERSIONS_LIMIT);
+  const allVersions = await getVersionSummaries(id);
 
   const existingCases = await db
     .select()

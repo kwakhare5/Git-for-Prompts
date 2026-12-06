@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { createPromptSchema, deletePromptSchema } from '../validations/prompt';
-import { createApiKeySchema, deleteApiKeySchema } from '../validations/api-key';
-import { createVersionSchema, restoreVersionSchema } from '../validations/version';
 import {
+  createPromptSchema,
+  deletePromptSchema,
+  createApiKeySchema,
+  deleteApiKeySchema,
+  createVersionSchema,
+  restoreVersionSchema,
   createTestCaseSchema,
   runTestsSchema,
   runComparisonSchema,
-} from '../validations/test';
+} from '../validations';
 
 // RFC 4122 compliant UUID v4 strings (Version digit is 4, variant digit is 8/9/a/b)
 const VALID_UUID_1 = '6cf98889-4d6c-4a25-86e6-b4c397fdabcd';

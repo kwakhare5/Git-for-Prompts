@@ -1,12 +1,12 @@
-import { getAuthUserId } from '@/lib/auth';
-import { db } from '@/db';
-import { prompts, versions, testCases } from '@/db/schema';
-import { and, eq, desc, count } from 'drizzle-orm';
-import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { CompareRunner } from '@/components/domain/diff';
-import { RECENT_VERSIONS_LIMIT } from '@/lib/constants';
-import type { Metadata } from 'next';
+import { CompareRunner } from '@/components/domain/diff/compare-runner';
+import {
+  loadPromptPage,
+  getVersionSummaries,
+  getVersionCount,
+  getTestCaseCount,
+  promptPageMetadata,
+} from '@/lib/prompt-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,16 +14,13 @@ export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
-}): Promise<Metadata> {
+}) {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return { title: 'Compare · Git for Prompts' };
-
-  const [prompt] = await db
-    .select({ name: prompts.name })
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
-  return { title: prompt ? `Compare — ${prompt.name}` : 'Compare' };
+  return promptPageMetadata(
+    id,
+    (name) => (name ? `Compare — ${name}` : 'Compare'),
+    'Compare · Git for Prompts'
+  );
 }
 
 export default async function ComparePage({
@@ -32,39 +29,18 @@ export default async function ComparePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const userId = await getAuthUserId();
-  if (!userId) return null;
+  const page = await loadPromptPage(id);
+  if (!page) return null;
 
-  const [prompt] = await db
-    .select()
-    .from(prompts)
-    .where(and(eq(prompts.id, id), eq(prompts.ownerId, userId)));
+  const { prompt } = page;
 
-  if (!prompt) notFound();
+  const allVersions = await getVersionSummaries(id);
 
-  const allVersions = await db
-    .select({
-      id: versions.id,
-      versionNumber: versions.versionNumber,
-      commitMessage: versions.commitMessage,
-    })
-    .from(versions)
-    .where(eq(versions.promptId, id))
-    .orderBy(desc(versions.versionNumber))
-    .limit(RECENT_VERSIONS_LIMIT);
+  const [totalVersionCount, testCaseCount] = await Promise.all([
+    getVersionCount(id),
+    getTestCaseCount(id),
+  ]);
 
-  const [versionCountRow] = await db
-    .select({ count: count() })
-    .from(versions)
-    .where(eq(versions.promptId, id));
-  const totalVersionCount = versionCountRow?.count ?? allVersions.length;
-
-  const [tcCount] = await db
-    .select({ count: count() })
-    .from(testCases)
-    .where(eq(testCases.promptId, id));
-
-  const testCaseCount = tcCount?.count ?? 0;
   const hasEnoughVersions = allVersions.length >= 2;
 
   return (

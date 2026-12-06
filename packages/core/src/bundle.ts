@@ -14,6 +14,7 @@
  */
 
 import { z } from 'zod/v4';
+import { DEFAULT_GROQ_EXECUTION_MODEL } from './ai-config.js';
 
 // ─── Zod Schemas ─────────────────────────────────────────────────────────────
 
@@ -80,7 +81,7 @@ export function createBundleFromLegacy(content: string): PromptBundle {
     userTemplate: content,
     modelConfig: {
       provider: 'groq',
-      model: 'llama-3.3-70b-versatile',
+      model: DEFAULT_GROQ_EXECUTION_MODEL,
       temperature: 0.7,
     },
     tools: undefined,
