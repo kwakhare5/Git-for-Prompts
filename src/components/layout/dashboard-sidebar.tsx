@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserButton } from '@clerk/nextjs';
@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Terminal,
   FolderGit2,
+  X,
 } from 'lucide-react';
 
 interface PromptSummary {
@@ -27,9 +28,13 @@ interface PromptSummary {
 interface DashboardSidebarProps {
   prompts?: PromptSummary[];
   isDemo?: boolean;
+  /** Extra classes appended to the root element. Default rendering is unchanged when omitted. */
+  className?: string;
+  /** Optional hook fired when a navigation link is followed (used to close the mobile drawer). */
+  onNavigate?: () => void;
 }
 
-export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
+export function DashboardSidebar({ prompts = [], className, onNavigate }: DashboardSidebarProps) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -45,13 +50,18 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
     <aside
       className={`bg-bg-card border-r border-zinc-800/90 flex flex-col justify-between transition-all duration-300 select-none z-40 ${
         isCollapsed ? 'w-16' : 'w-64'
-      }`}
+      } ${className ?? ''}`}
     >
       {/* Top Header & Navigation */}
       <div className="space-y-6 p-4">
         {/* Logo & Collapse Button */}
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-800/80">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0 group" title="Return to Home Page">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
+          <Link
+            href="/"
+            onClick={onNavigate}
+            className="flex items-center gap-2.5 min-w-0 min-h-11 group"
+            title="Return to Home Page"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icon.svg"
@@ -61,11 +71,11 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
               className="w-7 h-7 rounded-lg shrink-0 shadow-md group-hover:scale-105 transition-transform"
             />
             {!isCollapsed && (
-              <div className="min-w-0 font-mono">
+              <div className="min-w-0">
                 <span className="font-bold text-sm tracking-tight text-zinc-100 block truncate group-hover:text-white">
                   Git for Prompts
                 </span>
-                <span className="text-[10px] text-zinc-400 font-medium block">Workspace Studio</span>
+                <span className="type-label text-zinc-400 block">Workspace Studio</span>
               </div>
             )}
           </Link>
@@ -73,7 +83,7 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
             aria-label={isCollapsed ? 'Expand Sidebar (⌘B)' : 'Collapse Sidebar (⌘B)'}
-            className="w-7 h-7 rounded-lg bg-bg-panel hover:bg-zinc-700 border border-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="min-h-11 min-w-11 rounded-lg bg-bg-panel hover:bg-zinc-700 border border-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             title={isCollapsed ? 'Expand Sidebar (⌘B)' : 'Collapse Sidebar (⌘B)'}
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4 text-blue-300" strokeWidth={1.5} /> : <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />}
@@ -81,7 +91,7 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
         </div>
 
         {/* Main Navigation Items */}
-        <nav className="space-y-1 font-mono text-xs">
+        <nav className="space-y-1 type-label">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -90,7 +100,8 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl tab-interactive font-semibold ${
+                onClick={onNavigate}
+                className={`flex items-center gap-3 px-3 py-2.5 min-h-11 rounded-xl tab-interactive font-semibold ${
                   isActive
                     ? 'bg-zinc-100/10 text-zinc-100 border border-zinc-800 shadow-xs'
                     : 'text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel'
@@ -114,23 +125,28 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
         {/* Prompt Repositories Subtree */}
         {!isCollapsed && (
           <div className="pt-4 border-t border-zinc-800/80 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-wider px-1">
+            <div className="flex items-center justify-between gap-2 type-label text-zinc-500 uppercase px-1">
               <span className="flex items-center gap-1.5">
                 <FolderGit2 className="w-3 h-3 text-zinc-400" strokeWidth={1.5} />
                 Repositories ({prompts.length})
               </span>
-              <Link href="/dashboard/new" className="text-zinc-300 hover:underline text-[10px] lowercase tab-interactive">
+              <Link
+                href="/dashboard/new"
+                onClick={onNavigate}
+                className="inline-flex items-center min-h-11 px-1 text-zinc-300 hover:underline lowercase tab-interactive"
+              >
                 +new
               </Link>
             </div>
 
-            <div className="space-y-1 max-h-48 overflow-y-auto pr-1 font-mono text-xs">
+            <div className="space-y-1 max-h-48 overflow-y-auto pr-1 type-label">
               {prompts.length === 0 ? (
-                <div className="p-3 bg-bg-page rounded-xl border border-zinc-800/90 text-zinc-500 text-[11px] text-center space-y-1.5 font-mono">
+                <div className="p-3 bg-bg-page rounded-xl border border-zinc-800/90 text-zinc-500 text-center space-y-1.5 type-small">
                   <div>No repositories yet</div>
                   <Link
                     href="/dashboard/new"
-                    className="inline-block text-zinc-300 hover:underline text-[10px] font-bold tab-interactive"
+                    onClick={onNavigate}
+                    className="inline-flex items-center justify-center min-h-11 px-2 type-label text-zinc-300 hover:underline tab-interactive"
                   >
                     + Create Repository
                   </Link>
@@ -140,11 +156,12 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
                   <Link
                     key={p.id}
                     href={`/dashboard/prompts/${p.id}`}
-                    className="p-2 rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel flex items-center justify-between tab-interactive border border-transparent hover:border-zinc-800"
+                    onClick={onNavigate}
+                    className="px-2 py-2 min-h-11 rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel flex items-center justify-between gap-2 tab-interactive border border-transparent hover:border-zinc-800"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-2 h-2 rounded-full bg-emerald-300 shrink-0"></span>
-                      <span className="truncate text-[11px] font-medium">{p.name}</span>
+                      <span className="truncate type-label font-medium">{p.name}</span>
                     </div>
                     <BadgeVersion>
                       {`v${p.versionCount || 1}`}
@@ -161,14 +178,14 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
       <div className="p-4 border-t border-zinc-800/90 space-y-3">
         {/* CLI Quickstart Box */}
         {!isCollapsed && (
-          <div className="p-3 rounded-xl bg-bg-page border border-zinc-800 font-mono text-[11px] text-zinc-400 space-y-1">
-            <div className="flex items-center justify-between text-zinc-200 font-bold text-[10px]">
+          <div className="p-3 rounded-xl bg-bg-page border border-zinc-800 text-zinc-400 space-y-1 type-label">
+            <div className="flex items-center justify-between gap-2 text-zinc-200 type-label">
               <span className="flex items-center gap-1">
                 <Terminal className="w-3 h-3 text-zinc-300" strokeWidth={1.5} /> CLI Tool
               </span>
-              <span className="text-[9px] bg-bg-panel border border-zinc-800 px-1 rounded text-zinc-400">Offline</span>
+              <span className="bg-bg-panel border border-zinc-800 px-1 rounded text-zinc-400 type-label">Offline</span>
             </div>
-            <code className="text-zinc-200 block text-[10px] truncate">$ npx gitforprompts init</code>
+            <code className="text-zinc-200 block truncate type-label">$ npx gitforprompts init</code>
           </div>
         )}
 
@@ -177,7 +194,7 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
 
         {/* User Profile */}
         <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-2.5 min-w-0 font-mono">
+          <div className="flex items-center gap-2.5 min-w-0">
             {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
               <UserButton />
             ) : (
@@ -186,14 +203,137 @@ export function DashboardSidebar({ prompts = [] }: DashboardSidebarProps) {
               </div>
             )}
             {!isCollapsed && (
-              <div className="min-w-0 text-xs">
-                <span className="text-zinc-200 font-bold block truncate">Workspace</span>
-                <span className="text-[10px] text-emerald-300 font-mono">Active</span>
+              <div className="min-w-0">
+                <span className="text-zinc-200 font-bold block truncate text-sm">Workspace</span>
+                <span className="type-label text-emerald-300">Active</span>
               </div>
             )}
           </div>
         </div>
       </div>
     </aside>
+  );
+}
+
+interface MobileSidebarContextValue {
+  isMobileSidebarOpen: boolean;
+  openMobileSidebar: () => void;
+  closeMobileSidebar: () => void;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+const MobileSidebarContext = createContext<MobileSidebarContextValue | null>(null);
+
+export function useMobileSidebar(): MobileSidebarContextValue {
+  const context = useContext(MobileSidebarContext);
+  if (!context) {
+    throw new Error('useMobileSidebar must be used inside <DashboardShell>');
+  }
+  return context;
+}
+
+/**
+ * Client shell that owns the mobile navigation drawer state for the studio layout.
+ * Renders its children untouched and layers the <md drawer on top.
+ */
+export function DashboardShell({
+  prompts = [],
+  children,
+}: {
+  prompts?: PromptSummary[];
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  // The route the drawer was opened on: any navigation closes it automatically.
+  const [drawerRoute, setDrawerRoute] = useState<string | null>(null);
+  const isMobileSidebarOpen = drawerRoute !== null && drawerRoute === pathname;
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+
+  const openMobileSidebar = useCallback(() => setDrawerRoute(pathname), [pathname]);
+
+  // User-initiated close: hand focus back to the hamburger.
+  const closeMobileSidebar = useCallback(() => {
+    setDrawerRoute(null);
+    triggerRef.current?.focus();
+  }, []);
+
+  // While open: move focus into the drawer, trap Escape, and lock page scroll.
+  useEffect(() => {
+    if (!isMobileSidebarOpen) return;
+    drawerRef.current?.focus();
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMobileSidebar();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMobileSidebarOpen, closeMobileSidebar]);
+
+  // Grow past the md breakpoint -> desktop sidebar takes over.
+  useEffect(() => {
+    const desktopQuery = window.matchMedia('(min-width: 768px)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setDrawerRoute(null);
+    };
+    desktopQuery.addEventListener('change', handleChange);
+    return () => desktopQuery.removeEventListener('change', handleChange);
+  }, []);
+
+  const contextValue = useMemo<MobileSidebarContextValue>(
+    () => ({ isMobileSidebarOpen, openMobileSidebar, closeMobileSidebar, triggerRef }),
+    [isMobileSidebarOpen, openMobileSidebar, closeMobileSidebar]
+  );
+
+  return (
+    <MobileSidebarContext.Provider value={contextValue}>
+      {children}
+
+      {isMobileSidebarOpen && (
+        <div className="md:hidden">
+          <div
+            className="fixed inset-0 z-40 bg-black/70 transition-opacity"
+            onClick={closeMobileSidebar}
+            aria-hidden="true"
+          />
+          <div
+            ref={drawerRef}
+            id="mobile-navigation-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace navigation"
+            tabIndex={-1}
+            className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-bg-card border-r border-zinc-800/90 shadow-2xl flex flex-col overflow-hidden outline-none"
+          >
+            <div className="flex items-center justify-between gap-2 px-2 py-1 border-b border-zinc-800/80">
+              <span className="type-label text-zinc-400 uppercase pl-2">Navigation</span>
+              <button
+                type="button"
+                onClick={closeMobileSidebar}
+                aria-label="Close navigation"
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 flex">
+              <DashboardSidebar
+                prompts={prompts}
+                isDemo={false}
+                className="h-full overflow-y-auto"
+                onNavigate={closeMobileSidebar}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </MobileSidebarContext.Provider>
   );
 }
