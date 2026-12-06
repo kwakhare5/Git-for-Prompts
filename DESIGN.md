@@ -33,14 +33,22 @@
 
 ## 3. Typography Hierarchy
 
+One scale across marketing, studio, and Clerk. Instrument Serif ships a single weight: headings are true 400, never synthesized bold.
+
 | Role | Font Family | Size / Leading | Weight | Usage |
 |---|---|---|---|---|
-| **Hero Title** | `font-serif` | `text-5xl` to `text-7xl` | Semibold (600) | Landing hero headline |
-| **Section Title** | `font-serif` | `text-3xl` to `text-5xl` | Semibold (600) | Section headlines (`[text-wrap:balance]`) |
-| **Card Title** | `font-mono` | `text-lg` | Bold (700) | Repository titles, card headers |
-| **Body Copy** | `font-sans` | `text-sm` / `text-base` | Regular (400) | Explanations, feature text |
-| **Metadata / Badges** | `font-mono` | `text-xs` / `text-[10px]` | Bold (700) | Version tags, CLI commands, badges |
-| **Numbers / Latency** | `font-mono` | `tabular-nums` | Bold (700) | Pass rates, test latencies, dates |
+| **Display** | `font-serif` | 72px desktop / 44px mobile, 1.05 | 400 | Landing hero headline `.type-display` |
+| **H1** | `font-serif` | 48px / 32px, 1.1 | 400 | One per page `.type-h1` |
+| **H2** | `font-serif` | 32px / 24px, 1.15 | 400 | Section headlines `.type-h2` |
+| **H3 / Card Title** | `font-sans` | 18px / 16px, 1.3 | 600 | Card headers `.type-h3` |
+| **Page Title** | `font-sans` | 24px, 1.25 | 600 | Studio page titles `.type-page-title` |
+| **Lead** | `font-sans` | 20px / 18px, 1.5 | 400 | Intro paragraphs `.type-lead` |
+| **Body Copy** | `font-sans` | 16px, 1.6 | 400 | Paragraph copy `.type-body` |
+| **Small** | `font-sans` | 14px, 1.5 | 400 | Card secondary text `.type-small` |
+| **Labels / Badges** | `font-mono` | 12px, 1.4 | 500 | Version tags, CLI commands `.type-label` |
+| **Numbers / Latency** | `font-mono` | 24–32px, `tabular-nums` | 600 | Pass rates, latencies, dates `.type-number` |
+
+No 9/10/11px text. Allowed weights: 400, 500, 600, 700.
 
 ---
 
