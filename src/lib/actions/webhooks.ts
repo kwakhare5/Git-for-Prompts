@@ -5,19 +5,9 @@ import { db } from '@/db';
 import { webhooks } from '@/db/schema';
 import { revalidatePath } from 'next/cache';
 import { eq, and } from 'drizzle-orm';
-import { z } from 'zod';
 import { randomBytes, createHash } from 'crypto';
 import { validateWebhookUrl } from '@/lib/security/ssrf';
-
-const createWebhookSchema = z.object({
-  url: z.string().url('Must be a valid URL').max(2048),
-  promptId: z.string().uuid().optional(), // undefined = global hook
-  label: z.string().max(255).optional(),
-});
-
-const deleteWebhookSchema = z.object({
-  webhookId: z.string().uuid('Invalid webhook ID'),
-});
+import { createWebhookSchema, deleteWebhookSchema } from '@/lib/validations';
 
 export async function createWebhook(input: unknown): Promise<{ id: string; secret: string }> {
   const userId = await getAuthUserId();

@@ -4,7 +4,7 @@ import { prompts, versions } from '@/db/schema';
 import { and, eq, desc } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { PromptEditor } from '@/components/domain/prompts';
+import { PromptEditor } from '@/components/domain/prompts/prompt-editor';
 import type { Metadata } from 'next';
 import type { PromptBundle } from '@gfp/core';
 

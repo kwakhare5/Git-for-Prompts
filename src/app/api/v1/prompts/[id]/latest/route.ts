@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { prompts, versions } from '@/db/schema';
 import { eq, desc } from 'drizzle-orm';
-import { checkRateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { interpolateVariables } from '@gfp/core';
 import { authenticateApiKey } from '@/lib/api-auth';
+import {
+  enforceApiRateLimit,
+  internalServerErrorResponse,
+  withRateLimitHeaders,
+} from '@/lib/api-request';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/v1/prompts/[id]/latest
@@ -26,36 +30,18 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    // 0. Rate limiting — by IP before any DB work
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim()
-      ?? req.headers.get('x-real-ip')
-      ?? '127.0.0.1';
+    const rateLimit = await enforceApiRateLimit(req);
+    if (!rateLimit.allowed) return rateLimit.response;
+    const { headers } = rateLimit;
 
-    const rl = await checkRateLimit(`api:${ip}`);
-    const headers = typeof getRateLimitHeaders === 'function' ? getRateLimitHeaders(rl) : {};
-
-    if (!rl.success) {
-      return NextResponse.json(
-        {
-          error: 'Rate limit exceeded. Max 60 requests per minute.',
-          code: 'RATE_LIMIT_EXCEEDED',
-          hint: 'Throttle requests according to RateLimit-Reset and Retry-After headers.',
-        },
-        { status: 429, headers },
-      );
-    }
-
-    // 1. Authenticate API key with required scope
     const authResult = await authenticateApiKey(req, 'prompts:read');
     if (authResult instanceof NextResponse) {
-      Object.entries(headers).forEach(([k, v]) => authResult.headers.set(k, v));
-      return authResult;
+      return withRateLimitHeaders(authResult, headers);
     }
     const { ownerId } = authResult;
 
     const { id: promptId } = await params;
 
-    // 2. Prompt + version reads — independent of auth, fire in parallel
     const [[prompt], [latest]] = await Promise.all([
       db.select().from(prompts).where(eq(prompts.id, promptId)),
       db.select().from(versions)
@@ -64,7 +50,6 @@ export async function GET(
         .limit(1),
     ]);
 
-    // 4. Resolve the prompt — must exist and belong to this key's owner
     if (!prompt || prompt.ownerId !== ownerId) {
       return NextResponse.json(
         {
@@ -87,7 +72,6 @@ export async function GET(
       );
     }
 
-    // 5. Collect ?variables[name]=value query params and interpolate
     const variableValues: Record<string, string> = {};
     for (const [key, val] of req.nextUrl.searchParams.entries()) {
       const match = key.match(/^variables\[([a-zA-Z_][a-zA-Z0-9_]*)\]$/);
@@ -108,19 +92,12 @@ export async function GET(
         commitMessage: latest.commitMessage ?? null,
         content,
         variables: latest.variables ?? [],
-        bundle: latest.bundle ?? null, // full bundle payload
+        bundle: latest.bundle ?? null,
         createdAt: latest.createdAt,
       },
       { headers },
     );
   } catch {
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        code: 'INTERNAL_SERVER_ERROR',
-        hint: 'An unexpected server error occurred. Please try again later or open an issue on GitHub.',
-      },
-      { status: 500 },
-    );
+    return internalServerErrorResponse();
   }
 }

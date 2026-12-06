@@ -3,7 +3,7 @@
 import { getAuthUserId } from '@/lib/auth';
 import { db } from '@/db';
 import { prompts } from '@/db/schema';
-import { createPromptSchema, updatePromptSchema, deletePromptSchema } from '@/lib/validations/prompt';
+import { createPromptSchema, updatePromptSchema, deletePromptSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
 import { eq, and } from 'drizzle-orm';
 import { handleActionError } from '@/lib/action-error';
