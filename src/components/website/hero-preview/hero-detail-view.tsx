@@ -29,13 +29,13 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
       {/* Left Column: Prompt Selection & Workspace Tools */}
       <div className="lg:col-span-3 bg-bg-card border-r border-zinc-800/90 p-4 space-y-4">
         <div>
-          <div className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+          <div className="type-label text-zinc-500 uppercase mb-2.5 flex items-center justify-between">
             <span>Prompt Repositories ({DEMO_PROMPTS.length})</span>
             {onBackToList && (
               <button
                 type="button"
                 onClick={onBackToList}
-                className="text-zinc-400 hover:text-zinc-200 text-[10px] cursor-pointer"
+                className="text-zinc-400 hover:text-zinc-200 type-label cursor-pointer"
               >
                 ← All Prompts
               </button>
@@ -64,7 +64,7 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
         </div>
 
         <div className="pt-4 border-t border-zinc-800/90 space-y-2 font-mono text-xs text-zinc-400">
-          <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">
+          <div className="type-label text-zinc-500 uppercase mb-2">
             Workspace Tools
           </div>
           <div className="space-y-1">
@@ -112,11 +112,11 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
       <div className="lg:col-span-6 p-6 space-y-5 bg-bg-page">
         <div className="flex items-center justify-between pb-4 border-b border-zinc-800/90">
           <div>
-            <h3 className="text-lg font-bold text-zinc-100 font-mono flex items-center gap-2.5">
+            <div className="text-lg font-bold text-zinc-100 font-mono flex items-center gap-2.5">
               {activePromptName}
               <BadgeVersion>v{demoVersion} snapshot</BadgeVersion>
-            </h3>
-            <p className="text-xs text-zinc-400 mt-1 font-sans leading-relaxed">
+            </div>
+            <p className="type-small text-zinc-400 mt-1">
               {activePromptDesc}
             </p>
           </div>
@@ -150,7 +150,7 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
         {activeTab === 'editor' && (
           <div className="space-y-4 font-mono">
             <div>
-              <label className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block mb-1.5">
+              <label className="type-label text-zinc-400 uppercase block mb-1.5">
                 System Prompt
               </label>
               <textarea
@@ -162,9 +162,9 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
             </div>
 
             <div>
-              <label className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block mb-1.5 flex items-center justify-between">
+              <label className="type-label text-zinc-400 uppercase block mb-1.5 flex items-center justify-between">
                 <span>User Template (Extracted Variables)</span>
-                <span className="text-[9px] text-blue-300 font-mono">Click variable tag to copy</span>
+                <span className="type-label text-blue-300">Click variable tag to copy</span>
               </label>
               <div className="bg-bg-card border border-zinc-800 rounded-xl p-3.5 text-zinc-200 text-xs leading-relaxed">
                 <p className="text-zinc-400">Review the following code submission:</p>
@@ -192,7 +192,7 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
 
             <div className="p-4 bg-bg-card rounded-xl border border-zinc-800 text-xs grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div>
-                <span className="text-zinc-500 text-[10px] block uppercase tracking-wider mb-1 font-mono">Provider</span>
+                <span className="text-zinc-500 type-label block uppercase mb-1">Provider</span>
                 <div className="relative">
                   <select className="appearance-none bg-bg-page border border-zinc-800 rounded-lg pl-2 pr-7 py-1 text-zinc-100 font-mono text-xs w-full outline-none cursor-pointer [color-scheme:dark]">
                     <option value="groq">groq</option>
@@ -202,7 +202,7 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
                 </div>
               </div>
               <div>
-                <span className="text-zinc-500 text-[10px] block uppercase tracking-wider mb-1 font-mono">Model</span>
+                <span className="text-zinc-500 type-label block uppercase mb-1">Model</span>
                 <div className="relative">
                   <select className="appearance-none bg-bg-page border border-zinc-800 rounded-lg pl-2 pr-7 py-1 text-blue-300 font-bold font-mono text-xs w-full outline-none cursor-pointer [color-scheme:dark]">
                     <option value="llama-3.3-70b-versatile">llama-3.3-70b</option>
@@ -212,8 +212,8 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
                 </div>
               </div>
               <div>
-                <div className="flex items-center justify-between mb-1 font-mono text-[10px]">
-                  <span className="text-zinc-500 uppercase tracking-wider">Temp</span>
+                <div className="flex items-center justify-between mb-1 type-label">
+                  <span className="text-zinc-500 uppercase">Temp</span>
                   <span className="text-emerald-300 font-bold">{tempValue}</span>
                 </div>
                 <input
@@ -227,7 +227,7 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
                 />
               </div>
               <div>
-                <span className="text-zinc-500 text-[10px] block uppercase tracking-wider mb-1 font-mono">Max Tokens</span>
+                <span className="text-zinc-500 type-label block uppercase mb-1">Max Tokens</span>
                 <span className="text-zinc-100 font-bold font-mono block pt-0.5">2048</span>
               </div>
             </div>
@@ -275,41 +275,41 @@ export function HeroDetailView({ onBackToList }: HeroDetailViewProps) {
       {/* Right Column: Snapshots & Bearer Key */}
       <div className="lg:col-span-3 bg-bg-card border-l border-zinc-800/90 p-4 space-y-5">
         <div>
-          <div className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-wider mb-3">
+          <div className="type-label text-zinc-500 uppercase mb-3">
             Commit Snapshots (Immutable)
           </div>
           <div className="space-y-2 font-mono">
             <div className="p-2.5 rounded-xl bg-bg-panel border border-blue-500/40 text-zinc-100 text-xs shadow-xs">
               <div className="flex justify-between font-bold">
                 <span className="text-blue-300">Version 3</span>
-                <span className="text-[10px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 rounded">Current</span>
+                <span className="type-label text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 rounded">Current</span>
               </div>
-              <p className="text-[10px] text-zinc-400 mt-1 font-sans">Added Zod JSON response format</p>
+              <p className="type-small text-zinc-400 mt-1">Added Zod JSON response format</p>
             </div>
 
             <div className="p-2.5 rounded-xl bg-bg-page border border-zinc-800 text-zinc-400 text-xs">
               <div className="flex justify-between font-bold text-zinc-300">
                 <span>Version 2</span>
-                <span className="text-[10px] text-zinc-500">2 hrs ago</span>
+                <span className="type-label text-zinc-500">2 hrs ago</span>
               </div>
-              <p className="text-[10px] text-zinc-500 mt-1 font-sans">Lowered temperature to 0.2</p>
+              <p className="type-small text-zinc-500 mt-1">Lowered temperature to 0.2</p>
             </div>
 
             <div className="p-2.5 rounded-xl bg-bg-page border border-zinc-800 text-zinc-400 text-xs">
               <div className="flex justify-between font-bold text-zinc-300">
                 <span>Version 1</span>
-                <span className="text-[10px] text-zinc-500">Yesterday</span>
+                <span className="type-label text-zinc-500">Yesterday</span>
               </div>
-              <p className="text-[10px] text-zinc-500 mt-1 font-sans">Initial prompt repository creation</p>
+              <p className="type-small text-zinc-500 mt-1">Initial prompt repository creation</p>
             </div>
           </div>
         </div>
 
         <PanelElevated className="space-y-2 font-mono">
-          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+          <span className="type-label text-zinc-400 uppercase block">
             Deploy Bearer Key
           </span>
-          <div className="p-2.5 bg-bg-page rounded-xl border border-zinc-800 text-[11px] text-zinc-300 flex items-center justify-between">
+          <div className="p-2.5 bg-bg-page rounded-xl border border-zinc-800 type-label text-zinc-300 flex items-center justify-between">
             <span className="font-bold text-zinc-200">gfp_live_9f8a...</span>
             <button
               onClick={() => {

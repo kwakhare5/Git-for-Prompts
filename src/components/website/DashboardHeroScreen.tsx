@@ -20,12 +20,12 @@ export function DashboardHeroScreen() {
               <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-amber-500/80 inline-block"></span>
               <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-500/80 inline-block"></span>
             </div>
-            <div className="min-w-0 px-2.5 py-1 rounded-xl bg-bg-panel border border-zinc-800/60 text-zinc-300 text-[10px] sm:text-[11px] truncate">
+            <div className="min-w-0 px-2.5 py-1 rounded-xl bg-bg-panel border border-zinc-800/60 text-zinc-300 text-xs truncate">
               gitforprompts.vercel.app/dashboard
             </div>
           </div>
 
-          <span className="shrink-0 text-zinc-400 font-mono text-[10px] sm:text-[11px] bg-bg-panel border border-zinc-800/60 px-2 py-1 rounded">
+          <span className="shrink-0 text-zinc-400 type-label bg-bg-panel border border-zinc-800/60 px-2 py-1 rounded">
             Sample data
           </span>
         </div>
@@ -35,7 +35,7 @@ export function DashboardHeroScreen() {
           <button
             type="button"
             onClick={() => setActiveMobileTab('sidebar')}
-            className={`flex-1 min-h-[44px] px-3 rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 min-h-[44px] px-3 rounded-lg type-label transition-all flex items-center justify-center gap-1.5 ${
               activeMobileTab === 'sidebar'
                 ? 'bg-zinc-800 text-zinc-100 border border-zinc-700 shadow-xs'
                 : 'text-zinc-400 hover:text-zinc-200'
@@ -47,7 +47,7 @@ export function DashboardHeroScreen() {
           <button
             type="button"
             onClick={() => setActiveMobileTab('workspace')}
-            className={`flex-1 min-h-[44px] px-3 rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 min-h-[44px] px-3 rounded-lg type-label transition-all flex items-center justify-center gap-1.5 ${
               activeMobileTab === 'workspace'
                 ? 'bg-zinc-800 text-zinc-100 border border-zinc-700 shadow-xs'
                 : 'text-zinc-400 hover:text-zinc-200'

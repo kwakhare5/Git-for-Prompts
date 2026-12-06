@@ -8,18 +8,18 @@ export function HeroSection() {
   return (
     <section className="pt-12 sm:pt-16 pb-8 px-4 sm:px-6 max-w-4xl mx-auto text-center font-sans">
       {/* Kicker Badge */}
-      <div className="inline-flex items-center gap-2 mb-6 font-mono text-[10px] sm:text-xs font-bold tracking-wider bg-bg-card text-zinc-300 border border-zinc-800 px-3.5 py-1.5 rounded-full">
+      <div className="inline-flex items-center gap-2 mb-6 type-label bg-bg-card text-zinc-300 border border-zinc-800 px-3.5 py-1.5 rounded-full">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
         <span>Open-source prompt version control</span>
       </div>
 
       {/* Hero Title */}
-      <h1 className="text-4xl sm:text-6xl lg:text-7xl font-semibold tracking-normal text-zinc-100 leading-[1.08] mb-6 font-serif [text-wrap:balance]">
+      <h1 className="type-display text-zinc-100 mb-6 [text-wrap:balance]">
         Git for your AI prompts
       </h1>
 
       {/* Hero Subtitle */}
-      <p className="text-base sm:text-xl text-zinc-400 max-w-2xl mx-auto mb-8 leading-relaxed font-sans">
+      <p className="type-lead text-zinc-400 max-w-2xl mx-auto mb-8">
         Save versions of your AI prompts, test changes before shipping, and roll back if something breaks. Run it locally with the CLI, then sync to the cloud when you are ready.
       </p>
 
@@ -37,7 +37,7 @@ export function HeroSection() {
       </div>
 
       {/* Micro Text */}
-      <p className="text-xs text-zinc-500 font-mono tracking-wide">
+      <p className="type-label text-zinc-500">
         Open source • Local SQLite storage • Your keys stay on your machine
       </p>
 

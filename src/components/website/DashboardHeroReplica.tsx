@@ -24,7 +24,7 @@ export function DashboardHeroReplica() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[10px] bg-bg-panel text-zinc-400 px-2.5 py-0.5 rounded-lg border border-zinc-800/60 font-mono">
+          <span className="type-label bg-bg-panel text-zinc-400 px-2.5 py-0.5 rounded-lg border border-zinc-800/60">
             gitforprompts
           </span>
         </div>
