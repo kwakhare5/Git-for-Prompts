@@ -31,7 +31,7 @@ export function DiffVersionSelector({
     <div className="flex items-center gap-3 flex-wrap font-sans">
       {/* FROM selector */}
       <div className="flex items-center gap-2 font-sans">
-        <span className="text-xs font-mono text-zinc-400 tracking-wider uppercase font-semibold">
+        <span className="type-label text-zinc-400 uppercase">
           From
         </span>
         <div className="relative">
@@ -39,7 +39,7 @@ export function DiffVersionSelector({
             value={fromId}
             onChange={(e) => navigate(e.target.value, toId)}
             aria-label="Base version (from)"
-            className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-1.5 text-xs text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
+            className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
           >
             {versions.map((v) => (
               <option key={v.id} value={v.id} disabled={v.id === toId} className="bg-bg-page text-zinc-100 font-mono">
@@ -47,15 +47,15 @@ export function DiffVersionSelector({
               </option>
             ))}
           </select>
-          <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
+          <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" strokeWidth={1.5} />
         </div>
       </div>
 
-      <span className="text-zinc-500 font-mono text-sm" aria-hidden="true">→</span>
+      <span className="text-zinc-500 font-mono type-small" aria-hidden="true">→</span>
 
       {/* TO selector */}
       <div className="flex items-center gap-2 font-sans">
-        <span className="text-xs font-mono text-zinc-400 tracking-wider uppercase font-semibold">
+        <span className="type-label text-zinc-400 uppercase">
           To
         </span>
         <div className="relative">
@@ -63,7 +63,7 @@ export function DiffVersionSelector({
             value={toId}
             onChange={(e) => navigate(fromId, e.target.value)}
             aria-label="Target version (to)"
-            className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-1.5 text-xs text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
+            className="cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-bg-page pl-3.5 pr-8 py-2.5 min-h-11 type-small text-zinc-100 font-mono focus:outline-none focus:border-zinc-600 transition-colors [color-scheme:dark]"
           >
             {versions.map((v) => (
               <option key={v.id} value={v.id} disabled={v.id === fromId} className="bg-bg-page text-zinc-100 font-mono">
@@ -71,7 +71,7 @@ export function DiffVersionSelector({
               </option>
             ))}
           </select>
-          <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
+          <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" strokeWidth={1.5} />
         </div>
       </div>
     </div>

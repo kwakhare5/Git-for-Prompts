@@ -95,10 +95,10 @@ export function ApiKeysManager({ initialKeys }: Props) {
         <div className="rounded-2xl border border-emerald-500/30 bg-bg-card p-5 space-y-3 shadow-xl">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-bold text-emerald-300 font-mono flex items-center gap-2">
+              <p className="type-label text-emerald-300 flex items-center gap-2">
                 <span>API Key Generated — Copy Now</span>
               </p>
-              <p className="mt-0.5 text-xs text-zinc-400">
+              <p className="mt-0.5 type-small text-zinc-400">
                 This key is shown only once. We store only its SHA-256 lookup hash.
               </p>
             </div>
@@ -113,13 +113,13 @@ export function ApiKeysManager({ initialKeys }: Props) {
           </div>
 
           <div className="flex items-center gap-2">
-            <code className="flex-1 rounded-xl border border-zinc-800 bg-bg-page px-3 py-2 font-mono text-xs text-zinc-200 break-all select-all">
+            <code className="flex-1 rounded-xl border border-zinc-800 bg-bg-page px-3 py-2.5 font-mono type-small text-zinc-200 break-all select-all">
               {newKey}
             </code>
             <button
               id="copy-api-key-btn"
               onClick={handleCopy}
-              className="px-3.5 py-2 border border-zinc-800 rounded-xl text-xs font-mono font-bold bg-bg-panel hover:bg-bg-card hover:border-zinc-700 text-zinc-200 flex items-center gap-1.5 btn-interactive min-h-[44px] sm:min-h-[36px]"
+              className="px-3.5 border border-zinc-800 rounded-xl type-small font-mono font-semibold bg-bg-panel hover:bg-bg-card hover:border-zinc-700 text-zinc-200 flex items-center gap-1.5 btn-interactive min-h-11"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-300 icon-pop" strokeWidth={1.5} /> : <Copy className="h-3.5 w-3.5 text-zinc-400" strokeWidth={1.5} />}
               {copied ? 'Copied' : 'Copy Key'}
@@ -127,8 +127,8 @@ export function ApiKeysManager({ initialKeys }: Props) {
           </div>
 
           <div className="rounded-xl border border-zinc-800 bg-bg-page p-3 font-mono">
-            <p className="text-[10px] text-zinc-500 mb-1 font-bold uppercase tracking-wider">Example Bearer Header Usage</p>
-            <code className="font-mono text-xs text-zinc-300 break-all leading-relaxed">
+            <p className="type-label text-zinc-500 mb-1 uppercase">Example Bearer Header Usage</p>
+            <code className="font-mono type-small text-zinc-300 break-all leading-relaxed">
               {`curl -H "Authorization: Bearer ${newKey}" \\\n  ${origin}/api/v1/prompts/YOUR_PROMPT_ID/latest`}
             </code>
           </div>
@@ -136,7 +136,7 @@ export function ApiKeysManager({ initialKeys }: Props) {
       )}
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-300 font-mono">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 type-small text-rose-300 font-mono">
           {error}
         </div>
       )}
@@ -144,8 +144,8 @@ export function ApiKeysManager({ initialKeys }: Props) {
       {/* Generate Key Card */}
       <div className="rounded-2xl border border-zinc-800/90 bg-bg-card p-5 space-y-4 shadow-xl">
         <div>
-          <h2 className="text-sm font-bold text-zinc-100 font-mono">Generate New API Key</h2>
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <h2 className="type-h3 text-zinc-100">Generate New API Key</h2>
+          <p className="type-small text-zinc-400 mt-0.5">
             Assign a label to track where this Bearer token is deployed (CLI, staging, or production service).
           </p>
         </div>
@@ -159,13 +159,13 @@ export function ApiKeysManager({ initialKeys }: Props) {
             onKeyDown={(e) => e.key === 'Enter' && handleGenerate()}
             placeholder="e.g. CLI Production Worker..."
             maxLength={255}
-            className="flex-1 rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600 font-mono"
+            className="flex-1 min-h-11 rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600 font-mono"
           />
           <button
             id="generate-api-key-btn"
             onClick={handleGenerate}
             disabled={isPending || !name.trim()}
-            className="px-4 py-2 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl text-xs font-mono font-bold shadow-xs btn-interactive disabled:opacity-50"
+            className="min-h-11 px-4 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold shadow-xs btn-interactive disabled:opacity-50"
           >
             {isPending ? 'Generating…' : '+ Generate Key'}
           </button>
@@ -175,9 +175,9 @@ export function ApiKeysManager({ initialKeys }: Props) {
       {/* Active Keys List */}
       <div className="space-y-3 font-sans">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold text-zinc-400 uppercase tracking-wider font-mono">Active API Credentials</h2>
+          <h2 className="type-label text-zinc-400 uppercase">Active API Credentials</h2>
           {keys.length > 0 && (
-            <span className="rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2.5 py-0.5 text-[11px] font-mono font-bold">
+            <span className="rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2.5 py-0.5 type-label font-semibold">
               {keys.length} Active
             </span>
           )}
@@ -185,20 +185,20 @@ export function ApiKeysManager({ initialKeys }: Props) {
 
         {keys.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-800/90 py-10 text-center text-zinc-500 bg-bg-card">
-            <p className="text-xs font-mono">No API keys created yet.</p>
+            <p className="type-small font-mono">No API keys created yet.</p>
           </div>
         ) : (
           <div className="divide-y divide-zinc-800/60 rounded-2xl border border-zinc-800/90 bg-bg-card overflow-hidden shadow-xl">
             {keys.map((key) => (
-              <div key={key.id} className="flex items-center justify-between gap-4 px-5 py-3.5 text-xs">
+              <div key={key.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2.5">
-                    <span className="font-semibold text-zinc-100 font-mono">{key.name}</span>
-                    <code className="rounded bg-bg-page border border-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-400">
+                    <span className="font-semibold text-zinc-100 font-mono type-small">{key.name}</span>
+                    <code className="rounded bg-bg-page border border-zinc-800 px-2 py-0.5 font-mono type-label text-zinc-400">
                       {key.keyPrefix}••••••••
                     </code>
                   </div>
-                  <div className="mt-1 flex items-center gap-3 text-[11px] text-zinc-400">
+                  <div className="mt-1 flex items-center gap-3 type-label text-zinc-400">
                     <span>Created <RelativeTime date={key.createdAt} /></span>
                     <span>·</span>
                     <span>{key.lastUsedAt ? <>Last used <RelativeTime date={key.lastUsedAt} /></> : 'Never used'}</span>
@@ -208,18 +208,18 @@ export function ApiKeysManager({ initialKeys }: Props) {
                 <div className="shrink-0 flex items-center gap-2 font-mono">
                   {confirmRevokeId === key.id ? (
                     <>
-                      <span className="text-xs text-rose-300 font-semibold">Revoke?</span>
+                      <span className="type-small text-rose-300 font-semibold">Revoke?</span>
                       <button
                         onClick={() => handleRevoke(key.id)}
                         disabled={isPending}
-                        className="px-3 py-1 bg-rose-500 hover:bg-rose-400 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                        className="min-h-11 px-3 bg-rose-500 hover:bg-rose-400 text-white rounded-lg type-small font-semibold transition-colors cursor-pointer"
                       >
                         {deletingId === key.id ? 'Revoking…' : 'Confirm'}
                       </button>
                       <button
                         onClick={() => setConfirmRevokeId(null)}
                         disabled={isPending}
-                        className="px-2.5 py-1 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                        className="min-h-11 px-2.5 type-small text-zinc-400 hover:text-zinc-200 cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -229,7 +229,7 @@ export function ApiKeysManager({ initialKeys }: Props) {
                       onClick={() => handleRevoke(key.id)}
                       disabled={deletingId === key.id || isPending}
                       aria-label={`Revoke key "${key.name}"`}
-                      className="px-3 py-1 border border-rose-500/30 hover:border-rose-500/60 rounded-lg text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 transition-colors cursor-pointer"
+                      className="min-h-11 px-3 border border-rose-500/30 hover:border-rose-500/60 rounded-lg type-small text-rose-400 hover:text-rose-300 bg-rose-500/10 transition-colors cursor-pointer"
                     >
                       Revoke
                     </button>

@@ -44,18 +44,18 @@ export default async function ComparePage({
   return (
     <div className="space-y-6 font-sans">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-zinc-800/90 pb-5 gap-3">
-        <div className="space-y-2 font-mono">
+        <div className="space-y-2">
           <Link
             href={`/dashboard/prompts/${id}`}
-            className="text-xs font-mono font-bold text-zinc-400 hover:text-zinc-100 transition-colors flex items-center gap-1 w-fit"
+            className="type-label text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center gap-1 w-fit min-h-11"
           >
             <span>←</span>
             <span>Back to Studio ({prompt.name})</span>
           </Link>
-          <h1 className="text-2xl font-bold font-mono text-zinc-100">A/B Compare Runner</h1>
+          <h1 className="type-page-title text-zinc-100">A/B Compare Runner</h1>
         </div>
         {hasEnoughVersions && (
-          <span className="shrink-0 font-mono text-xs bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2.5 py-0.5 rounded-lg font-bold w-fit">
+          <span className="shrink-0 type-label bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2.5 py-0.5 rounded-lg font-semibold w-fit">
             {totalVersionCount > allVersions.length
               ? `latest ${allVersions.length} of ${totalVersionCount} snapshots`
               : `${totalVersionCount} snapshots`}
@@ -64,18 +64,18 @@ export default async function ComparePage({
       </div>
 
       {!hasEnoughVersions ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 font-mono bg-bg-card">
-          <h2 className="text-sm font-bold text-zinc-200 mb-1">Need at least 2 commit snapshots</h2>
-          <p className="text-xs text-zinc-500 mb-5 font-sans">Create another version of this prompt bundle to compare outputs in parallel.</p>
-          <Link href={`/dashboard/prompts/${id}/edit`} className="px-4 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold rounded-xl btn-interactive">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 bg-bg-card">
+          <h2 className="type-h3 text-zinc-200 mb-1">Need at least 2 commit snapshots</h2>
+          <p className="type-small text-zinc-500 mb-5">Create another version of this prompt bundle to compare outputs in parallel.</p>
+          <Link href={`/dashboard/prompts/${id}/edit`} className="min-h-11 inline-flex items-center px-4 bg-zinc-100 hover:bg-white text-zinc-950 type-small font-semibold rounded-xl btn-interactive">
             + Create New Version
           </Link>
         </div>
       ) : testCaseCount === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 font-mono bg-bg-card">
-          <h2 className="text-sm font-bold text-zinc-200 mb-1">No test cases created yet</h2>
-          <p className="text-xs text-zinc-500 mb-5 font-sans">Add test cases with input variables to run side-by-side output comparisons.</p>
-          <Link href={`/dashboard/prompts/${id}/tests`} className="px-4 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold rounded-xl btn-interactive">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-16 text-center text-zinc-400 bg-bg-card">
+          <h2 className="type-h3 text-zinc-200 mb-1">No test cases created yet</h2>
+          <p className="type-small text-zinc-500 mb-5">Add test cases with input variables to run side-by-side output comparisons.</p>
+          <Link href={`/dashboard/prompts/${id}/tests`} className="min-h-11 inline-flex items-center px-4 bg-zinc-100 hover:bg-white text-zinc-950 type-small font-semibold rounded-xl btn-interactive">
             + Add Test Cases
           </Link>
         </div>

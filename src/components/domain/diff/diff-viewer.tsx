@@ -12,7 +12,7 @@ const MonacoDiffEditor = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="flex items-center justify-center bg-bg-page text-xs text-zinc-500 font-mono"
+        className="flex items-center justify-center bg-bg-page type-small text-zinc-500 font-mono"
         style={{ height: '500px' }}
       >
         Loading diff…
@@ -90,18 +90,18 @@ export function DiffViewer({
   return (
     <div className="flex flex-col font-sans border border-zinc-800/90 rounded-2xl overflow-hidden bg-bg-card shadow-xl">
       {/* Stats bar — only shown once Monaco has computed the diff */}
-      <div className="flex items-center gap-4 border-b border-zinc-800/90 bg-bg-page px-4 py-2 min-h-[36px]">
+      <div className="flex items-center gap-4 border-b border-zinc-800/90 bg-bg-page px-4 py-2.5 min-h-11">
         {stats === null ? (
-          <span className="text-xs font-mono text-zinc-500 animate-pulse">Computing diff…</span>
+          <span className="type-small font-mono text-zinc-500 animate-pulse">Computing diff…</span>
         ) : noChanges ? (
-          <span className="text-xs font-mono text-zinc-400">Identical — no changes between these versions</span>
+          <span className="type-small font-mono text-zinc-400">Identical — no changes between these versions</span>
         ) : (
           <>
-            <span className="text-xs font-mono text-emerald-400 tabular-nums">
+            <span className="type-small font-mono type-number text-emerald-400">
               +{stats.added} {stats.added === 1 ? 'line' : 'lines'} added
             </span>
-            <span className="text-xs text-zinc-600" aria-hidden="true">·</span>
-            <span className="text-xs font-mono text-rose-400 tabular-nums">
+            <span className="type-small text-zinc-600" aria-hidden="true">·</span>
+            <span className="type-small font-mono type-number text-rose-400">
               −{stats.removed} {stats.removed === 1 ? 'line' : 'lines'} removed
             </span>
           </>
@@ -111,12 +111,12 @@ export function DiffViewer({
       {/* Column labels — version number + commit message above each panel */}
       <div className="grid grid-cols-2 divide-x divide-zinc-800/90 border-b border-zinc-800/90 bg-bg-page">
         <div className="px-4 py-2">
-          <span className="text-xs font-mono text-zinc-300 truncate block font-bold" title={originalLabel}>
+          <span className="type-label text-zinc-300 truncate block" title={originalLabel}>
             {originalLabel}
           </span>
         </div>
         <div className="px-4 py-2">
-          <span className="text-xs font-mono text-zinc-300 truncate block font-bold" title={modifiedLabel}>
+          <span className="type-label text-zinc-300 truncate block" title={modifiedLabel}>
             {modifiedLabel}
           </span>
         </div>

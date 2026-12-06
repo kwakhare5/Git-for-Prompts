@@ -11,13 +11,13 @@ export default function NewPromptPage() {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/dashboard"
-            className="text-xs font-mono font-bold text-zinc-400 hover:text-zinc-100 transition-colors shrink-0 flex items-center gap-1"
+            className="type-label text-zinc-400 hover:text-zinc-100 transition-colors shrink-0 inline-flex items-center gap-1 min-h-11"
           >
             <span>←</span>
             <span>Back to Prompts</span>
           </Link>
           <div className="h-4 w-px bg-zinc-800 shrink-0" aria-hidden="true" />
-          <h1 className="text-2xl font-bold font-mono text-zinc-100 flex items-center gap-2.5">
+          <h1 className="type-page-title text-zinc-100 flex items-center gap-2.5">
             <span>Create Prompt</span>
             <span className="text-xs font-sans font-normal bg-emerald-500/10 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
               Groq / OpenRouter AI
@@ -31,13 +31,13 @@ export default function NewPromptPage() {
           <CreatePromptForm />
         </div>
 
-        <aside className="space-y-4 text-xs bg-bg-card p-5 border border-zinc-800/90 rounded-2xl shadow-xl font-mono">
+        <aside className="space-y-4 bg-bg-card p-5 border border-zinc-800/90 rounded-2xl shadow-xl font-mono">
           <div className="space-y-2">
-            <h2 className="font-bold text-zinc-100 uppercase tracking-wider text-[11px]">Prompt Bundles</h2>
-            <p className="text-[11px] text-zinc-400 font-sans leading-relaxed">
+            <h2 className="type-label text-zinc-100 uppercase">Prompt Bundles</h2>
+            <p className="type-small text-zinc-400 font-sans leading-relaxed">
               Each prompt version bundles together:
             </p>
-            <ul className="list-disc pl-4 text-zinc-300 space-y-1 text-[11px] font-sans">
+            <ul className="list-disc pl-4 text-zinc-300 space-y-1 type-small font-sans">
               <li>System prompt & user template</li>
               <li>LLM parameters (temperature, model, max tokens)</li>
               <li>Variables & structured output schemas</li>
@@ -48,11 +48,11 @@ export default function NewPromptPage() {
           <hr className="border-zinc-800/80" />
 
           <div className="space-y-2">
-            <h2 className="font-bold text-zinc-100 uppercase tracking-wider text-[11px]">Syncing to Cloud</h2>
-            <p className="text-[11px] text-zinc-400 font-sans leading-relaxed">
+            <h2 className="type-label text-zinc-100 uppercase">Syncing to Cloud</h2>
+            <p className="type-small text-zinc-400 font-sans leading-relaxed">
               Initialize locally offline, then connect and sync using your API token:
             </p>
-            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-xl text-zinc-200 text-[11px] leading-relaxed overflow-x-auto">
+            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-xl text-zinc-200 type-small leading-relaxed overflow-x-auto">
 {`$ gitforprompts push`}
             </pre>
           </div>

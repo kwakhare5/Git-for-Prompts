@@ -66,26 +66,26 @@ export function WebhooksClient({ webhooks: initialWebhooks }: WebhooksClientProp
     <div className="flex flex-col gap-6 font-sans">
       {newSecret && (
         <div className="p-5 rounded-2xl border border-emerald-500/30 bg-bg-card flex flex-col gap-3 font-sans shadow-xl">
-          <p className="text-sm font-bold text-emerald-300 font-mono">Webhook Created — Copy Secret Now</p>
-          <p className="text-xs text-zinc-400 font-sans">
+          <p className="type-label text-emerald-300">Webhook Created — Copy Secret Now</p>
+          <p className="type-small text-zinc-400">
             Signatures are <span className="font-mono text-zinc-300">sha256=&lt;hmac&gt;</span>, where
             the HMAC is HMAC-SHA256 of the raw request body keyed by the SHA-256 hash of this secret.
             Recipients must hash the secret once before verifying, and this secret is shown only once.
           </p>
           <div className="flex items-center gap-2 mt-1">
-            <code className="flex-1 text-xs font-mono text-zinc-200 bg-bg-page border border-zinc-800 rounded-xl px-3 py-2 break-all">
+            <code className="flex-1 type-small font-mono text-zinc-200 bg-bg-page border border-zinc-800 rounded-xl px-3 py-2.5 break-all">
               {newSecret}
             </code>
             <button
               onClick={() => navigator.clipboard.writeText(newSecret)}
-              className="px-3.5 py-2 border border-zinc-800 rounded-xl text-xs font-mono font-bold bg-bg-panel hover:bg-zinc-700 text-zinc-200 cursor-pointer"
+              className="min-h-11 px-3.5 border border-zinc-800 rounded-xl type-small font-mono font-semibold bg-bg-panel hover:bg-zinc-700 text-zinc-200 cursor-pointer"
             >
               Copy Secret
             </button>
           </div>
           <button
             onClick={() => setNewSecret(null)}
-            className="self-end text-xs text-zinc-500 hover:text-white font-mono cursor-pointer"
+            className="self-end type-small text-zinc-500 hover:text-white font-mono cursor-pointer min-h-11 px-2"
           >
             Dismiss
           </button>
@@ -93,13 +93,13 @@ export function WebhooksClient({ webhooks: initialWebhooks }: WebhooksClientProp
       )}
 
       <div className="flex flex-col gap-4 p-6 rounded-2xl border border-zinc-800/90 bg-bg-card font-sans shadow-xl">
-        <p className="text-sm font-bold text-zinc-100 font-mono">Register New Webhook Endpoint</p>
+        <p className="type-label text-zinc-100">Register New Webhook Endpoint</p>
         <input
           type="url"
           placeholder="https://your-server.com/api/webhooks/gfp"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          className="w-full rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600"
+          className="w-full min-h-11 rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 font-mono type-small text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600"
         />
         <input
           type="text"
@@ -107,13 +107,13 @@ export function WebhooksClient({ webhooks: initialWebhooks }: WebhooksClientProp
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           maxLength={255}
-          className="w-full rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600"
+          className="w-full min-h-11 rounded-xl border border-zinc-800 bg-bg-page px-3.5 py-2.5 font-mono type-small text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600"
         />
-        {error && <p className="text-xs text-rose-300 font-mono">{error}</p>}
+        {error && <p className="type-small text-rose-300 font-mono">{error}</p>}
         <button
           onClick={handleCreate}
           disabled={isPending || !url.trim()}
-          className="self-start px-4 py-2 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl text-xs font-mono font-bold shadow-xs btn-interactive disabled:opacity-50"
+          className="self-start min-h-11 px-4 bg-zinc-100 hover:bg-white text-zinc-950 rounded-xl type-small font-semibold shadow-xs btn-interactive disabled:opacity-50"
         >
           {isPending ? 'Creating…' : '+ Add Webhook'}
         </button>
@@ -121,7 +121,7 @@ export function WebhooksClient({ webhooks: initialWebhooks }: WebhooksClientProp
 
       {hooks.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800/90 py-10 text-center text-zinc-500 bg-bg-card font-sans shadow-xl">
-          <p className="text-xs font-mono">No webhooks registered yet.</p>
+          <p className="type-small font-mono">No webhooks registered yet.</p>
         </div>
       ) : (
         <div className="rounded-2xl border border-zinc-800/90 bg-bg-card divide-y divide-zinc-800/60 font-sans shadow-xl overflow-hidden">
@@ -129,10 +129,10 @@ export function WebhooksClient({ webhooks: initialWebhooks }: WebhooksClientProp
             <div key={hook.id} className="flex items-center justify-between gap-4 px-5 py-4">
               <div className="flex flex-col gap-1 min-w-0 font-sans">
                 {hook.label && (
-                  <span className="text-xs font-bold text-zinc-100 font-mono truncate">{hook.label}</span>
+                  <span className="type-small font-semibold text-zinc-100 font-mono truncate">{hook.label}</span>
                 )}
-                <span className="text-xs font-mono text-blue-300 truncate">{hook.url}</span>
-                <span className="text-[11px] font-mono text-zinc-500">
+                <span className="type-small font-mono text-blue-300 truncate">{hook.url}</span>
+                <span className="type-label text-zinc-500">
                   {hook.promptId ? `Prompt-specific` : 'Global Listener'} ·{' '}
                   {new Date(hook.createdAt).toLocaleDateString()}
                 </span>

@@ -22,7 +22,7 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
   ];
 
   return (
-    <nav className="flex items-center gap-2 border-b border-zinc-800/90 pb-3 text-xs font-mono">
+    <nav className="flex items-center gap-2 border-b border-zinc-800/90 pb-3 type-label overflow-x-auto">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = tab.exact ? pathname === tab.href : pathname.startsWith(tab.href);
@@ -31,16 +31,16 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
           <Link
             key={tab.href}
             href={tab.href}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold tab-interactive ${
+            className={`flex items-center gap-1.5 px-3.5 min-h-11 rounded-xl font-semibold tab-interactive shrink-0 ${
               isActive
                 ? 'bg-zinc-100/10 text-zinc-100 border border-zinc-800 shadow-xs'
                 : 'text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel'
             }`}
           >
-            <Icon className="w-3.5 h-3.5" />
+            <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{tab.label}</span>
             {tab.count !== undefined && tab.count > 0 && (
-              <span className="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.2 rounded text-[10px]">
+              <span className="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded type-number">
                 {tab.count}
               </span>
             )}
