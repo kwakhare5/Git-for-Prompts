@@ -64,7 +64,7 @@ Minimum text size: `12px` (`0.75rem`). Zero `9px/10px/11px` micro-text. Zero upp
 | `.tab-interactive` | `cubic-bezier(0.23, 1, 0.32, 1)` | `150ms active:scale-97` | Navigation links & filter tabs |
 | `.icon-pop` | `cubic-bezier(0.175, 0.885, 0.32, 1.275)` | `150ms spring scale` | Copy checkmarks & state toggles |
 
-No hover lift on data cards; hover changes border colour only. No glow, blur, gradient or decorative animation.
+No hover lift on data cards; hover changes border colour only (`hover:border-white/20`). No violet/purple AI-slop gradients, floating blobs, icon circles, or decorative motion. Subtle cobalt/sky atmospheric grounds (`.bg-halo`, `.bg-ruled`, `.bg-horizon`) are reserved solely for `/` marketing sections.
 
 ---
 
@@ -82,9 +82,12 @@ No hover lift on data cards; hover changes border colour only. No glow, blur, gr
 - **Section rhythm**: 80px block padding desktop, 56px mobile (`.section-block`).
 - **Spacing scale**: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 80. Card padding 24px, compact rows 16px, grid gaps 16–24px.
 - **Radii**: panels 12px (`rounded-xl`), controls 8px (`rounded-lg`), status chips 6px (`rounded-md`). No `rounded-2xl/3xl` cards.
-- **Surfaces**: one fill (`bg-bg-card` `#111216`) and one 1px border (`border-white/10`) per element. Never nest cards inside cards — use dividers or spacing.
-- **Primitives**: `.panel`, `.btn-site-primary`, `.btn-primary` (cobalt `#2563eb`), `.btn-secondary`, `.btn-ghost`, `.btn-danger` in `globals.css`, plus `shadcn/ui` Radix primitives in `src/components/ui/`.
-- **Atmospheric Grounds**: self-contained CSS-only grounds `.bg-halo`, `.bg-ruled`, `.bg-horizon` in `globals.css` using cobalt (`#2563eb`), sky/cyan (`#38bdf8`), and crisp white-alpha rules (zero violet/purple).
-- **Eval Charts**: pure inline SVG + Tailwind components in `src/components/domain/evals/eval-charts.tsx` (`BootstrapForestPlot`, `KappaGauge`, `AttemptStackBar`, `BisectStepRail`) with accessible `aria-label` / screen-reader summaries.
-- **States**: every async surface keeps loading, empty and error states; empty states explain the next action in one sentence plus one control.
-- **Landing hero replica**: one framed `.panel` containing the real dashboard shell on a fixed 1440×900 (390×844) canvas, scaled to fit. The canvas is `inert` with a single `role="img"` — no hover affordance, no focusable links, no navigation from inside the preview.
+- **Surfaces**: one fill (`bg-bg-card` `#111216`) and one 1px border (`border-white/10`) per element. Never nest cards inside cards — use dividers (`divide-white/10` / `border-t border-white/10`) or spacing.
+- **Primitives**: `.panel`, `.btn-site-primary` (`#fafafa` ink `#09090b`), `.btn-primary` (cobalt `#2563eb`), `.btn-secondary`, `.btn-ghost`, `.btn-danger` in `src/app/globals.css`, plus `shadcn/ui` Radix primitives (`radix-ui`, `cmdk`, `cva`) in `src/components/ui/` (`alert`, `alert-dialog`, `badge`, `button`, `card`, `command`, `dialog`, `empty`, `field`, `input`, `input-group`, `label`, `progress`, `select`, `separator`, `skeleton`, `table`, `tabs`, `textarea`, `tooltip`).
+- **Atmospheric Grounds**: self-contained CSS-only grounds `.bg-halo`, `.bg-ruled` (aligned to `max-w-[72rem]`, `72px` desktop / `48px` mobile cells), and `.bg-horizon` in `src/app/globals.css` using cobalt (`#2563eb`), sky/cyan (`#38bdf8`), and crisp white-alpha rules.
+- **Eval Charts & Shared Controls**: pure inline SVG + Tailwind components in `src/components/domain/evals/eval-charts.tsx` (`BootstrapForestPlot`, `KappaGauge`, `AttemptStackBar`, `BisectStepRail`) with accessible `aria-label` summaries, paired with `src/components/domain/evals/eval-ui.tsx` (`VerdictBadge`, `HeldOutWarningBanner`, `CostDurationSummary`, `ProviderOverridesControl`).
+- **Dashboard & Studio Surfaces**:
+  - **Dashboard Overview** (`src/components/domain/dashboard/dashboard-overview.tsx`): 4-card Eval Health Strip (`Non-error pass rate`, `Latest judge Kappa`, `Held-out status`, `Attempts & tokens`) above the repository list.
+  - **Prompt Studio Navigation** (`src/components/domain/prompts/prompt-subnav.tsx`): 7 sequential tabs (`1. Overview`, `2. Editor`, `3. Diff`, `4. Tests`, `5. Compare`, `6. Judge Check`, `7. Bisect`) with active cobalt highlight (`bg-blue-600`).
+- **States**: every async surface keeps loading (`.skeleton` / `eval-page-skeleton.tsx`), empty (one sentence + one clear action), and error states (`alert` / rose banner).
+- **Landing Hero Simulator & Sections** (`src/app/(landing)/page.tsx`): minimal 4-section layout — (1) `bg-halo bg-ruled` hero paired with interactive `LuckVsProofSimulator` (`src/components/website/luck-vs-proof-simulator.tsx`, toggling `Lucky coin flip` / `Real fix` / `Broken judge` between `1 Run` and `5 Repeats + 95% Bootstrap`), (2) 3-card Bento (`Judge calibration` `KappaGauge`, `Dev and held-out split` 50/50 bar, `Regression bisect` `BisectStepRail` + culprit diff), (3) `bg-horizon` CLI loop + Dual real-world study harness, and (4) minimal footer with honest prior-art positioning.
