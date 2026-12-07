@@ -8,7 +8,7 @@ import {
   compareVersions,
   formatCostDuration,
   selectLatestAttempts,
-  sumNullable,
+  summarizeAttemptCosts,
   type Attempt,
   type WordDiffSegment,
 } from '@gfp/core';
@@ -240,24 +240,10 @@ export async function cmdBisect(
       usedAttempts.push(...selectLatestAttempts(devOnly, runsPerCase));
     }
 
-    const totalTokensIn = sumNullable(
-      usedAttempts.flatMap((a) => [a.execTokensIn, a.judgeTokensIn])
-    );
-    const totalTokensOut = sumNullable(
-      usedAttempts.flatMap((a) => [a.execTokensOut, a.judgeTokensOut])
-    );
-    const totalDurationMs = sumNullable(
-      usedAttempts.flatMap((a) => [a.execDurationMs, a.judgeDurationMs])
-    );
+    const costs = summarizeAttemptCosts(usedAttempts);
 
     console.log('');
-    console.log(
-      formatCostDuration({
-        tokensIn: totalTokensIn,
-        tokensOut: totalTokensOut,
-        durationMs: totalDurationMs,
-      })
-    );
+    console.log(formatCostDuration(costs));
   } finally {
     adapter.close();
   }

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { splitTestCases as computeTestCaseSplit } from '@gfp/core';
 import { db } from '@/db';
 import { prompts, testCases } from '@/db/schema';
 import { getAuthUserId } from '@/lib/auth';
@@ -30,19 +31,6 @@ const splitTestCasesSchema = z.object({
   seed: z.number().finite().optional(),
   force: z.boolean().optional(),
 });
-
-function createRng(seed?: number): () => number {
-  if (seed === undefined) {
-    return () => Math.random();
-  }
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function revalidatePromptTestPaths(promptId: string): void {
   revalidatePath(`/dashboard/prompts/${promptId}`);
@@ -145,17 +133,13 @@ export async function splitTestCases(input: unknown): Promise<{
         return { devCount: 0, heldOutCount: 0, total: 0 };
       }
 
-      const shuffled = [...existing];
-      const rand = createRng(validated.seed);
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(rand() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
+      const splitPlan = computeTestCaseSplit(existing, {
+        seed: validated.seed,
+        force: validated.force,
+      });
 
-      const devCount = Math.ceil(total / 2);
-      const heldOutCount = Math.floor(total / 2);
-      const devIds = shuffled.slice(0, devCount).map((tc) => tc.id);
-      const heldOutIds = shuffled.slice(devCount).map((tc) => tc.id);
+      const devIds = splitPlan.updates.filter((u) => u.split === 'dev').map((u) => u.id);
+      const heldOutIds = splitPlan.updates.filter((u) => u.split === 'held_out').map((u) => u.id);
 
       if (devIds.length > 0) {
         await tx.update(testCases).set({ split: 'dev' }).where(inArray(testCases.id, devIds));
@@ -167,7 +151,11 @@ export async function splitTestCases(input: unknown): Promise<{
           .where(inArray(testCases.id, heldOutIds));
       }
 
-      return { devCount, heldOutCount, total };
+      return {
+        devCount: splitPlan.devCount,
+        heldOutCount: splitPlan.heldOutCount,
+        total,
+      };
     });
 
     revalidatePromptTestPaths(validated.promptId);

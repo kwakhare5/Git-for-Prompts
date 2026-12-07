@@ -574,6 +574,55 @@ describe('compare command', () => {
     });
   });
 
+  it('does not re-run twice on self-compare --fresh and offsets runNumber on repeated runs', async () => {
+    const project = setupProject();
+    await cmdAdd('grocer', { content: 'v1 prompt' });
+
+    const casesPath = join(project.dir, 'cases.json');
+    writeFileSync(
+      casesPath,
+      JSON.stringify([{ name: 'c1', inputText: 'in', expectedCriteria: 'crit' }])
+    );
+    await cmdTestImport('grocer', casesPath);
+
+    let fetchCount = 0;
+    installFetchFake(
+      (call) => {
+        fetchCount += 1;
+        const body = parseRequestBody(call);
+        if (String((body.messages as Array<{ content: string }>).at(0)?.content).includes('judge')) {
+          return jsonResponse(
+            200,
+            makeChatCompletion(JSON.stringify({ passed: true, reason: 'ok' }), DEFAULT_GROQ_EXECUTION_MODEL)
+          );
+        }
+        return jsonResponse(200, makeChatCompletion('answer', DEFAULT_GROQ_EXECUTION_MODEL));
+      },
+      [GROQ_URL]
+    );
+
+    await cmdRun('grocer', { runs: '2', provider: 'groq', apiKey: 'gsk_test' });
+    expect(fetchCount).toBe(4); // 1 case * 2 runs * (exec + judge)
+
+    fetchCount = 0;
+    await cmdCompare('grocer', '1', '1', {
+      runs: '2',
+      fresh: true,
+      provider: 'groq',
+      apiKey: 'gsk_test',
+    });
+    expect(fetchCount).toBe(4); // Only 1 fresh pass for v1, not 2
+    expect(process.exitCode).toBeUndefined();
+    expect(plainLogs(capture)).toContain("Verdict: CAN'T TELL");
+
+    await withAdapter(project.gfpDir, async (adapter) => {
+      const prompt = await adapter.getPromptByName('grocer');
+      const v1 = await adapter.getVersionByNumber(prompt!.id, 1);
+      const attempts = await adapter.listAttempts(v1!.id);
+      expect(attempts.map((a) => a.runNumber).sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
+    });
+  });
+
   it('sets exitCode=1 on UNRELIABLE comparisons and supports --fresh backfills', async () => {
     const project = setupProject();
     await cmdAdd('grocer', { content: 'v1 prompt' });

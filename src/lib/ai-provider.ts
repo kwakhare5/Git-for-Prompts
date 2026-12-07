@@ -1,17 +1,15 @@
 import { z } from 'zod';
 import {
+  createOpenAICompatibleProvider,
   DEFAULT_AI_TIMEOUT_MS,
   DEFAULT_GROQ_EVALUATION_MODEL,
   DEFAULT_GROQ_EXECUTION_MODEL,
   DEFAULT_OPENROUTER_EVALUATION_MODEL,
   DEFAULT_OPENROUTER_EXECUTION_MODEL,
+  getOpenRouterCandidateModels,
   GROQ_URL,
-  OPENROUTER_FALLBACK_EVALUATION_MODELS,
-  OPENROUTER_FALLBACK_EXECUTION_MODELS,
   OPENROUTER_URL,
-  type AIExecuteParams,
   type AIProvider,
-  type AIResponse,
 } from '@gfp/core';
 
 export type SupportedProvider = 'groq' | 'openrouter' | 'ollama';
@@ -118,43 +116,6 @@ export function resolveEvalProviderConfig(
   };
 }
 
-function parseFallbackEnv(envValue: string | undefined): string[] {
-  if (!envValue) return [];
-  return envValue
-    .split(',')
-    .map((m) => m.trim())
-    .filter((m) => m.length > 0);
-}
-
-function getOpenRouterCandidateModels(
-  primaryModel: string,
-  role: ProviderRole,
-  explicitFallbacks?: string[]
-): string[] {
-  const envFallbacks =
-    role === 'execution'
-      ? parseFallbackEnv(process.env.OPENROUTER_FALLBACK_EXECUTION_MODELS)
-      : parseFallbackEnv(process.env.OPENROUTER_FALLBACK_EVALUATION_MODELS);
-
-  const defaultFallbacks =
-    role === 'execution'
-      ? OPENROUTER_FALLBACK_EXECUTION_MODELS
-      : OPENROUTER_FALLBACK_EVALUATION_MODELS;
-
-  const fallbacks =
-    explicitFallbacks ?? (envFallbacks.length > 0 ? envFallbacks : defaultFallbacks);
-
-  const seen = new Set<string>([primaryModel]);
-  const candidates = [primaryModel];
-  for (const model of fallbacks) {
-    if (!seen.has(model)) {
-      seen.add(model);
-      candidates.push(model);
-    }
-  }
-  return candidates;
-}
-
 function resolveOllamaChatCompletionsUrl(): string {
   const raw = (process.env.OLLAMA_BASE_URL?.trim() || DEFAULT_OLLAMA_BASE_URL).replace(
     /\/+$/,
@@ -162,91 +123,6 @@ function resolveOllamaChatCompletionsUrl(): string {
   );
   const base = raw.replace(/\/v1$/i, '');
   return `${base}/v1/chat/completions`;
-}
-
-function buildRequestBody(model: string, params: AIExecuteParams): Record<string, unknown> {
-  const messages: Array<{ role: 'system' | 'user'; content: string }> = [];
-  if (params.systemPrompt && params.systemPrompt.length > 0) {
-    messages.push({ role: 'system', content: params.systemPrompt });
-  }
-  messages.push({ role: 'user', content: params.userPrompt });
-
-  const body: Record<string, unknown> = {
-    model,
-    messages,
-  };
-
-  if (typeof params.temperature === 'number') {
-    body.temperature = params.temperature;
-  }
-  if (typeof params.maxTokens === 'number') {
-    body.max_tokens = params.maxTokens;
-  }
-  if (typeof params.topP === 'number') {
-    body.top_p = params.topP;
-  }
-  if (params.responseFormat) {
-    if (params.responseFormat.type === 'json_object') {
-      body.response_format = { type: 'json_object' };
-    } else if (params.responseFormat.type === 'json_schema') {
-      body.response_format = params.responseFormat.schema
-        ? { type: 'json_schema', json_schema: params.responseFormat.schema }
-        : { type: 'json_object' };
-    } else {
-      body.response_format = { type: 'text' };
-    }
-  }
-  if (params.tools && params.tools.length > 0) {
-    body.tools = params.tools.map((tool) => ({
-      type: 'function',
-      function: {
-        name: tool.name,
-        description: tool.description,
-        parameters: tool.parameters,
-      },
-    }));
-  }
-
-  return body;
-}
-
-interface ChatCompletionPayload {
-  model?: unknown;
-  choices?: Array<{
-    message?: {
-      content?: unknown;
-      tool_calls?: unknown;
-    };
-  }>;
-  usage?: {
-    prompt_tokens?: unknown;
-    completion_tokens?: unknown;
-  } | null;
-  error?: {
-    message?: unknown;
-  };
-}
-
-function toFiniteNumberOrNull(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-async function readErrorDetails(response: Response): Promise<string> {
-  try {
-    const raw = await response.text();
-    if (!raw) return response.statusText || `HTTP ${response.status}`;
-    try {
-      const parsed = JSON.parse(raw) as ChatCompletionPayload;
-      if (typeof parsed.error?.message === 'string' && parsed.error.message.length > 0) {
-        return parsed.error.message;
-      }
-    } catch {
-      // Non-JSON error body
-    }
-    return raw.slice(0, 300);
-  } catch {
-    return response.statusText || `HTTP ${response.status}`;
-  }
 }
 
 export interface CreateAIProviderOptions {
@@ -269,116 +145,53 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
     fallbackModels,
   } = options;
 
-  return {
-    async generate(params: AIExecuteParams): Promise<AIResponse> {
-      let url: string;
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
+  if (provider === 'groq') {
+    return createOpenAICompatibleProvider({
+      providerName: 'groq',
+      endpoint: GROQ_URL,
+      model,
+      apiKey: process.env.GROQ_API_KEY,
+      requiresApiKey: true,
+      missingApiKeyMessage: 'GROQ_API_KEY is not configured',
+      timeoutMs,
+    });
+  }
 
-      if (provider === 'groq') {
-        const apiKey = process.env.GROQ_API_KEY?.trim();
-        if (!apiKey) {
-          throw new Error('GROQ_API_KEY is not configured');
-        }
-        url = GROQ_URL;
-        headers.Authorization = `Bearer ${apiKey}`;
-      } else if (provider === 'openrouter') {
-        const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-        if (!apiKey) {
-          throw new Error('OPENROUTER_API_KEY is not configured');
-        }
-        url = OPENROUTER_URL;
-        headers.Authorization = `Bearer ${apiKey}`;
-        headers['HTTP-Referer'] = 'https://gitforprompts.vercel.app';
-        headers['X-Title'] = 'Git for Prompts';
-      } else {
-        url = resolveOllamaChatCompletionsUrl();
-      }
+  if (provider === 'openrouter') {
+    const envFallbackRaw =
+      role === 'execution'
+        ? process.env.OPENROUTER_FALLBACK_EXECUTION_MODELS
+        : process.env.OPENROUTER_FALLBACK_EVALUATION_MODELS;
+    const candidates = getOpenRouterCandidateModels(
+      model,
+      role,
+      fallbackModels,
+      envFallbackRaw
+    );
+    return createOpenAICompatibleProvider({
+      providerName: 'openrouter',
+      endpoint: OPENROUTER_URL,
+      model,
+      apiKey: process.env.OPENROUTER_API_KEY,
+      requiresApiKey: true,
+      missingApiKeyMessage: 'OPENROUTER_API_KEY is not configured',
+      headers: {
+        'HTTP-Referer': 'https://gitforprompts.vercel.app',
+        'X-Title': 'Git for Prompts',
+      },
+      timeoutMs,
+      fallbackModels: candidates,
+      retryOn429And5xx: true,
+    });
+  }
 
-      const candidateModels =
-        provider === 'openrouter'
-          ? getOpenRouterCandidateModels(model, role, fallbackModels)
-          : [model];
-
-      let lastError: Error | null = null;
-
-      for (let i = 0; i < candidateModels.length; i += 1) {
-        const candidateModel = candidateModels[i];
-        const hasNextCandidate = i < candidateModels.length - 1;
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        const startedAt = Date.now();
-
-        try {
-          const response = await fetch(url, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(buildRequestBody(candidateModel, params)),
-            signal: controller.signal,
-          });
-
-          if (!response.ok) {
-            const detail = await readErrorDetails(response);
-            const retryableOpenRouterStatus =
-              provider === 'openrouter' &&
-              (response.status === 429 || response.status >= 500);
-
-            lastError = new Error(
-              `${provider} request failed (${response.status}) for model "${candidateModel}": ${detail}`
-            );
-
-            if (retryableOpenRouterStatus && hasNextCandidate) {
-              continue;
-            }
-            throw lastError;
-          }
-
-          const payload = (await response.json()) as ChatCompletionPayload;
-          const durationMs = Math.max(0, Date.now() - startedAt);
-          const message = payload.choices?.[0]?.message;
-
-          let text: string;
-          if (typeof message?.content === 'string') {
-            text = message.content;
-          } else if (message?.tool_calls !== undefined && message.tool_calls !== null) {
-            text = JSON.stringify(message.tool_calls);
-          } else {
-            throw new Error(
-              `${provider} returned an invalid response without message content for model "${candidateModel}".`
-            );
-          }
-
-          const resolvedModel =
-            typeof payload.model === 'string' && payload.model.trim().length > 0
-              ? payload.model
-              : candidateModel;
-
-          return {
-            text,
-            model: resolvedModel,
-            tokensIn: toFiniteNumberOrNull(payload.usage?.prompt_tokens),
-            tokensOut: toFiniteNumberOrNull(payload.usage?.completion_tokens),
-            durationMs,
-          };
-        } catch (err) {
-          if (err instanceof Error && err.name === 'AbortError') {
-            throw new Error(
-              `${provider} request timed out after ${timeoutMs}ms for model "${candidateModel}".`
-            );
-          }
-          if (err instanceof Error) {
-            throw err;
-          }
-          throw new Error(String(err));
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-
-      throw lastError ?? new Error(`${provider} request failed with no candidate models.`);
-    },
-  };
+  return createOpenAICompatibleProvider({
+    providerName: 'ollama',
+    endpoint: resolveOllamaChatCompletionsUrl(),
+    model,
+    requiresApiKey: false,
+    timeoutMs,
+  });
 }
 
 /**

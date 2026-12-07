@@ -3,13 +3,13 @@ import { z } from 'zod';
 import {
   compareVersions,
   DEFAULT_RUNS_PER_CASE,
+  planAttemptBackfill,
   runEvaluation,
 } from '@gfp/core';
 import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
   createNdjsonStreamResponse,
-  getCasesNeedingRuns,
 } from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
@@ -65,21 +65,31 @@ export async function POST(req: NextRequest) {
   });
 
   return createNdjsonStreamResponse(async (emit) => {
-    const [existingA, existingB] = data.fresh
-      ? [[], []]
-      : await Promise.all([
-          storage.listAttempts(versionA.id),
-          storage.listAttempts(versionB.id),
-        ]);
+    const [existingA, existingB] = await Promise.all([
+      storage.listAttempts(versionA.id),
+      versionA.id === versionB.id ? Promise.resolve([]) : storage.listAttempts(versionB.id),
+    ]);
 
-    const casesToRunA = getCasesNeedingRuns(existingA, splitCases, data.runsPerCase, data.fresh);
-    const casesToRunB =
+    const planA = planAttemptBackfill(existingA, splitCases, data.runsPerCase, data.fresh);
+    const planB =
       versionA.id === versionB.id
-        ? []
-        : getCasesNeedingRuns(existingB, splitCases, data.runsPerCase, data.fresh);
+        ? { groups: [], totalRuns: 0, runNumberOffsets: new Map<string, number>() }
+        : planAttemptBackfill(existingB, splitCases, data.runsPerCase, data.fresh);
 
-    const total = (casesToRunA.length + casesToRunB.length) * data.runsPerCase;
+    const total = planA.totalRuns + planB.totalRuns;
     let completed = 0;
+    let heldOutLogged = false;
+
+    const recordHeldOutOnAttempt = async () => {
+      if (data.split === 'held_out' && !heldOutLogged) {
+        heldOutLogged = true;
+        await storage.insertHeldOutRun({
+          promptId: data.promptId,
+          versionId: versionB.id,
+          compareReportId: null,
+        });
+      }
+    };
 
     emit({
       type: 'start',
@@ -90,18 +100,22 @@ export async function POST(req: NextRequest) {
       runsPerCase: data.runsPerCase,
     });
 
-    if (casesToRunA.length > 0) {
+    for (const group of planA.groups) {
       await runEvaluation({
         versionId: versionA.id,
         bundle: versionA.bundle,
         content: versionA.content,
-        testCases: casesToRunA,
-        runsPerCase: data.runsPerCase,
+        testCases: group.testCases,
+        runsPerCase: group.neededRuns,
+        runNumberOffsets: planA.runNumberOffsets,
         execProvider,
         judgeProvider,
         signal: req.signal,
         onAttempt: async (attempt) => {
           const [saved] = await storage.insertAttempts([attempt]);
+          if (saved) {
+            await recordHeldOutOnAttempt();
+          }
           completed += 1;
           emit({
             type: 'progress',
@@ -114,18 +128,22 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (casesToRunB.length > 0) {
+    for (const group of planB.groups) {
       await runEvaluation({
         versionId: versionB.id,
         bundle: versionB.bundle,
         content: versionB.content,
-        testCases: casesToRunB,
-        runsPerCase: data.runsPerCase,
+        testCases: group.testCases,
+        runsPerCase: group.neededRuns,
+        runNumberOffsets: planB.runNumberOffsets,
         execProvider,
         judgeProvider,
         signal: req.signal,
         onAttempt: async (attempt) => {
           const [saved] = await storage.insertAttempts([attempt]);
+          if (saved) {
+            await recordHeldOutOnAttempt();
+          }
           completed += 1;
           emit({
             type: 'progress',
@@ -177,11 +195,13 @@ export async function POST(req: NextRequest) {
     let heldOutRunCount = 0;
 
     if (data.split === 'held_out') {
-      await storage.insertHeldOutRun({
-        promptId: data.promptId,
-        versionId: versionB.id,
-        compareReportId: report.id,
-      });
+      if (!heldOutLogged) {
+        await storage.insertHeldOutRun({
+          promptId: data.promptId,
+          versionId: versionB.id,
+          compareReportId: report.id,
+        });
+      }
       const heldOutRuns = await storage.listHeldOutRuns(data.promptId);
       heldOutRunCount = heldOutRuns.length;
       heldOutWarning = heldOutRunCount > 1;
