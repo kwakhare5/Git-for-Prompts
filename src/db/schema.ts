@@ -16,9 +16,6 @@ export const prompts = pgTable(
     currentVersionId: uuid('current_version_id'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
-    // Scheduled regression tests
-    testSchedule: varchar('test_schedule', { length: 10 }).$type<'daily' | 'weekly'>(), // null = no schedule
-    lastScheduledTestAt: timestamp('last_scheduled_test_at'),
   },
   (t) => [
     index('prompts_owner_id_idx').on(t.ownerId),
@@ -77,33 +74,6 @@ export const testCases = pgTable(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// test_results — one row per (version × test_case) run.
-// ─────────────────────────────────────────────────────────────────────────────
-export const testResults = pgTable(
-  'test_results',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    versionId: uuid('version_id')
-      .notNull()
-      .references(() => versions.id, { onDelete: 'cascade' }),
-    testCaseId: uuid('test_case_id')
-      .notNull()
-      .references(() => testCases.id, { onDelete: 'cascade' }),
-    passed: boolean('passed').notNull(),
-    actualOutput: text('actual_output').notNull(), // What the AI actually returned
-    score: integer('score'),                       // 0-100 optional confidence score
-    runAt: timestamp('run_at').defaultNow().notNull(),
-  },
-  (t) => [
-    // Composite unique index on (versionId, testCaseId):
-    // - covers the dedup query in getPromptsWithStats directly
-    // - the UNIQUE constraint enables upsert (ON CONFLICT DO UPDATE)
-    //   so re-running tests updates the latest result instead of appending duplicates.
-    uniqueIndex('test_results_version_test_case_unique').on(t.versionId, t.testCaseId),
-  ]
-);
-
-// ─────────────────────────────────────────────────────────────────────────────
 // api_keys — for the public API. Never store plaintext keys.
 // ─────────────────────────────────────────────────────────────────────────────
 export const apiKeys = pgTable(
@@ -135,43 +105,11 @@ export const promptsRelations = relations(prompts, ({ many }) => ({
   testCases: many(testCases),
 }));
 
-export const versionsRelations = relations(versions, ({ one, many }) => ({
+export const versionsRelations = relations(versions, ({ one }) => ({
   prompt: one(prompts, { fields: [versions.promptId], references: [prompts.id] }),
-  testResults: many(testResults),
 }));
 
-export const testCasesRelations = relations(testCases, ({ one, many }) => ({
+export const testCasesRelations = relations(testCases, ({ one }) => ({
   prompt: one(prompts, { fields: [testCases.promptId], references: [prompts.id] }),
-  testResults: many(testResults),
-}));
-
-export const testResultsRelations = relations(testResults, ({ one }) => ({
-  version: one(versions, { fields: [testResults.versionId], references: [versions.id] }),
-  testCase: one(testCases, { fields: [testResults.testCaseId], references: [testCases.id] }),
-}));
-
-// ─────────────────────────────────────────────────────────────────────────────
-// webhooks — user-registered URLs that get POSTed on every new version save.
-// promptId NULL = fires for ALL version saves by this user (global hook).
-// ─────────────────────────────────────────────────────────────────────────────
-export const webhooks = pgTable(
-  'webhooks',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    ownerId: varchar('owner_id', { length: 255 }).notNull(),
-    promptId: uuid('prompt_id').references(() => prompts.id, { onDelete: 'cascade' }), // nullable = global
-    url: varchar('url', { length: 2048 }).notNull(),
-    secretHash: varchar('secret_hash', { length: 64 }).notNull(), // SHA-256(secret) for HMAC-SHA256 signing
-    label: varchar('label', { length: 255 }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (t) => [
-    index('webhooks_owner_id_idx').on(t.ownerId),
-    index('webhooks_prompt_id_idx').on(t.promptId),
-  ]
-);
-
-export const webhooksRelations = relations(webhooks, ({ one }) => ({
-  prompt: one(prompts, { fields: [webhooks.promptId], references: [prompts.id] }),
 }));
 

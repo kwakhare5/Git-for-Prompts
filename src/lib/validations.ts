@@ -51,15 +51,6 @@ export const createTestCaseSchema = z.object({
   expectedCriteria: z.string().min(1, 'Expected criteria is required'),
 });
 
-export const runTestsSchema = z.object({
-  versionId: z.string().uuid('Invalid version ID'),
-});
-
-export const runComparisonSchema = z.object({
-  versionIdA: z.string().uuid('Invalid version ID for A'),
-  versionIdB: z.string().uuid('Invalid version ID for B'),
-});
-
 export const deleteTestCaseSchema = z.object({
   testCaseId: z.string().uuid('Invalid test case ID'),
 });
@@ -72,14 +63,4 @@ export const createApiKeySchema = z.object({
 
 export const deleteApiKeySchema = z.object({
   id: z.string().uuid(),
-});
-
-export const createWebhookSchema = z.object({
-  url: z.string().url('Must be a valid URL').max(2048),
-  promptId: z.string().uuid().optional(),
-  label: z.string().max(255).optional(),
-});
-
-export const deleteWebhookSchema = z.object({
-  webhookId: z.string().uuid('Invalid webhook ID'),
 });

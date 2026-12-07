@@ -11,12 +11,10 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: [
           '/',
-          '/about',
-          '/openapi.json',
           '/sign-in',
           '/sign-up',
         ],
-        disallow: ['/dashboard', '/api/cron'],
+        disallow: ['/dashboard'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

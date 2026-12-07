@@ -10,7 +10,6 @@ import {
   LayoutDashboard,
   PlusCircle,
   Key,
-  Webhook,
   ChevronLeft,
   ChevronRight,
   Terminal,
@@ -61,7 +60,6 @@ export function DashboardSidebar({ prompts = [], isDemo = false, className, onNa
     { label: 'Prompts', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Create prompt', href: '/dashboard/new', icon: PlusCircle },
     { label: 'API keys', href: '/dashboard/api-keys', icon: Key },
-    { label: 'Webhooks', href: '/dashboard/webhooks', icon: Webhook },
   ];
 
   return (

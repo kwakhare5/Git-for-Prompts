@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Eye, Edit3, GitCompare, Split, CheckSquare } from 'lucide-react';
+import { Eye, Edit3, Split } from 'lucide-react';
 
 interface PromptSubnavProps {
   promptId: string;
   testCount?: number;
 }
 
-export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
+export function PromptSubnav({ promptId }: PromptSubnavProps) {
   const pathname = usePathname();
   const baseUrl = `/dashboard/prompts/${promptId}`;
 
@@ -17,8 +17,6 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
     { label: '1. Overview', href: baseUrl, icon: Eye, exact: true },
     { label: '2. Editor', href: `${baseUrl}/edit`, icon: Edit3 },
     { label: '3. Diff', href: `${baseUrl}/diff`, icon: Split },
-    { label: '4. Compare', href: `${baseUrl}/compare`, icon: GitCompare },
-    { label: '5. Test Suite', href: `${baseUrl}/tests`, icon: CheckSquare, count: testCount },
   ];
 
   return (
@@ -39,11 +37,6 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
           >
             <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{tab.label}</span>
-            {tab.count !== undefined && tab.count > 0 && (
-              <span className="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded-md type-number">
-                {tab.count}
-              </span>
-            )}
           </Link>
         );
       })}

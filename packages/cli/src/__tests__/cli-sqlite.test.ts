@@ -122,26 +122,5 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
     const testCases = await adapter.listTestCases(prompt.id);
     expect(testCases).toHaveLength(1);
     expect(testCases[0].name).toBe('no-injection-check');
-
-    const v1 = await adapter.insertVersion({
-      promptId: prompt.id,
-      content: 'System prompt content',
-      createdBy: 'local-user',
-    });
-
-    const result = await adapter.upsertTestResult({
-      versionId: v1.id,
-      testCaseId: testCase.id,
-      passed: true,
-      actualOutput: 'Safe rejection response',
-      score: 100,
-    });
-
-    expect(result.passed).toBe(true);
-    expect(result.actualOutput).toBe('Safe rejection response');
-
-    const results = await adapter.getTestResults(v1.id);
-    expect(results).toHaveLength(1);
-    expect(results[0].passed).toBe(true);
   });
 });

@@ -20,18 +20,8 @@ const clerkHandler = hasClerkKeys
 
 export default async function middleware(req: NextRequest, event: NextFetchEvent) {
   const pathname = req.nextUrl.pathname;
-  const acceptHeader = req.headers.get('accept') || '';
 
-  // 1. AcceptMarkdown Content Negotiation (spec: acceptmarkdown.com)
-  if (acceptHeader.includes('text/markdown') && pathname === '/') {
-    const url = req.nextUrl.clone();
-    url.pathname = '/api/markdown';
-    const res = NextResponse.rewrite(url);
-    res.headers.set('Vary', 'Accept, Accept-Encoding');
-    return res;
-  }
-
-  // 2. Public API CORS Support (/api/v1/*)
+  // 1. Public API CORS Support (/api/v1/*)
   if (pathname.startsWith('/api/v1')) {
     if (req.method === 'OPTIONS') {
       return new NextResponse(null, {
