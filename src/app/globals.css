@@ -1,50 +1,173 @@
 /* ═════════════════════════════════════════════════════════════════════
-   GIT FOR PROMPTS — DESIGN SYSTEM TOKENS & RUNTIME STYLESHEET
+   GIT FOR PROMPTS — PRECISION LAB DARK TOKENS & RUNTIME STYLESHEET
    Full Specification & Guidelines: DESIGN.md
    ═════════════════════════════════════════════════════════════════════ */
 
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 @theme {
   --font-serif: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
   --font-sans: var(--font-plus-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
-  /* System monospace for literal code/CLI/editor content only — never labels. */
-  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
 
   --color-bg-page: var(--bg-page);
   --color-bg-card: var(--bg-card);
   --color-bg-panel: var(--bg-panel);
   --color-border-subtle: var(--border-subtle);
-  
+
   --color-accent-highlight: var(--accent-highlight);
   --color-accent-highlight-hover: var(--accent-highlight-hover);
 }
 
 :root {
   color-scheme: dark;
-  --bg-page: #0a0a0a;
-  --bg-card: #141414;
-  --bg-panel: #1e1e1e;
-  --border-subtle: #2a2a2a;
-  --border-hover: #3a3a3a;
-  
-  --accent-highlight: #059669;
-  --accent-highlight-hover: #047857;
+  --bg-page: #09090b;
+  --bg-card: #111216;
+  --bg-panel: #18181b;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-hover: rgba(255, 255, 255, 0.2);
 
-  --background: var(--bg-page);
-  --foreground: #F4F4F5;
+  --accent-highlight: #10b981;
+  --accent-highlight-hover: #059669;
   --surface-card: var(--bg-card);
   --surface-panel: var(--bg-panel);
-  
+
   /* Motion Tokens (Emil Kowalski Design Eng) */
   --ease-out-custom: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+  /* Precision Lab Dark semantic tokens for shadcn/ui */
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --card: #111216;
+  --card-foreground: #f4f4f5;
+  --popover: #111216;
+  --popover-foreground: #f4f4f5;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #18181b;
+  --secondary-foreground: #e4e4e7;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #18181b;
+  --accent-foreground: #f4f4f5;
+  --destructive: #f43f5e;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: rgba(37, 99, 235, 0.6);
+  --chart-1: #10b981;
+  --chart-2: #38bdf8;
+  --chart-3: #2563eb;
+  --chart-4: #f59e0b;
+  --chart-5: #f43f5e;
+  --radius: 0.5rem;
+  --sidebar: #111216;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #18181b;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: rgba(37, 99, 235, 0.6);
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --card: #111216;
+  --card-foreground: #f4f4f5;
+  --popover: #111216;
+  --popover-foreground: #f4f4f5;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #18181b;
+  --secondary-foreground: #e4e4e7;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #18181b;
+  --accent-foreground: #f4f4f5;
+  --destructive: #f43f5e;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: rgba(37, 99, 235, 0.6);
+  --chart-1: #10b981;
+  --chart-2: #38bdf8;
+  --chart-3: #2563eb;
+  --chart-4: #f59e0b;
+  --chart-5: #f43f5e;
+  --sidebar: #111216;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #18181b;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: rgba(37, 99, 235, 0.6);
+}
+
+@theme inline {
+  --font-heading: var(--font-serif);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    background-color: var(--bg-page);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 .font-serif {
@@ -54,7 +177,7 @@ body {
 
 /* ─── One type scale for every surface ─────────────────────────────────
    Display 72/44 · H1 48/32 · H2 32/24 · H3 18/16 · page title 24
-   Lead 20/18 · body 16 · small 14 · label 12 mono · numbers mono tabular */
+   Lead 20/18 · body 16 · small 14 · label 13 · numbers tabular */
 .type-display {
   font-family: var(--font-serif);
   font-weight: 400;
@@ -132,8 +255,31 @@ body {
    8px control radius, 44px minimum interactive height. */
 .panel {
   background-color: var(--bg-card);
-  border: 1px solid rgba(39, 39, 42, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.75rem;
+}
+
+.btn-site-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border-radius: 0.5rem;
+  border: 1px solid #fafafa;
+  background-color: #fafafa;
+  color: #09090b;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out-custom), border-color 150ms var(--ease-out-custom);
+}
+
+.btn-site-primary:hover {
+  background-color: #e4e4e7;
+  border-color: #e4e4e7;
 }
 
 .btn-primary {
@@ -144,9 +290,9 @@ body {
   min-height: 2.75rem;
   padding-inline: 1rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(59, 130, 246, 0.35);
-  background-color: rgba(59, 130, 246, 0.12);
-  color: #bfdbfe;
+  border: 1px solid rgba(59, 130, 246, 0.75);
+  background-color: #2563eb;
+  color: #ffffff;
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 600;
@@ -155,16 +301,23 @@ body {
 }
 
 .btn-primary:hover {
-  background-color: rgba(59, 130, 246, 0.2);
-  border-color: rgba(96, 165, 250, 0.45);
+  background-color: #3b82f6;
+  border-color: #60a5fa;
 }
 
+.btn-primary:disabled,
+.btn-site-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-site-primary:focus-visible,
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible,
 .btn-ghost:focus-visible,
 .btn-danger:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.6);
 }
 
 .btn-secondary {
@@ -175,7 +328,7 @@ body {
   min-height: 2.75rem;
   padding-inline: 1rem;
   border-radius: 0.5rem;
-  border: 1px solid #27272a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   background-color: transparent;
   color: #e4e4e7;
   font-family: var(--font-sans);
@@ -187,7 +340,7 @@ body {
 
 .btn-secondary:hover {
   background-color: var(--bg-panel);
-  border-color: #3f3f46;
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .btn-ghost {
@@ -247,6 +400,115 @@ body {
   padding-block: 5rem;
 }
 
+/* ─── Precision Lab Dark Atmospheric Grounds (CSS-only, zero violet) ──── */
+.bg-halo,
+.bg-ruled,
+.bg-horizon {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  overflow-x: clip;
+}
+
+/* 1. Halo: crisp cobalt & sky-cyan radial light behind the heading */
+.bg-halo {
+  --halo-x: 50%;
+  --halo-y: 34%;
+  --g-fade: 120px;
+}
+
+.bg-halo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(36% 42% at var(--halo-x) var(--halo-y), rgba(37, 99, 235, 0.22), transparent 72%),
+    radial-gradient(68% 72% at var(--halo-x) var(--halo-y), rgba(37, 99, 235, 0.1), transparent 78%),
+    radial-gradient(32% 36% at calc(var(--halo-x) + 18%) calc(var(--halo-y) + 14%), rgba(56, 189, 248, 0.12), transparent 74%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent);
+}
+
+/* 2. Ruled: precision grid aligned to the 72rem section container */
+.bg-ruled {
+  --g-fade: 120px;
+}
+
+.bg-ruled::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(50% 44% at 50% 0%, rgba(37, 99, 235, 0.16), transparent 75%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent);
+}
+
+.bg-ruled::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+  --rule: rgba(255, 255, 255, 0.06);
+  --cell: 72px;
+  left: max(1.5rem, calc((100% - 72rem) / 2));
+  right: max(1.5rem, calc((100% - 72rem) / 2));
+  border-right: 1px solid var(--rule);
+  background:
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / var(--cell) var(--cell) space repeat,
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / var(--cell) var(--cell) repeat;
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent),
+    radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 92%),
+    radial-gradient(ellipse 46% 34% at 50% 38%, transparent 40%, #000 100%);
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 var(--g-fade), #000 calc(100% - var(--g-fade)), transparent),
+    radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 92%),
+    radial-gradient(ellipse 46% 34% at 50% 38%, transparent 40%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* 3. Horizon: curved dark horizon with a sharp cobalt/cyan rim */
+.bg-horizon::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(100%, 640px);
+  pointer-events: none;
+  background:
+    radial-gradient(28% 80px at 50% calc(100% - 140px), rgba(56, 189, 248, 0.22), transparent),
+    radial-gradient(56% 90px at 50% 100%, rgba(37, 99, 235, 0.24), transparent 74%),
+    radial-gradient(110% 90% at 50% 100%, rgba(37, 99, 235, 0.12), transparent 78%);
+}
+
+.bg-horizon::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  translate: -50% 0;
+  width: max(170%, 1200px);
+  bottom: -560px;
+  height: 700px;
+  pointer-events: none;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(60% 100% at 50% 0, rgba(37, 99, 235, 0.2), #09090b 72%);
+  border-top: 2px solid rgba(56, 189, 248, 0.65);
+  box-shadow: 0 -12px 56px -8px rgba(37, 99, 235, 0.45), 0 -1px 16px rgba(56, 189, 248, 0.35);
+  -webkit-mask-image: linear-gradient(90deg, transparent 5%, #000 36%, #000 64%, transparent 95%);
+  mask-image: linear-gradient(90deg, transparent 5%, #000 36%, #000 64%, transparent 95%);
+}
+
 @media (max-width: 767px) {
   .section-shell {
     padding-inline: 1rem;
@@ -255,9 +517,13 @@ body {
   .section-block {
     padding-block: 3.5rem;
   }
-}
 
-@media (max-width: 767px) {
+  .bg-ruled::after {
+    --cell: 48px;
+    left: 1rem;
+    right: 1rem;
+  }
+
   .type-display {
     font-size: 2.75rem;
   }
@@ -296,7 +562,7 @@ body {
 @media (hover: hover) and (pointer: fine) {
   .card-interactive:hover {
     transform: translateY(-2px);
-    border-color: #3f3f46;
+    border-color: rgba(255, 255, 255, 0.2);
   }
 }
 
@@ -322,8 +588,19 @@ body {
   .btn-interactive,
   .card-interactive,
   .tab-interactive,
-  .icon-pop {
+  .icon-pop,
+  .bg-halo::before,
+  .bg-ruled::before,
+  .bg-ruled::after,
+  .bg-horizon::before,
+  .bg-horizon::after {
     transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .skeleton {
+    animation: none !important;
   }
 }
 
@@ -339,24 +616,22 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #121214;
+  background: #09090b;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #26262C;
+  background: #27272a;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3F3F46;
+  background: #3f3f46;
 }
 
 /* Global Skeleton Shimmer Primitive */
 .skeleton {
-  background-color: #141414;
-  border: 1px solid rgba(39, 39, 42, 0.8);
+  background-color: var(--bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.75rem;
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
-
-
