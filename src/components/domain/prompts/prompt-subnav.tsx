@@ -22,9 +22,9 @@ export function PromptSubnav({ promptId, testCount }: PromptSubnavProps) {
   const baseUrl = `/dashboard/prompts/${promptId}`;
 
   const tabs = [
-    { label: '1. Overview', href: baseUrl, icon: Eye, exact: true, iconClass: 'text-blue-300' },
+    { label: '1. Overview', href: baseUrl, icon: Eye, exact: true, iconClass: 'text-zinc-300' },
     { label: '2. Editor', href: `${baseUrl}/edit`, icon: Edit3, iconClass: 'text-blue-300' },
-    { label: '3. Diff', href: `${baseUrl}/diff`, icon: Split, iconClass: 'text-blue-300' },
+    { label: '3. Diff', href: `${baseUrl}/diff`, icon: Split, iconClass: 'text-purple-300' },
     {
       label: '4. Tests',
       href: `${baseUrl}/tests`,

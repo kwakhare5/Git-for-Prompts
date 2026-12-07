@@ -6,7 +6,7 @@ export const clerkAppearance = {
     fontFamily: "var(--font-plus-jakarta), system-ui, sans-serif",
     fontSize: "0.875rem",
     colorPrimary: "#284370",
-    colorBackground: "#111216",
+    colorBackground: "#111113",
     colorInputBackground: "#18181b",
     colorInputText: "#f4f4f5",
   },

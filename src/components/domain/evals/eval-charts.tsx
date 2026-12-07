@@ -16,9 +16,9 @@ const VERDICT_PALETTE: Record<
     label: 'Better',
   },
   WORSE: {
-    stroke: '#ec4899',
-    fill: '#ec4899',
-    textClass: 'text-pink-300',
+    stroke: '#ef4444',
+    fill: '#ef4444',
+    textClass: 'text-red-300',
     label: 'Worse',
   },
   UNRELIABLE: {
@@ -381,7 +381,7 @@ export function BisectStepRail({
             className={cn(
               'relative rounded-lg border px-4 py-3 transition-colors',
               isCulpritStep
-                ? 'border-pink-500/40 bg-pink-500/10'
+                ? 'border-red-500/40 bg-red-500/10'
                 : 'border-white/10 bg-bg-panel'
             )}
           >
@@ -390,9 +390,9 @@ export function BisectStepRail({
               className={cn(
                 'absolute -left-[19px] top-4 size-2.5 rounded-full border-2 border-bg-page',
                 isCulpritStep
-                  ? 'bg-pink-400 ring-2 ring-pink-500/40'
+                  ? 'bg-red-400 ring-2 ring-red-500/40'
                   : step.result.verdict === 'WORSE'
-                    ? 'bg-pink-500'
+                    ? 'bg-red-500'
                     : step.result.verdict === 'BETTER'
                       ? 'bg-emerald-500'
                       : step.result.verdict === 'UNRELIABLE'
@@ -410,7 +410,7 @@ export function BisectStepRail({
                   v{step.versionA.versionNumber} → v{step.versionB.versionNumber}
                 </span>
                 {isCulpritStep && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-pink-500/35 bg-pink-500/10 text-pink-300 text-xs font-medium">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-red-500/35 bg-red-500/10 text-red-300 text-xs font-medium">
                     Bad edit v{culpritVersionNumber}
                   </span>
                 )}

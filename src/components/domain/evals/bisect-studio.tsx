@@ -80,7 +80,7 @@ function WordDiffBlock({
             return (
               <del
                 key={idx}
-                className="bg-pink-500/20 text-pink-200 line-through px-0.5 rounded"
+                className="bg-red-500/20 text-red-200 line-through px-0.5 rounded"
               >
                 {seg.value}
               </del>
@@ -343,11 +343,11 @@ export function BisectStudio({
 
       {/* Bisect Outcome: Found Culprit */}
       {result && result.status === 'found' && (
-        <section className="panel p-4 md:p-5 space-y-4 border-pink-500/35">
+        <section className="panel p-4 md:p-5 space-y-4 border-red-500/35">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md border bg-pink-500/10 border-pink-500/20 text-pink-300 text-xs font-semibold">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md border bg-red-500/10 border-red-500/25 text-red-300 text-xs font-semibold">
                   Bad edit found
                 </span>
                 <h2 className="type-h3 text-zinc-100 font-mono">

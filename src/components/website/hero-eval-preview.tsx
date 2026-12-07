@@ -44,7 +44,7 @@ const REPLICA_KPIS = [
     value: '460',
     tone: 'text-zinc-100',
     icon: Activity,
-    iconTone: 'text-blue-300',
+    iconTone: 'text-purple-300',
     sub: '64,280 tokens',
   },
 ] as const;
@@ -58,7 +58,7 @@ const REPLICA_PROMPTS = [
     failed: 6,
     errors: 0,
     verdict: 'WORSE',
-    verdictClass: 'bg-pink-500/10 border-pink-500/20 text-pink-300',
+    verdictClass: 'bg-red-500/10 border-red-500/25 text-red-300',
   },
   {
     id: 'cfpb-triage',
@@ -85,7 +85,7 @@ const REPLICA_PROMPTS = [
 const STUDIO_TABS = [
   { num: '1', name: 'Overview', detail: 'Versions & API snippet', tone: 'text-zinc-100' },
   { num: '2', name: 'Editor', detail: 'Prompt & model settings', tone: 'text-blue-300' },
-  { num: '3', name: 'Diff', detail: 'Side-by-side comparison', tone: 'text-blue-300' },
+  { num: '3', name: 'Diff', detail: 'Side-by-side comparison', tone: 'text-purple-300' },
   { num: '4', name: 'Tests', detail: 'Import, split & run N×', tone: 'text-emerald-300' },
   { num: '5', name: 'Compare', detail: '95% confidence verdict', tone: 'text-pink-300' },
   { num: '6', name: 'Judge Check', detail: 'Hand labels & κ score', tone: 'text-orange-300' },
@@ -184,7 +184,7 @@ export function HeroEvalPreview() {
                     <span className="flex items-center gap-2 min-w-0 truncate">
                       <FolderGit2
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          idx === 0 ? 'text-blue-400' : 'text-zinc-500'
+                          idx === 0 ? 'text-purple-300' : 'text-zinc-500'
                         }`}
                         strokeWidth={1.5}
                       />

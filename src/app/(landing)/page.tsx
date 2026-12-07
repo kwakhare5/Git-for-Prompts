@@ -58,7 +58,7 @@ const STUDIO_SPECS = [
     title: 'Scoped REST API delivery',
     body: 'Fetch the latest version at runtime using Bearer keys and GET /api/v1/prompts/:id/latest.',
     icon: KeyRound,
-    iconClass: 'text-yellow-300',
+    iconClass: 'text-purple-300',
   },
 ] as const;
 
@@ -93,20 +93,20 @@ export default function Home() {
   return (
     <main className="bg-bg-page text-zinc-100 overflow-x-clip">
       {/* 1. Unified Hero + Full-Size Exact Dashboard Replica */}
-      <section className="pt-14 pb-24 lg:pt-20 lg:pb-32 border-b border-white/10">
+      <section className="hero-section border-b border-white/10">
         <div className="section-shell">
-          <div className="max-w-4xl mx-auto text-center space-y-6 animate-rise-in">
+          <div className="max-w-4xl mx-auto text-center space-y-5 animate-rise-in">
             <h1 className="font-serif type-landing-display text-zinc-100">
               Prompt version control,
               <br className="hidden sm:inline" /> built for repeat evals
             </h1>
 
             <p className="type-landing-lead text-zinc-400 max-w-2xl mx-auto animate-rise-in-delay-1">
-              AI replies change from run to run. Save every prompt edit, test each case multiple
-              times, verify your AI judge, and pinpoint the exact edit that broke things.
+              AI replies vary from run to run. Save every edit, repeat each test case, verify your
+              AI judge, and pinpoint the exact edit that caused a drop.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2 animate-rise-in-delay-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-3 animate-rise-in-delay-2">
               <Link href="/dashboard" className="btn-primary btn-interactive !min-h-11 !px-6">
                 <span>Open studio</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
@@ -115,7 +115,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div id="studio-preview" className="mt-16 lg:mt-20 animate-rise-in-delay-2">
+          <div id="studio-preview" className="hero-preview-gap animate-rise-in-delay-2">
             <HeroEvalPreview />
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function Home() {
       {/* 2. Asymmetric 6-Column Feature Bento Grid with Motion Graphics */}
       <section id="features" className="landing-section border-b border-white/10">
         <div className="section-shell">
-          <div className="max-w-2xl mx-auto text-center space-y-4">
+          <div className="max-w-3xl mx-auto text-center space-y-4">
             <h2 className="font-serif type-landing-h2 text-zinc-100">
               Built like Git for code, paired with repeat prompt testing
             </h2>
@@ -260,10 +260,13 @@ export default function Home() {
         <div className="section-shell">
           <div className="max-w-2xl mx-auto text-center space-y-6">
             <div className="flex items-center justify-center gap-2" aria-hidden="true">
-              <span className="w-2 h-2 rounded-full bg-blue-300/80 animate-pulse-soft" />
-              <span className="w-2 h-2 rounded-full bg-emerald-400/80 animate-pulse-soft" />
+              <span className="w-2 h-2 rounded-full bg-rose-400/80 animate-pulse-soft" />
               <span className="w-2 h-2 rounded-full bg-orange-400/80 animate-pulse-soft" />
               <span className="w-2 h-2 rounded-full bg-yellow-300/80 animate-pulse-soft" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400/80 animate-pulse-soft" />
+              <span className="w-2 h-2 rounded-full bg-blue-300/80 animate-pulse-soft" />
+              <span className="w-2 h-2 rounded-full bg-purple-300/80 animate-pulse-soft" />
+              <span className="w-2 h-2 rounded-full bg-pink-400/80 animate-pulse-soft" />
             </div>
             <h2 className="font-serif type-landing-h2 text-zinc-100">Ready to test your prompts?</h2>
             <p className="type-landing-lead text-zinc-400">
@@ -280,7 +283,7 @@ export default function Home() {
                 rel="noopener noreferrer"
                 className="btn-secondary tab-interactive !min-h-11 !px-5"
               >
-                <GithubIcon className="w-4 h-4 text-orange-300 shrink-0" />
+                <GithubIcon className="w-4 h-4 text-zinc-300 shrink-0" />
                 <span>GitHub</span>
               </a>
             </div>
@@ -297,7 +300,18 @@ export default function Home() {
               Git for Prompts
             </span>
             <span className="text-zinc-600">·</span>
-            <span className="text-zinc-300">Built by Karan Wakhare</span>
+            <span className="inline-flex items-center gap-1.5 text-zinc-400">
+              <span>Built by</span>
+              <a
+                href="https://github.com/kwakhare5"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-zinc-200 hover:text-white underline-offset-4 hover:underline min-h-11 md:min-h-8 transition-colors"
+              >
+                <GithubIcon className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
+                <span>Karan Wakhare</span>
+              </a>
+            </span>
             <span className="text-zinc-600">·</span>
             <span className="text-zinc-400">MIT License</span>
           </div>
@@ -334,21 +348,6 @@ export default function Home() {
               FAQ
             </Link>
           </nav>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Link href="/dashboard" className="btn-primary btn-interactive">
-              Open studio
-            </Link>
-            <a
-              href="https://github.com/kwakhare5/Git-for-Prompts"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-secondary tab-interactive"
-            >
-              <GithubIcon className="w-4 h-4 text-zinc-300 shrink-0" />
-              <span>GitHub</span>
-            </a>
-          </div>
         </div>
       </footer>
     </main>
