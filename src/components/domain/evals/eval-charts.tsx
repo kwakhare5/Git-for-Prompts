@@ -91,7 +91,7 @@ export function BootstrapForestPlot({
         viewBox={`0 0 ${viewWidth} ${viewHeight}`}
         role="img"
         aria-label={summary}
-        className="w-full h-14 overflow-visible"
+        className="w-full h-14 overflow-hidden"
       >
         {/* Horizontal axis track */}
         <line
@@ -156,7 +156,7 @@ export function BootstrapForestPlot({
         />
       </svg>
 
-      <div className="flex items-center justify-between text-xs font-mono text-zinc-400 tabular-nums px-1">
+      <div className="flex items-center justify-between text-xs type-number text-zinc-400 px-1">
         <span>-{maxAbs} pts</span>
         <span className="text-zinc-300">0</span>
         <span>+{maxAbs} pts</span>
@@ -190,7 +190,7 @@ export function KappaGauge({ kappa, band, className }: KappaGaugeProps) {
 
   const viewWidth = 400;
   const viewHeight = 42;
-  const padX = 10;
+  const padX = 16;
   const barWidth = viewWidth - padX * 2;
   const barY = 16;
   const barH = 10;
@@ -211,7 +211,7 @@ export function KappaGauge({ kappa, band, className }: KappaGaugeProps) {
         <span className={cn('type-label font-semibold', bandMeta.textClass)}>
           {bandMeta.label}
         </span>
-        <span className="font-mono text-sm font-semibold text-zinc-100 tabular-nums">
+        <span className="type-number text-sm font-semibold text-zinc-100">
           κ = {safeKappa.toFixed(2)}
         </span>
       </div>
@@ -220,7 +220,7 @@ export function KappaGauge({ kappa, band, className }: KappaGaugeProps) {
         viewBox={`0 0 ${viewWidth} ${viewHeight}`}
         role="img"
         aria-label={summary}
-        className="w-full h-11 overflow-visible"
+        className="w-full h-11 overflow-hidden"
       >
         <clipPath id={clipId}>
           <rect x={padX} y={barY} width={barWidth} height={barH} rx={5} />
@@ -272,7 +272,7 @@ export function KappaGauge({ kappa, band, className }: KappaGaugeProps) {
         />
       </svg>
 
-      <div className="flex items-center justify-between text-xs font-mono text-zinc-400 tabular-nums">
+      <div className="flex items-center justify-between text-xs type-number text-zinc-400">
         <span>0.0</span>
         <span>0.4</span>
         <span>0.6</span>
@@ -408,12 +408,12 @@ export function BisectStepRail({
               )}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-zinc-400 tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="type-label text-zinc-400 tabular-nums">
                   Step {index + 1}
                 </span>
-                <span className="font-mono text-sm font-semibold text-zinc-100 tabular-nums">
+                <span className="type-number text-sm font-semibold text-zinc-100">
                   v{step.versionA.versionNumber} → v{step.versionB.versionNumber}
                 </span>
                 {isCulpritStep && (
@@ -423,8 +423,8 @@ export function BisectStepRail({
                 )}
               </div>
 
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-xs text-zinc-300 tabular-nums">
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <span className="type-number text-xs text-zinc-300">
                   {formatPercent(step.result.passRateA)} → {formatPercent(step.result.passRateB)} (
                   {formatSignedPoints(step.result.gapPoints)} pts)
                 </span>

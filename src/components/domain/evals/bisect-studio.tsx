@@ -13,7 +13,17 @@ import {
 } from '@gfp/core';
 import { formatVersionLabel } from '@/lib/format-version-label';
 import type { EvalProviderConfig, ProviderOverrides } from '@/lib/ai-provider';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { consumeNdjsonStream, isAbortError } from './stream-ndjson';
+import { BisectStepRail } from './eval-charts';
 import {
   ProviderOverridesControl,
   VerdictBadge,
@@ -49,7 +59,7 @@ function WordDiffBlock({
   segments: WordDiffSegment[];
 }) {
   return (
-    <div className="bg-bg-panel border border-zinc-800/80 rounded-lg p-4 space-y-2">
+    <div className="bg-bg-panel border border-white/10 rounded-lg p-4 space-y-2">
       <div className="type-label text-zinc-400">{label}</div>
       <div className="font-mono text-xs leading-relaxed whitespace-pre-wrap break-words text-zinc-200">
         {segments.map((seg, idx) => {
@@ -163,7 +173,7 @@ export function BisectStudio({
 
   if (versions.length < 2) {
     return (
-      <div className="panel p-8 text-center space-y-3">
+      <div className="panel border-white/10 p-8 text-center space-y-3">
         <h2 className="type-h3 text-zinc-100">Need at least 2 versions to bisect</h2>
         <p className="type-small text-zinc-400">
           Bisect binary-searches prompt version history to isolate the edit that introduced a
@@ -178,7 +188,7 @@ export function BisectStudio({
 
   if (devCaseCount === 0) {
     return (
-      <div className="panel p-8 text-center space-y-3">
+      <div className="panel border-white/10 p-8 text-center space-y-3">
         <h2 className="type-h3 text-zinc-100">No dev test cases found</h2>
         <p className="type-small text-zinc-400">
           Bisect runs exclusively on the dev split so held-out data stays untouched. Add test cases
@@ -192,11 +202,13 @@ export function BisectStudio({
   }
 
   const displayedSteps = result ? result.steps : steps;
+  const culpritVersionNumber =
+    result && result.status === 'found' ? result.culpritVersion.versionNumber : null;
 
   return (
     <div className="space-y-6 font-sans">
       {/* Bisect Launcher */}
-      <section className="panel p-6 space-y-5">
+      <section className="panel border-white/10 p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">Find the Bad Edit (Bisect)</h2>
@@ -230,7 +242,7 @@ export function BisectStudio({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-zinc-800/80 pt-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-white/10 pt-4">
           <label className="space-y-1.5 block">
             <span className="type-label text-zinc-400 block">Known-good version (G)</span>
             <select
@@ -238,7 +250,7 @@ export function BisectStudio({
               value={goodVersionNumber}
               disabled={isRunning}
               onChange={(e) => setGoodVersionNumber(Number.parseInt(e.target.value, 10))}
-              className="w-full min-h-11 bg-bg-panel border border-zinc-800 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/50"
+              className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
             >
               {sortedAsc.map((v) => (
                 <option key={v.id} value={v.versionNumber}>
@@ -255,7 +267,7 @@ export function BisectStudio({
               value={badVersionNumber}
               disabled={isRunning}
               onChange={(e) => setBadVersionNumber(Number.parseInt(e.target.value, 10))}
-              className="w-full min-h-11 bg-bg-panel border border-zinc-800 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/50"
+              className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3 type-small text-zinc-100 focus:outline-none focus:border-blue-500/60"
             >
               {sortedAsc.map((v) => (
                 <option key={v.id} value={v.versionNumber}>
@@ -280,7 +292,7 @@ export function BisectStudio({
                   setRunsPerCase(Math.max(1, Math.min(20, parsed)));
                 }
               }}
-              className="w-full min-h-11 bg-bg-panel border border-zinc-800 rounded-lg px-3 type-small type-number text-zinc-100 focus:outline-none focus:border-blue-500/50"
+              className="w-full min-h-11 bg-bg-panel border border-white/10 rounded-lg px-3 type-small font-mono tabular-nums text-zinc-100 focus:outline-none focus:border-blue-500/60"
             />
           </label>
         </div>
@@ -292,13 +304,13 @@ export function BisectStudio({
           </p>
         )}
 
-        <div className="flex items-center bg-bg-page p-1 rounded-lg border border-zinc-800 w-fit type-label">
+        <div className="flex items-center bg-bg-panel p-1 rounded-lg border border-white/10 w-fit type-label">
           <button
             type="button"
             disabled={isRunning}
             onClick={() => setFresh(false)}
-            className={`min-h-9 px-3 rounded-md font-semibold tab-interactive ${
-              !fresh ? 'bg-blue-500/15 text-blue-200' : 'text-zinc-400 hover:text-zinc-100'
+            className={`min-h-11 px-3 rounded-md font-semibold tab-interactive ${
+              !fresh ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >
             Reuse stored dev attempts
@@ -307,8 +319,8 @@ export function BisectStudio({
             type="button"
             disabled={isRunning}
             onClick={() => setFresh(true)}
-            className={`min-h-9 px-3 rounded-md font-semibold tab-interactive ${
-              fresh ? 'bg-amber-500/15 text-amber-200' : 'text-zinc-400 hover:text-zinc-100'
+            className={`min-h-11 px-3 rounded-md font-semibold tab-interactive ${
+              fresh ? 'bg-amber-500/20 text-amber-200' : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >
             Force fresh runs
@@ -323,31 +335,28 @@ export function BisectStudio({
         />
 
         {statusMessage && (
-          <div className="border-t border-zinc-800/80 pt-4 type-small text-blue-300">
+          <div className="border-t border-white/10 pt-4 font-mono text-xs text-sky-400">
             {statusMessage}
           </div>
         )}
 
         {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3.5 type-small text-rose-200"
-          >
-            {error}
-          </div>
+          <Alert className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3.5 text-rose-200">
+            <AlertDescription className="type-small text-rose-200">{error}</AlertDescription>
+          </Alert>
         )}
       </section>
 
-      {/* Bisect Outcome */}
+      {/* Bisect Outcome: Found Culprit */}
       {result && result.status === 'found' && (
-        <section className="panel p-6 space-y-5 border-rose-500/30">
+        <section className="panel p-6 space-y-5 border-rose-500/35">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md border bg-rose-500/10 border-rose-500/20 text-rose-300 type-label font-semibold">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md border bg-rose-500/10 border-rose-500/20 text-rose-300 text-xs font-semibold">
                   Regression isolated
                 </span>
-                <h2 className="type-h3 text-zinc-100">
+                <h2 className="type-h3 text-zinc-100 font-mono">
                   v{result.culpritVersion.versionNumber} broke quality (vs v
                   {result.prevVersion.versionNumber})
                 </h2>
@@ -367,7 +376,7 @@ export function BisectStudio({
             </Link>
           </div>
 
-          <div className="space-y-3 border-t border-zinc-800/80 pt-4">
+          <div className="space-y-3 border-t border-white/10 pt-4">
             {result.fieldWordDiffs.length > 0 ? (
               result.fieldWordDiffs.map((fieldDiff: FieldWordDiff) => (
                 <WordDiffBlock
@@ -383,80 +392,90 @@ export function BisectStudio({
         </section>
       )}
 
+      {/* Bisect Outcome: Honest Stop Alert */}
       {result && result.status !== 'found' && (
-        <section
-          role="alert"
-          className="panel p-5 border-amber-500/30 bg-amber-500/10 flex items-start gap-3"
-        >
-          <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" strokeWidth={1.5} />
-          <div className="space-y-1">
-            <h2 className="type-h3 text-amber-200">
-              {result.status === 'no_single_bad_edit'
-                ? 'no single bad edit found'
-                : result.status === 'stopped_unreliable'
-                  ? `Stopped at v${result.stoppedAtVersion.versionNumber} — UNRELIABLE (>10% errors)`
-                  : `Stopped at v${result.stoppedAtVersion.versionNumber} — CAN'T TELL`}
-            </h2>
-            <p className="type-small text-amber-300/90">
-              {result.status === 'no_single_bad_edit'
-                ? 'No single adjacent transition explains the drop; quality shifted gradually across edits.'
-                : result.message}
-            </p>
-          </div>
-        </section>
+        <Alert className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-amber-200">
+          <AlertTriangle className="w-5 h-5 text-amber-300" strokeWidth={1.5} />
+          <AlertTitle className="type-h3 text-amber-200">
+            {result.status === 'no_single_bad_edit'
+              ? 'no single bad edit found'
+              : result.status === 'stopped_unreliable'
+                ? `Stopped at v${result.stoppedAtVersion.versionNumber} — UNRELIABLE (>10% errors)`
+                : `Stopped at v${result.stoppedAtVersion.versionNumber} — CAN'T TELL`}
+          </AlertTitle>
+          <AlertDescription className="type-small text-amber-300/90 mt-1">
+            {result.status === 'no_single_bad_edit'
+              ? 'No single adjacent transition explains the drop; quality shifted gradually across edits.'
+              : result.message}
+          </AlertDescription>
+        </Alert>
       )}
 
-      {/* Streaming Steps Trace */}
+      {/* Streaming Steps Trace: Visual Step Rail + Detailed Breakdown */}
       {displayedSteps.length > 0 && (
-        <section className="panel p-6 space-y-4">
+        <section className="panel border-white/10 p-6 space-y-5">
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">
               Bisect Comparison Steps ({displayedSteps.length})
             </h2>
             <p className="type-small text-zinc-400">
-              Paired bootstrap checks executed during this search.
+              Paired bootstrap checks executed during this binary search.
             </p>
           </div>
 
-          <div className="overflow-x-auto border border-zinc-800/90 rounded-lg">
-            <table className="w-full text-left type-small">
-              <thead className="bg-bg-panel border-b border-zinc-800/90">
-                <tr>
-                  <th className="p-3.5 type-label text-zinc-400">Step</th>
-                  <th className="p-3.5 type-label text-zinc-400">Comparison</th>
-                  <th className="p-3.5 type-label text-zinc-400">Verdict</th>
-                  <th className="p-3.5 type-label text-zinc-400">Gap (95% CI)</th>
-                  <th className="p-3.5 type-label text-zinc-400">Pass rates (A → B)</th>
-                  <th className="p-3.5 type-label text-zinc-400">Errors</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800/70">
+          <BisectStepRail
+            steps={displayedSteps}
+            culpritVersionNumber={culpritVersionNumber}
+          />
+
+          <div className="border border-white/10 rounded-lg overflow-hidden">
+            <Table className="type-small">
+              <TableHeader className="bg-bg-panel border-b border-white/10">
+                <TableRow className="border-white/10 hover:bg-transparent">
+                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Step</TableHead>
+                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Comparison</TableHead>
+                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Verdict</TableHead>
+                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">
+                    Gap (95% CI)
+                  </TableHead>
+                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">
+                    Pass rates (A → B)
+                  </TableHead>
+                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Errors</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-white/10">
                 {displayedSteps.map((step, idx) => (
-                  <tr key={`${step.versionA.id}-${step.versionB.id}-${idx}`}>
-                    <td className="p-3.5 type-number text-zinc-400">#{idx + 1}</td>
-                    <td className="p-3.5 text-zinc-100 font-medium whitespace-nowrap">
+                  <TableRow
+                    key={`${step.versionA.id}-${step.versionB.id}-${idx}`}
+                    className="border-white/10 hover:bg-bg-panel/60"
+                  >
+                    <TableCell className="p-3.5 font-mono text-xs text-zinc-400 tabular-nums">
+                      #{idx + 1}
+                    </TableCell>
+                    <TableCell className="p-3.5 font-mono text-xs text-zinc-100 font-medium whitespace-nowrap tabular-nums">
                       v{step.versionA.versionNumber} → v{step.versionB.versionNumber}
-                    </td>
-                    <td className="p-3.5 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="p-3.5 whitespace-nowrap">
                       <VerdictBadge verdict={step.result.verdict} />
-                    </td>
-                    <td className="p-3.5 type-number text-zinc-200 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="p-3.5 font-mono text-xs text-zinc-200 whitespace-nowrap tabular-nums">
                       {formatSignedPoints(step.result.gapPoints)} pts (
                       {formatSignedPoints(step.result.ciLow)} to{' '}
                       {formatSignedPoints(step.result.ciHigh)})
-                    </td>
-                    <td className="p-3.5 type-number text-zinc-300 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="p-3.5 font-mono text-xs text-zinc-300 whitespace-nowrap tabular-nums">
                       {formatPercent(step.result.passRateA)} →{' '}
                       {formatPercent(step.result.passRateB)}
-                    </td>
-                    <td className="p-3.5 type-number text-zinc-400 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="p-3.5 font-mono text-xs text-zinc-400 whitespace-nowrap tabular-nums">
                       {step.result.errorCountA}/{step.result.totalAttemptsA} ·{' '}
                       {step.result.errorCountB}/{step.result.totalAttemptsB}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
       )}
