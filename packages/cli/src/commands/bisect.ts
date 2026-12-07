@@ -1,0 +1,264 @@
+/**
+ * gitforprompts bisect — Binary-search version history to isolate the bad prompt edit.
+ */
+
+import {
+  DEFAULT_RUNS_PER_CASE,
+  bisectVersions,
+  compareVersions,
+  formatCostDuration,
+  selectLatestAttempts,
+  sumNullable,
+  type Attempt,
+  type WordDiffSegment,
+} from '@gfp/core';
+import { getDbPath, loadConfig } from '../config.js';
+import { createSqliteAdapter } from '../db/sqlite.js';
+import {
+  assertProviderCredentials,
+  resolveExecAndJudgeProviders,
+  type ProviderFlags,
+  type ResolvedEvalProviders,
+} from '../providers.js';
+import {
+  ensureVersionAttempts,
+  formatSignedPoints,
+  formatVerdictText,
+  parsePositiveIntFlag,
+  parseVersionFlag,
+} from './run.js';
+
+export interface BisectCmdOptions extends ProviderFlags {
+  runs?: string | number;
+  fresh?: boolean;
+  concurrency?: string | number;
+}
+
+function renderColoredWordDiff(segments: WordDiffSegment[]): string {
+  return segments
+    .map((seg) => {
+      if (seg.type === 'added') return `\x1b[32m{+${seg.value}+}\x1b[0m`;
+      if (seg.type === 'removed') return `\x1b[31m[-${seg.value}-]\x1b[0m`;
+      return seg.value;
+    })
+    .join('');
+}
+
+export async function cmdBisect(
+  name: string,
+  goodVStr: string,
+  badVStr: string,
+  options: BisectCmdOptions = {}
+): Promise<void> {
+  if (!name || !goodVStr || !badVStr) {
+    console.error(
+      '\x1b[31mError:\x1b[0m Usage: gitforprompts bisect <name> <goodV> <badV> [-n 5] [--fresh]'
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const goodNum = parseVersionFlag(goodVStr);
+  const badNum = parseVersionFlag(badVStr);
+  if (goodNum === null || badNum === null) {
+    console.error('\x1b[31mError:\x1b[0m Version numbers must be positive integers (e.g., 1, 5 or v1, v5).');
+    process.exitCode = 1;
+    return;
+  }
+
+  if (goodNum >= badNum) {
+    console.error(
+      `\x1b[31mError:\x1b[0m Good version (v${goodNum}) must be less than bad version (v${badNum}).`
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const parsedRuns = parsePositiveIntFlag(options.runs, DEFAULT_RUNS_PER_CASE);
+  if (parsedRuns === null) {
+    console.error('\x1b[31mError:\x1b[0m --runs must be a positive integer.');
+    process.exitCode = 1;
+    return;
+  }
+  const runsPerCase: number = parsedRuns;
+
+  let concurrency: number | undefined;
+  if (options.concurrency !== undefined) {
+    const parsedConcurrency = parsePositiveIntFlag(options.concurrency);
+    if (parsedConcurrency === null) {
+      console.error('\x1b[31mError:\x1b[0m --concurrency must be a positive integer.');
+      process.exitCode = 1;
+      return;
+    }
+    concurrency = parsedConcurrency;
+  }
+
+  let resolved: ResolvedEvalProviders;
+  try {
+    resolved = resolveExecAndJudgeProviders(options, loadConfig());
+  } catch (err) {
+    console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const getProviders = () => {
+    assertProviderCredentials(resolved.execSpec, 'execution');
+    assertProviderCredentials(resolved.judgeSpec, 'judge');
+    return {
+      execProvider: resolved.execProvider,
+      judgeProvider: resolved.judgeProvider,
+    };
+  };
+
+  const dbPath = getDbPath();
+  const adapter = await createSqliteAdapter(dbPath);
+
+  try {
+    const prompt = await adapter.getPromptByName(name);
+    if (!prompt) {
+      console.error(
+        `\x1b[31mError:\x1b[0m Prompt "${name}" not found. Run: gitforprompts add ${name} [content]`
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    const versions = await adapter.listVersions(prompt.id);
+    if (!versions.some((v) => v.versionNumber === goodNum)) {
+      console.error(`\x1b[31mError:\x1b[0m Good version v${goodNum} not found for "${name}".`);
+      process.exitCode = 1;
+      return;
+    }
+    if (!versions.some((v) => v.versionNumber === badNum)) {
+      console.error(`\x1b[31mError:\x1b[0m Bad version v${badNum} not found for "${name}".`);
+      process.exitCode = 1;
+      return;
+    }
+
+    const devCases = await adapter.listTestCases(prompt.id, 'dev');
+    if (devCases.length === 0) {
+      console.error(`\x1b[31mError:\x1b[0m No dev test cases found for "${name}".`);
+      process.exitCode = 1;
+      return;
+    }
+
+    const latestCheck = await adapter.getLatestJudgeCheck(prompt.id);
+    const weakJudgeKappa = latestCheck?.cohensKappa ?? null;
+
+    const attemptsCache = new Map<string, Attempt[]>();
+    const devCaseIds = new Set(devCases.map((tc) => tc.id));
+
+    async function getAttemptsForVersion(version: (typeof versions)[number]): Promise<Attempt[]> {
+      const cached = attemptsCache.get(version.id);
+      if (cached) return cached;
+
+      const ensured = await ensureVersionAttempts({
+        adapter,
+        version,
+        splitCases: devCases,
+        runsPerCase,
+        concurrency,
+        fresh: Boolean(options.fresh),
+        getProviders,
+      });
+      attemptsCache.set(version.id, ensured.attempts);
+      return ensured.attempts;
+    }
+
+    let result;
+    try {
+      result = await bisectVersions({
+        versions,
+        goodVersionNumber: goodNum,
+        badVersionNumber: badNum,
+        compareVersions: async (versionA, versionB) => {
+          const attemptsA = await getAttemptsForVersion(versionA);
+          const attemptsB = await getAttemptsForVersion(versionB);
+          return compareVersions({
+            versionAId: versionA.id,
+            versionBId: versionB.id,
+            split: 'dev',
+            runsPerCase,
+            testCases: devCases,
+            attemptsA,
+            attemptsB,
+            weakJudgeKappa,
+          });
+        },
+      });
+    } catch (err) {
+      console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
+      process.exitCode = 1;
+      return;
+    }
+
+    if (weakJudgeKappa !== null && weakJudgeKappa < 0.4) {
+      console.log(
+        `\x1b[33mWarning:\x1b[0m Weak judge calibration (Cohen's Kappa = ${weakJudgeKappa.toFixed(2)} < 0.40).`
+      );
+    }
+
+    console.log(
+      `\x1b[1m${name}\x1b[0m — bisect v${goodNum}..v${badNum} (dev, ${runsPerCase} run(s)/case)\n`
+    );
+
+    for (const step of result.steps) {
+      const r = step.result;
+      console.log(
+        `  v${step.versionA.versionNumber} -> v${step.versionB.versionNumber}: ${formatVerdictText(r.verdict)} (${formatSignedPoints(r.gapPoints)} pts, range ${formatSignedPoints(r.ciLow)} to ${formatSignedPoints(r.ciHigh)})`
+      );
+    }
+
+    console.log('');
+
+    if (result.status === 'found') {
+      console.log(
+        `\x1b[31mCulprit: v${result.culpritVersion.versionNumber}\x1b[0m (regression from v${result.prevVersion.versionNumber})`
+      );
+      if (result.culpritVersion.commitMessage) {
+        console.log(`Message: ${result.culpritVersion.commitMessage}`);
+      }
+      console.log('');
+      const diffsToShow =
+        result.fieldWordDiffs.length > 0
+          ? result.fieldWordDiffs
+          : [{ field: 'content', segments: result.wordDiff }];
+      for (const fieldDiff of diffsToShow) {
+        console.log(`\x1b[1m[${fieldDiff.field}]\x1b[0m`);
+        console.log(`  ${renderColoredWordDiff(fieldDiff.segments)}`);
+      }
+    } else if (result.status === 'no_single_bad_edit') {
+      console.log('\x1b[33mno single bad edit found\x1b[0m');
+    } else {
+      console.log(`\x1b[33m${result.message}\x1b[0m`);
+    }
+
+    const usedAttempts: Attempt[] = [];
+    for (const allAttempts of attemptsCache.values()) {
+      const devOnly = allAttempts.filter((a) => devCaseIds.has(a.testCaseId));
+      usedAttempts.push(...selectLatestAttempts(devOnly, runsPerCase));
+    }
+
+    const totalTokensIn = sumNullable(
+      usedAttempts.flatMap((a) => [a.execTokensIn, a.judgeTokensIn])
+    );
+    const totalTokensOut = sumNullable(
+      usedAttempts.flatMap((a) => [a.execTokensOut, a.judgeTokensOut])
+    );
+    const totalDurationMs = sumNullable(
+      usedAttempts.flatMap((a) => [a.execDurationMs, a.judgeDurationMs])
+    );
+
+    console.log('');
+    console.log(
+      formatCostDuration({
+        tokensIn: totalTokensIn,
+        tokensOut: totalTokensOut,
+        durationMs: totalDurationMs,
+      })
+    );
+  } finally {
+    adapter.close();
+  }
+}

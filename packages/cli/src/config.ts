@@ -19,6 +19,8 @@ export interface GfpConfig {
   baseUrl: string;
   defaultProvider?: string;
   defaultModel?: string;
+  defaultJudgeProvider?: string;
+  defaultJudgeModel?: string;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
