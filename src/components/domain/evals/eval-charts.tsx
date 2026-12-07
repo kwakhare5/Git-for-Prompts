@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import type { BisectStep, CompareVerdict, KappaBand } from '@gfp/core';
 import { cn } from '@/lib/utils';
-import { VerdictBadge, formatPercent, formatSignedPoints } from './eval-ui';
+import { KAPPA_BAND_META, VerdictBadge, formatPercent, formatSignedPoints } from './eval-ui';
 
 const VERDICT_PALETTE: Record<
   CompareVerdict,
@@ -16,15 +16,15 @@ const VERDICT_PALETTE: Record<
     label: 'Better',
   },
   WORSE: {
-    stroke: '#f43f5e',
-    fill: '#f43f5e',
-    textClass: 'text-rose-300',
+    stroke: '#ec4899',
+    fill: '#ec4899',
+    textClass: 'text-pink-300',
     label: 'Worse',
   },
   UNRELIABLE: {
-    stroke: '#f59e0b',
-    fill: '#f59e0b',
-    textClass: 'text-amber-300',
+    stroke: '#f97316',
+    fill: '#f97316',
+    textClass: 'text-orange-300',
     label: 'Unreliable',
   },
   CANT_TELL: {
@@ -166,13 +166,6 @@ export function BootstrapForestPlot({
   );
 }
 
-const KAPPA_BAND_META: Record<KappaBand, { label: string; textClass: string }> = {
-  weak: { label: 'Weak agreement', textClass: 'text-rose-300' },
-  fair: { label: 'Fair agreement', textClass: 'text-zinc-300' },
-  good: { label: 'Good agreement', textClass: 'text-blue-300' },
-  very_good: { label: 'Very good agreement', textClass: 'text-emerald-300' },
-};
-
 export interface KappaGaugeProps {
   kappa: number;
   band: KappaBand;
@@ -197,10 +190,10 @@ export function KappaGauge({ kappa, band, className }: KappaGaugeProps) {
   const pinX = padX + clampedForPin * barWidth;
 
   const segments = [
-    { start: 0, end: 0.4, color: '#f59e0b', opacity: 0.55 },
-    { start: 0.4, end: 0.6, color: '#a1a1aa', opacity: 0.45 },
-    { start: 0.6, end: 0.8, color: '#2563eb', opacity: 0.75 },
-    { start: 0.8, end: 1.0, color: '#10b981', opacity: 0.8 },
+    { start: 0, end: 0.4, color: '#ec4899', opacity: 0.65 },
+    { start: 0.4, end: 0.6, color: '#f97316', opacity: 0.65 },
+    { start: 0.6, end: 0.8, color: '#284370', opacity: 0.9 },
+    { start: 0.8, end: 1.0, color: '#10b981', opacity: 0.85 },
   ];
 
   const summary = `Cohen's kappa ${safeKappa.toFixed(2)}: ${bandMeta.label}.`;
@@ -340,7 +333,7 @@ export function AttemptStackBar({
               y={0}
               width={errPct}
               height={barHeight}
-              fill="#f59e0b"
+              fill="#f97316"
             />
           )}
         </>
@@ -388,7 +381,7 @@ export function BisectStepRail({
             className={cn(
               'relative rounded-lg border px-4 py-3 transition-colors',
               isCulpritStep
-                ? 'border-sky-400/50 bg-blue-600/10'
+                ? 'border-pink-500/40 bg-pink-500/10'
                 : 'border-white/10 bg-bg-panel'
             )}
           >
@@ -397,13 +390,13 @@ export function BisectStepRail({
               className={cn(
                 'absolute -left-[19px] top-4 size-2.5 rounded-full border-2 border-bg-page',
                 isCulpritStep
-                  ? 'bg-sky-400 ring-2 ring-blue-500/40'
+                  ? 'bg-pink-400 ring-2 ring-pink-500/40'
                   : step.result.verdict === 'WORSE'
-                    ? 'bg-rose-500'
+                    ? 'bg-pink-500'
                     : step.result.verdict === 'BETTER'
                       ? 'bg-emerald-500'
                       : step.result.verdict === 'UNRELIABLE'
-                        ? 'bg-amber-500'
+                        ? 'bg-orange-500'
                         : 'bg-zinc-400'
               )}
             />
@@ -417,8 +410,8 @@ export function BisectStepRail({
                   v{step.versionA.versionNumber} → v{step.versionB.versionNumber}
                 </span>
                 {isCulpritStep && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-sky-400/35 bg-sky-400/10 text-sky-300 text-xs font-medium">
-                    Culprit v{culpritVersionNumber}
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-pink-500/35 bg-pink-500/10 text-pink-300 text-xs font-medium">
+                    Bad edit v{culpritVersionNumber}
                   </span>
                 )}
               </div>

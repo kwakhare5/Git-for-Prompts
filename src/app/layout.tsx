@@ -40,17 +40,17 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL("https://gitforprompts.vercel.app"),
   title: {
-    default: "Git for Prompts · Local-First Prompt Version Control",
+    default: "Git for Prompts · Prompt Version Control & Honest Evals",
     template: "%s · Git for Prompts",
   },
-  description: "Local-first prompt package manager and version control for AI engineering. Treat your prompts like production code.",
+  description: "Version AI prompts, run repeat evaluations, verify AI judge agreement, and bisect regressions across CLI and web.",
   keywords: [
     "Git for Prompts",
     "Prompt Engineering",
     "Prompt Version Control",
-    "AI Engineering",
-    "LLM Prompts",
-    "Local-First VCS",
+    "Prompt Evaluation",
+    "Regression Bisecting",
+    "LLM Evals",
   ],
   authors: [{ name: "Karan Wakhare" }],
   creator: "Karan Wakhare",
@@ -70,27 +70,27 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://gitforprompts.vercel.app",
     siteName: "Git for Prompts",
-    title: "Git for Prompts · Local-First Prompt Version Control",
-    description: "Local-first prompt package manager and version control for AI engineering. Treat your prompts like production code.",
+    title: "Git for Prompts · Prompt Version Control & Honest Evals",
+    description: "Version AI prompts, run repeat evaluations, verify AI judge agreement, and bisect regressions across CLI and web.",
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Git for Prompts — Local-First VCS for AI Prompts",
+        alt: "Git for Prompts · Prompt Version Control & Honest Evals",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Git for Prompts · Local-First Prompt Version Control",
-    description: "Local-first prompt package manager and version control for AI engineering. Treat your prompts like production code.",
+    title: "Git for Prompts · Prompt Version Control & Honest Evals",
+    description: "Version AI prompts, run repeat evaluations, verify AI judge agreement, and bisect regressions across CLI and web.",
     images: ["/opengraph-image"],
     creator: "@kwakhare5",
   },
-  verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "XSkLpDVzfOoqfrH0Te2qtiwn9hcFgkre7xwviSaDWKY",
-  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export default function RootLayout({

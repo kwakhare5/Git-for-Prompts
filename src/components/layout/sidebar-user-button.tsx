@@ -13,8 +13,8 @@ export function SidebarUserButton({ isCollapsed = false }: SidebarUserButtonProp
   const showEmailLine = Boolean(email) && displayName !== email;
 
   return (
-    <div className="flex min-h-11 items-center gap-3 min-w-0">
-      <UserButton appearance={{ elements: { avatarBox: 'w-10 h-10' } }} />
+    <div className="flex min-h-11 md:min-h-9 items-center gap-2.5 min-w-0">
+      <UserButton appearance={{ elements: { avatarBox: 'w-11 h-11 md:w-9 md:h-9' } }} />
       {!isCollapsed && (
         <div className="min-w-0 flex-1 leading-tight">
           <div className="type-label font-semibold text-zinc-100 truncate">{displayName}</div>

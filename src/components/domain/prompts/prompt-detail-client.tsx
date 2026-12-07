@@ -2,16 +2,19 @@
 
 import { useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { PromptEditor } from './prompt-editor';
+import { DEFAULT_GROQ_EXECUTION_MODEL, type PromptBundle } from '@gfp/core';
+import { PromptReadOnlyViewer } from './prompt-read-only-viewer';
 import { VersionHistory } from './version-history';
-import { togglePromptVisibility, deletePrompt } from '@/lib/actions/prompts';
-import { Globe, Lock, Copy, Check, Trash2, Code } from 'lucide-react';
+import { deletePrompt } from '@/lib/actions/prompts';
+import { Copy, Check, Trash2, Code } from 'lucide-react';
 import type { InferSelectModel } from 'drizzle-orm';
 import type { versions } from '@/db/schema';
 
 const emptySubscribe = () => () => {};
 const getOrigin = () => window.location.origin;
 const getSSROrigin = () => '';
+const getHydrated = () => true;
+const getSSRHydrated = () => false;
 
 type Version = InferSelectModel<typeof versions>;
 
@@ -20,7 +23,6 @@ interface PromptDetailClientProps {
   versions: Version[];
   totalVersionCount: number;
   initialActiveVersionId?: string;
-  isPublic: boolean;
 }
 
 export function PromptDetailClient({
@@ -28,53 +30,68 @@ export function PromptDetailClient({
   versions,
   totalVersionCount,
   initialActiveVersionId,
-  isPublic: initialIsPublic,
 }: PromptDetailClientProps) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState(initialActiveVersionId);
-  const [isPublic, setIsPublic] = useState(initialIsPublic);
-  const [toggling, startToggle] = useTransition();
   const [deleting, startDelete] = useTransition();
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [copiedCurl, setCopiedCurl] = useState(false);
   const origin = useSyncExternalStore(emptySubscribe, getOrigin, getSSROrigin);
+  const hydrated = useSyncExternalStore(emptySubscribe, getHydrated, getSSRHydrated);
 
   const activeVersion = versions.find((v) => v.id === selectedId) ?? versions[0];
-  const modelConfig = (activeVersion?.bundle as { modelConfig?: { provider?: string; model?: string; temperature?: number; maxTokens?: number } })?.modelConfig;
+  const bundle = (activeVersion?.bundle as PromptBundle | null) ?? null;
+  const modelConfig = bundle?.modelConfig;
 
-  const curlSnippet = `curl -X GET "${origin}/api/v1/prompts/${promptId}/latest" \\
-  -H "Authorization: Bearer gfp_live_YOUR_KEY"`;
+  const curlSnippet = `curl -X GET "${origin}/api/v1/prompts/${promptId}/latest" \\\n  -H "Authorization: Bearer gfp_live_YOUR_KEY"`;
 
   function handleDelete() {
-    if (!confirm('Are you sure you want to delete this prompt repository? This action cannot be undone.')) return;
+    if (!confirm('Delete this prompt and all of its versions? This cannot be undone.')) return;
+    setActionError(null);
     startDelete(async () => {
-      await deletePrompt({ promptId });
-      router.push('/dashboard');
+      try {
+        await deletePrompt({ promptId });
+        router.push('/dashboard');
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : 'Failed to delete prompt');
+      }
     });
   }
 
+  async function handleCopyCurl() {
+    try {
+      await navigator.clipboard.writeText(curlSnippet);
+      setCopiedCurl(true);
+      setTimeout(() => setCopiedCurl(false), 2000);
+    } catch {
+      setActionError('Unable to copy cURL command');
+    }
+  }
+
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start font-sans">
-      <div className="space-y-4">
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start font-sans">
+      <div className="space-y-4 min-w-0">
         {activeVersion && (
-          <PromptEditor
+          <PromptReadOnlyViewer
             key={activeVersion.id}
-            promptId={promptId}
-            initialContent={activeVersion.content}
-            readOnly
-            height="calc(100vh - 300px)"
+            content={activeVersion.content}
+            systemPrompt={bundle?.systemPrompt || undefined}
+            height="calc(100vh - 280px)"
           />
         )}
       </div>
 
-      <div className="flex flex-col gap-4 font-sans panel p-5">
-        {/* Version Timeline Section */}
+      <div className="flex flex-col gap-4 font-sans panel p-4 md:p-5 min-w-0">
+        {actionError && (
+          <p role="alert" className="type-small text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg p-3">
+            {actionError}
+          </p>
+        )}
+
         <div className="space-y-3">
-          <div className="flex items-center justify-between font-sans">
-            <h2 className="type-label text-zinc-100">
-              Version Timeline
-            </h2>
-            <span className="type-label font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-md type-number">
+          <div className="flex items-center justify-between gap-2 font-sans">
+            <h2 className="type-label text-zinc-100">Version timeline</h2>
+            <span className="type-label font-semibold bg-bg-panel text-zinc-200 border border-white/10 px-2 py-0.5 rounded-md type-number shrink-0">
               {totalVersionCount} {totalVersionCount === 1 ? 'snapshot' : 'snapshots'}
             </span>
           </div>
@@ -91,91 +108,70 @@ export function PromptDetailClient({
           />
         </div>
 
-        {/* Model Config Details */}
         {modelConfig && (
-          <div className="pt-3 border-t border-zinc-800/80 space-y-3">
-            <h3 className="type-label text-zinc-400">
-              Active Snapshot Specs
-            </h3>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-              <div>
+          <div className="pt-3 border-t border-white/10 space-y-2.5">
+            <h3 className="type-label text-zinc-400">Version model settings</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+              <div className="min-w-0">
                 <span className="text-zinc-500 block type-label">Provider</span>
-                <span className="text-zinc-200 font-semibold type-small">{modelConfig.provider ?? 'groq'}</span>
+                <span className="text-zinc-100 font-semibold type-small break-words">
+                  {modelConfig.provider ?? 'groq'}
+                </span>
               </div>
               <div className="min-w-0">
                 <span className="text-zinc-500 block type-label">Model</span>
-                <span className="text-blue-300 font-semibold truncate block type-small">{modelConfig.model ?? 'llama-3.3-70b'}</span>
+                <span className="text-zinc-100 font-semibold type-small break-all">
+                  {modelConfig.model ?? DEFAULT_GROQ_EXECUTION_MODEL}
+                </span>
               </div>
               <div>
                 <span className="text-zinc-500 block type-label">Temperature</span>
-                <span className="text-emerald-300 font-semibold type-number type-small">{modelConfig.temperature ?? 0.7}</span>
+                <span className="text-zinc-100 font-semibold type-number type-small">
+                  {modelConfig.temperature ?? 0.7}
+                </span>
               </div>
               <div>
-                <span className="text-zinc-500 block type-label">Max Tokens</span>
-                <span className="text-zinc-200 font-semibold type-number type-small">{modelConfig.maxTokens ?? 1024}</span>
+                <span className="text-zinc-500 block type-label">Max tokens</span>
+                <span className="text-zinc-100 font-semibold type-number type-small">
+                  {modelConfig.maxTokens ?? 1024}
+                </span>
               </div>
             </div>
           </div>
         )}
 
-        {/* cURL API Code Snippet Box */}
-        <div className="pt-3 border-t border-zinc-800/80 space-y-2">
-          <div className="flex items-center justify-between">
+        <div className="pt-3 border-t border-white/10 space-y-2 min-w-0">
+          <div className="flex items-center justify-between gap-2">
             <span className="type-label text-zinc-400 flex items-center gap-1.5">
-              <Code className="w-3.5 h-3.5 text-blue-300" strokeWidth={1.5} /> API cURL Fetch
+              <Code className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.5} /> Fetch via API (cURL)
             </span>
             <button
-              onClick={() => {
-                navigator.clipboard.writeText(curlSnippet);
-                setCopiedCurl(true);
-                setTimeout(() => setCopiedCurl(false), 2000);
-              }}
-              className="type-small text-blue-300 hover:text-blue-200 font-semibold cursor-pointer inline-flex items-center gap-1 min-h-11 px-1"
+              type="button"
+              onClick={handleCopyCurl}
+              className="type-small text-blue-300 hover:text-blue-200 font-semibold cursor-pointer inline-flex items-center gap-1 min-h-11 md:min-h-8 px-2"
             >
-              {copiedCurl ? <Check className="w-3.5 h-3.5 text-emerald-300" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
+              {copiedCurl ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.5} />
+              ) : (
+                <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+              )}
               <span>{copiedCurl ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
-          <pre className="bg-bg-page p-3 border border-zinc-800 rounded-lg text-zinc-300 type-small leading-relaxed overflow-x-auto font-mono">
+          <pre className="bg-bg-panel p-3 border border-white/10 rounded-lg text-zinc-200 type-small leading-relaxed overflow-x-auto whitespace-pre-wrap break-all font-mono">
             {curlSnippet}
           </pre>
         </div>
 
-        {/* Repository Actions */}
-        <div className="pt-3 border-t border-zinc-800/80 space-y-2">
+        <div className="pt-3 border-t border-white/10">
           <button
-            onClick={() =>
-              startToggle(async () => {
-                const updated = await togglePromptVisibility(promptId);
-                setIsPublic(updated.isPublic);
-                setShowSuccess(true);
-                setTimeout(() => setShowSuccess(false), 2000);
-              })
-            }
-            disabled={toggling}
-            className="w-full min-h-11 flex items-center justify-between border border-zinc-800 bg-bg-panel hover:bg-zinc-700 px-3.5 rounded-lg type-small text-zinc-200 btn-interactive"
-            aria-label={isPublic ? 'Make this prompt private' : 'Make this prompt public'}
-          >
-            <span className="flex items-center gap-1.5 font-semibold">
-              {isPublic ? (
-                <Globe className="h-3.5 w-3.5 text-emerald-300" strokeWidth={1.5} />
-              ) : (
-                <Lock className="h-3.5 w-3.5 text-zinc-400" strokeWidth={1.5} />
-              )}
-              {isPublic ? 'Public Repository' : 'Private Repository'}
-            </span>
-            <span className="type-label text-zinc-400">
-              {toggling ? '…' : showSuccess ? '✓ Saved' : isPublic ? 'Make Private' : 'Make Public'}
-            </span>
-          </button>
-
-          <button
+            type="button"
             onClick={handleDelete}
-            disabled={deleting}
-            className="w-full min-h-11 flex items-center justify-center gap-2 border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 rounded-lg type-small text-rose-300 font-semibold btn-interactive"
+            disabled={!hydrated || deleting}
+            className="w-full btn-danger btn-interactive"
           >
             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>{deleting ? 'Deleting…' : 'Delete Repository'}</span>
+            <span>{deleting ? 'Deleting…' : 'Delete prompt'}</span>
           </button>
         </div>
       </div>

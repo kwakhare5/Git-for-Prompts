@@ -12,7 +12,7 @@ const MonacoDiffEditor = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="flex items-center justify-center bg-bg-page type-small text-zinc-500"
+        className="flex items-center justify-center bg-bg-panel type-small text-zinc-500"
         style={{ height: '500px' }}
       >
         Loading diff…
@@ -21,7 +21,6 @@ const MonacoDiffEditor = dynamic(
   }
 );
 
-// Minimal interface for the diff editor instance — avoids importing heavy monaco-editor types.
 interface StandaloneDiffEditor {
   getLineChanges(): Array<{
     originalStartLineNumber: number;
@@ -38,10 +37,10 @@ interface DiffStats {
 }
 
 export interface DiffViewerProps {
-  originalContent: string;  // left panel — "from" version
-  modifiedContent: string;  // right panel — "to" version
-  originalLabel: string;    // e.g. "v1 · Initial draft"
-  modifiedLabel: string;    // e.g. "v3 · Made tone friendlier"
+  originalContent: string;
+  modifiedContent: string;
+  originalLabel: string;
+  modifiedLabel: string;
   height?: string;
 }
 
@@ -54,9 +53,6 @@ export function DiffViewer({
 }: DiffViewerProps) {
   const [stats, setStats] = useState<DiffStats | null>(null);
 
-  // Called once Monaco DiffEditor is mounted.
-  // Registers an onDidUpdateDiff listener that uses Monaco's own diff engine
-  // to compute the accurate line-level stats — no external diff library needed.
   const handleMount = useCallback((editor: StandaloneDiffEditor) => {
     function computeStats() {
       const changes = editor.getLineChanges();
@@ -89,8 +85,7 @@ export function DiffViewer({
 
   return (
     <div className="flex flex-col font-sans panel overflow-hidden">
-      {/* Stats bar — only shown once Monaco has computed the diff */}
-      <div className="flex items-center gap-4 border-b border-zinc-800/90 bg-bg-page px-4 py-2.5 min-h-11">
+      <div className="flex items-center gap-4 border-b border-white/10 bg-bg-panel px-4 py-2.5 min-h-11">
         {stats === null ? (
           <span className="type-small text-zinc-500 animate-pulse">Computing diff…</span>
         ) : noChanges ? (
@@ -108,8 +103,7 @@ export function DiffViewer({
         )}
       </div>
 
-      {/* Column labels — version number + commit message above each panel */}
-      <div className="grid grid-cols-2 divide-x divide-zinc-800/90 border-b border-zinc-800/90 bg-bg-page">
+      <div className="grid grid-cols-2 divide-x divide-white/10 border-b border-white/10 bg-bg-panel">
         <div className="px-4 py-2">
           <span className="type-label text-zinc-300 truncate block" title={originalLabel}>
             {originalLabel}
@@ -122,8 +116,7 @@ export function DiffViewer({
         </div>
       </div>
 
-      {/* Monaco DiffEditor */}
-      <div className="overflow-hidden bg-bg-page">
+      <div className="overflow-hidden bg-bg-card">
         <MonacoDiffEditor
           height={height}
           language="plaintext"

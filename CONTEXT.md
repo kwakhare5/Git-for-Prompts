@@ -10,61 +10,40 @@
 |------|--------------------------|---------------|
 | Prompt | A versioned AI instruction template stored in the system | Message, text, input |
 | Version | An immutable snapshot of a Prompt — append-only, new row per save, never updated | Edit, revision, update |
-| Variable | A `{{name}}` placeholder inside a Prompt's content — interpolated at fetch time | Param, slot, field |
-| Webhook | An HMAC-SHA256-signed HTTP POST fired on `version.created` — fire-and-forget | Callback, notification, event |
-| API Key | A `gfp_live_*` credential — stored as SHA-256 hash, never in plaintext | Token, secret, password |
-| Run | A single execution of a Prompt against an AI model, with recorded input/output | Call, request, generation |
-| Test Case | A saved input + expected criteria used to evaluate a prompt version | Eval, benchmark |
+| Variable | A `{{name}}` placeholder inside a Prompt's content, interpolated at fetch time | Param, slot, field |
+| Attempt | A single repeat-N evaluation outcome (`pass`, `fail`, or `error`) stored append-only | Call, result |
+| API Key | A `gfp_live_*` credential, stored as SHA-256 hash, never in plaintext | Token, secret, password |
+| Test Case | A saved input + expected criteria (`dev` or `held_out` split) used to evaluate a prompt version | Eval, benchmark |
 | Diff | A Monaco-rendered comparison between two versions of a Prompt | Compare, delta |
 
 ---
 
 ## Business Rules (Never Break)
 
-1. Versions are IMMUTABLE — every Prompt save creates a new Version row. Never UPDATE existing versions.
-2. Every DB read/write must verify `ownerId = auth().userId()` — no cross-user data access ever
-3. API Keys stored as SHA-256 lookup hash (`keyLookupHash`) — never store plaintext, never show full key after creation
-4. All AI calls in Server Actions or API routes — never in Client Components
-5. `revalidatePath()` after every DB mutation
-6. Literal code renders in system mono — prompt text, AI output and CLI commands. Everything else (labels, numbers, headings, body) is sans: Plus Jakarta Sans for UI, Instrument Serif 400 for display/section headings.
-7. Rate limiting via Upstash Redis applies to all API Key usage and all public API routes
-8. Webhooks fire after DB commit — always fire-and-forget (`void`), never `await`
-9. All version inserts (create, restore, push) MUST go through `insertNextVersion` — advisory lock is mandatory
+1. Versions are IMMUTABLE: every Prompt save creates a new Version row. Never UPDATE existing versions.
+2. Every DB read/write must verify `ownerId = auth().userId()`, with no cross-user data access ever.
+3. API Keys stored as SHA-256 lookup hash (`keyLookupHash`), never plaintext and never shown again after creation.
+4. All AI calls happen in server actions, streaming API routes, or CLI commands, never in Client Components.
+5. `revalidatePath()` after every DB mutation.
+6. Literal code renders in system mono (prompt text, AI output, CLI commands). Everything else (labels, numbers, headings, body) uses Plus Jakarta Sans and Instrument Serif 400.
+7. Rate limiting via Upstash Redis applies to all API Key usage and all public API routes (in-process fallback in dev/CI).
+8. All version inserts (create, restore, push) MUST go through `insertNextVersion` so the advisory lock runs every time.
+9. Errors count against runs honestly (`error` is separate from `pass`/`fail`; runs with >10% error rate are marked `UNRELIABLE`).
 
 ---
 
 ## Database Schema
 
 ```
-prompts       → id, ownerId (Clerk userId), name, description,
-                currentVersionId→versions, isPublic,
-                testSchedule (cron string), lastScheduledTestAt,
-                createdAt, updatedAt
-                INDEX: prompts_owner_id_idx
-
-versions      → id, promptId→prompts, versionNumber (1,2,3...),
-                content (the actual prompt text),
-                bundle (jsonb of PromptBundle structure),
-                commitMessage,
-                variables (string[] of extracted {{var}} names),
-                createdBy (Clerk userId), createdAt
-                CONSTRAINT: unique(promptId, versionNumber)
-                RULE: immutable — every save = new row, never edit
-                RULE: all inserts via insertNextVersion() — advisory lock mandatory
-
-test_cases    → id, promptId→prompts, name, inputText,
-                expectedCriteria, createdAt
-
-test_results  → id, versionId→versions, testCaseId→test_cases,
-                passed (bool), actualOutput, runAt
-                CONSTRAINT: unique(versionId, testCaseId) — upsert on re-run
-
-api_keys      → id, ownerId, name, keyLookupHash (SHA-256),
-                keyPrefix ("gfp_live_"), lastUsedAt, createdAt
-                CONSTRAINT: unique(keyLookupHash) — O(1) lookup
-
-webhooks      → id, ownerId, url, secretHash (varchar 64), label (varchar 255),
-                createdAt
+prompts         → id, ownerId (Clerk userId), name, description, currentVersionId→versions, createdAt, updatedAt
+versions        → id, promptId→prompts, versionNumber (1,2,3...), content, bundle (jsonb), commitMessage, variables[], createdBy, createdAt (unique promptId+versionNumber; all inserts via insertNextVersion)
+test_cases      → id, promptId→prompts, name, inputText, expectedCriteria, split ('dev' | 'held_out'), createdAt
+attempts        → id, versionId→versions, testCaseId→test_cases, runNumber, status ('pass'|'fail'|'error'), actualOutput, judgeReason, errorMessage, models, tokens/durations, createdAt
+human_labels    → id, attemptId→attempts (unique), label ('pass'|'fail'|'skip'), createdAt
+judge_checks    → id, promptId→prompts, judgeModel, sampleSize, rawAgreement, cohensKappa, orderSwapFlipRate, repeatFlipRate, tokens/duration, createdAt
+compare_reports → id, promptId→prompts, versionAId, versionBId, split, runsPerCase, verdict, gapPoints, ciLow, ciHigh, errorRateA, errorRateB, weakJudgeWarning, createdAt
+held_out_runs   → id, promptId→prompts, versionId, compareReportId, createdAt
+api_keys        → id, ownerId, name, keyLookupHash (SHA-256), keyPrefix ('gfp_live_'), scopes[], revokedAt, expiresAt, lastUsedAt, createdAt
 ```
 _Schema source of truth: `src/db/schema.ts`_
 
@@ -74,21 +53,19 @@ _Schema source of truth: `src/db/schema.ts`_
 
 | Feature | Status | File |
 |---------|--------|------|
-| Auth (sign-in/sign-up) | 🟢 Live | `app/(auth)/` — Clerk route group |
-| Dashboard | 🟢 Live | `app/(dashboard)/dashboard/page.tsx` + `domain/dashboard/prompt-repositories-list.tsx` (sortable table + grid) |
-| Create / edit prompt | 🟢 Live | `lib/actions/prompts.ts` + `domain/prompts/bundle-editor.tsx` |
-| Sample starter bundle | 🟢 Live | `lib/actions/sample.ts` + `domain/prompts/create-sample-prompt-button.tsx` (next-free-name, inline errors) |
+| Auth (sign-in/sign-up) | 🟢 Live | `app/(auth)/` + `components/auth/clerk-auth-panel.tsx` |
+| Dashboard | 🟢 Live | `app/(dashboard)/dashboard/page.tsx` + `domain/dashboard/prompt-repositories-list.tsx` |
+| Create / edit prompt | 🟢 Live | `lib/actions/prompts.ts` + `domain/prompts/prompt-editor.tsx` + `bundle-editor.tsx` |
 | Version diff | 🟢 Live | `domain/diff/diff-viewer.tsx` |
-| A/B compare | 🟢 Live | `domain/diff/compare-runner.tsx` |
-| Test runner | 🟢 Live | `lib/actions/tests.ts` + `lib/test-runner.ts` |
+| Repeat-N Evals & Labeling | 🟢 Live | `domain/evals/tests-studio.tsx` + `app/api/evals/run/route.ts` |
+| Bootstrap Compare & Held-out | 🟢 Live | `domain/evals/compare-studio.tsx` + `app/api/evals/compare/route.ts` |
+| Judge Check (Kappa & Flips) | 🟢 Live | `domain/evals/judge-check-studio.tsx` + `app/api/evals/judge-check/route.ts` |
+| Regression Bisect | 🟢 Live | `domain/evals/bisect-studio.tsx` + `app/api/evals/bisect/route.ts` |
 | Variable interpolation | 🟢 Live | `packages/core` + `lib/validations.ts` |
 | API keys | 🟢 Live | `domain/api-keys/api-keys-manager.tsx` |
-| Public API GET | 🟢 Live | `app/api/v1/prompts/[id]/latest/route.ts` |
-| Push API POST | 🟢 Live | `app/api/v1/prompts/[id]/versions/route.ts` |
-| Webhooks | 🟢 Live | `lib/webhooks.ts` + `app/(dashboard)/dashboard/webhooks/` |
+| Public API GET / POST | 🟢 Live | `app/api/v1/prompts/[id]/latest/route.ts` + `versions/route.ts` |
 | gfp CLI (SQLite Wasm) | 🟢 Live | `packages/cli/src/index.ts` |
-| Scheduled regression cron | 🟢 Live | `app/api/cron/regression-tests/route.ts` |
-| Landing hero replica | 🟢 Live | `components/website/DashboardHeroScreen.tsx` — real components, inert frame |
+| Landing hero preview | 🟢 Live | `components/website/hero-eval-preview.tsx` (inert preview frame) |
 | Verification skills | 🟢 Live | `.agents/skills/full-verify` + `.agents/skills/visual-verify` |
 
 ---
@@ -103,57 +80,60 @@ src/
 │   │   ├── page.tsx                     ← Prompt list & metrics
 │   │   ├── new/page.tsx                 ← Create prompt
 │   │   ├── api-keys/page.tsx            ← API keys manager
-│   │   ├── webhooks/page.tsx            ← Webhook management
 │   │   └── prompts/[id]/
-│   │       ├── page.tsx                 ← Prompt detail
-│   │       ├── edit/page.tsx            ← Bundle editor
+│   │       ├── page.tsx                 ← Prompt overview & version history
+│   │       ├── edit/page.tsx            ← Raw / Bundle Monaco editor
 │   │       ├── diff/page.tsx            ← Visual diff
-│   │       ├── compare/page.tsx         ← A/B compare runner
-│   │       └── tests/page.tsx           ← Eval test runner
+│   │       ├── tests/page.tsx           ← Repeat-N evaluations & human labeling
+│   │       ├── compare/page.tsx         ← Bootstrap comparison & held-out audit log
+│   │       ├── judge-check/page.tsx     ← Cohen's Kappa & judge flip checks
+│   │       └── bisect/page.tsx          ← Binary-search regression bisect
 │   ├── (landing)/
-│   │   └── page.tsx                     ← Marketing page (force-static, sub-50ms TTFB)
-│   ├── about/                           ← Project story and engineering highlights
-│   ├── not-found.tsx                    ← Machine-readable agent 404 recovery
+│   │   └── page.tsx                     ← Calm dark landing page
+│   ├── not-found.tsx                    ← 404 fallback page
 │   └── api/
-│       ├── markdown/route.ts            ← AcceptMarkdown content negotiation
-│       ├── v1/prompts/[id]/
-│       │   ├── latest/route.ts          ← GET: fetch latest version
-│       │   └── versions/route.ts        ← POST: push new version
-│       ├── v1/openapi.json/             ← OpenAPI spec with CORS preflight
-│       └── cron/regression-tests/       ← Scheduled regression test cron
+│       ├── evals/                       ← NDJSON streams: run, compare, judge-check, bisect
+│       ├── status/route.ts              ← Health check endpoint
+│       └── v1/prompts/
+│           ├── route.ts                 ← GET lookup/list, POST create prompt
+│           └── [id]/
+│               ├── latest/route.ts      ← GET: fetch latest version
+│               └── versions/route.ts    ← POST: push new version
 ├── components/
+│   ├── auth/
+│   │   ├── clerk-auth-panel.tsx         ← Instant skeleton + 6s fallback + ClerkLoaded
+│   │   └── local-auth-fallback.tsx      ← Local dev card when Clerk keys are absent
 │   ├── domain/
 │   │   ├── dashboard/
-│   │   │   ├── dashboard-overview.tsx    ← Title, metrics strip, empty/list switch
-│   │   │   └── prompt-repositories-list.tsx ← Controls + sortable table + grid (one module)
+│   │   │   ├── dashboard-overview.tsx   ← KPI strip + prompt list switch
+│   │   │   └── prompt-repositories-list.tsx ← Controls + sortable table + grid
 │   │   ├── prompts/
-│   │   │   ├── prompt-editor.tsx        ← Monaco editor
-│   │   │   ├── bundle-editor.tsx        ← Visual bundle editor
-│   │   │   ├── version-history.tsx      ← Commit timeline & tags
-│   │   │   └── create-sample-prompt-button.tsx ← Starter bundle button
+│   │   │   ├── monaco-prompt-editor.tsx ← Shared Monaco editor wrapper
+│   │   │   ├── prompt-editor.tsx        ← Raw/Bundle mode toggle & version commit
+│   │   │   ├── bundle-editor.tsx        ← Structured bundle tabs (prompt/model/variables)
+│   │   │   ├── version-history.tsx      ← Commit timeline & restore
+│   │   │   └── prompt-detail-client.tsx ← Prompt overview & variable preview
 │   │   ├── diff/
 │   │   │   ├── diff-viewer.tsx          ← Monaco diff
-│   │   │   └── compare-runner.tsx       ← A/B comparison runner
-│   │   ├── testing/test-runner.tsx      ← Test suite runner
+│   │   │   └── diff-version-selector.tsx ← Version pair picker
+│   │   ├── evals/                       ← tests-studio, compare-studio, judge-check-studio, bisect-studio, eval-ui, eval-charts
 │   │   └── api-keys/api-keys-manager.tsx ← API key management
 │   ├── layout/
 │   │   ├── dashboard-sidebar.tsx        ← Sidebar + shell + mobile drawer
-│   │   ├── sidebar-user-button.tsx      ← Clerk account block (avatar + name + email)
-│   │   ├── feedback-modal.tsx           ← In-app feedback widget
+│   │   ├── sidebar-user-button.tsx      ← Clerk account block (44px avatar)
 │   │   └── top-header-bar.tsx           ← Sticky breadcrumb bar
-│   └── website/                         ← Landing sections, Navbar, DeveloperFooter, DashboardHeroScreen, ui-tokens
+│   └── website/                         ← Landing sections, Navbar, hero-eval-preview, ui-tokens
 └── lib/
     ├── actions/
-    │   ├── prompts.ts                   ← CRUD + visibility toggle
+    │   ├── prompts.ts                   ← Create, update, delete prompts
     │   ├── versions.ts                  ← create, restore (exports insertNextVersion)
-    │   ├── sample.ts                    ← Starter bundle (prompt + v1 + test case, transactional)
-    │   ├── tests.ts                     ← test runner actions
-    │   └── webhooks.ts                  ← webhook CRUD actions
+    │   ├── test-cases.ts                ← CRUD, bulk JSON/CSV import, 50/50 split
+    │   ├── labels.ts                    ← Human label upserts
+    │   └── api-keys.ts                  ← Generate, list, soft-revoke keys
     ├── api-auth.ts                      ← Shared API key auth module
-    ├── security/ssrf.ts                 ← Outbound SSRF firewall & DNS IP-pinning
-    ├── test-runner.ts                   ← Deep TestRunner module
-    ├── webhooks.ts                      ← HMAC-SHA256 delivery & SSRF protection
-    └── ai.ts                            ← Groq + OpenRouter client
+    ├── db-storage.ts                    ← Postgres StorageAdapter for @gfp/core
+    ├── eval-server.ts                   ← Repeat-N backfill & summary helpers
+    └── ai-provider.ts                   ← Fixed Groq + OpenRouter provider resolution
 ```
 
 _Package-level checks: `playwright.config.ts` (dev :3100), `playwright.prod.config.ts` (prod build :3100), `.agents/skills/` (verification skills)._
@@ -165,8 +145,8 @@ _Package-level checks: `playwright.config.ts` (dev :3100), `playwright.prod.conf
 
 | Role | What they can do |
 |------|-----------------|
-| Owner | Full access to all their Prompts, Versions, Test Suites, API Keys, Webhooks |
-| API Consumer | Read/execute Prompts via API Key only (no UI access) |
+| Owner | Full access to all their Prompts, Versions, Test Cases, Attempts, Judge Checks, Compares, Bisect Runs, and API Keys |
+| API Consumer | Read/push Prompts via API Key only (no UI access) |
 
 ---
 
@@ -175,10 +155,10 @@ _Package-level checks: `playwright.config.ts` (dev :3100), `playwright.prod.conf
 1. **Create Prompt:** User writes prompt → saves → new Version row created → displayed as "v1"
 2. **Edit Prompt:** User edits → saves → new immutable Version row → displayed as "v2, v3..." (never overwrites)
 3. **API Access (pull):** User creates API Key → fetch `GET /api/v1/prompts/:id/latest` at runtime → inject into AI call
-4. **Push from CLI:** `gfp push <name>` → `POST /api/v1/prompts/:id/versions` with advisory lock → `version.created` webhook fires
-5. **Run Tests:** Create test cases → `runTestsForVersion` → AI evaluation → bulk-upsert results → display pass/fail
-6. **Compare:** Pick two versions → `runComparisonForVersions` → both sides evaluated in parallel → side-by-side scores
-7. **Visibility & Sharing:** Toggle prompt between Public and Private repository visibility from prompt settings for team sharing
+4. **Push from CLI:** `gfp push <name>` → `POST /api/v1/prompts/:id/versions` with advisory lock
+5. **Run Repeat-N Tests & Label:** Import/split cases (`dev`/`held_out`) → run `N` attempts per case → attach human pass/fail labels
+6. **Compare & Judge Check:** Bootstrap compare two versions with CI (`dev` or explicit `held_out` confirmation) + check judge agreement (Cohen's Kappa)
+7. **Regression Bisect:** Binary-search commit history between a good version and a broken version to isolate the bad edit
 
 ---
 

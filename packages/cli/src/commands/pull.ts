@@ -30,7 +30,7 @@ async function apiRequest(
   const res = await fetch(url, {
     headers: {
       Authorization: `Bearer ${apiKey}`,
-      'User-Agent': 'gitforprompts-cli/0.1.2',
+      'User-Agent': 'gitforprompts-cli/1.0.0',
     },
   });
 

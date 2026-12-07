@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, useTransition } from 'react';
 import { RelativeTime } from '@/components/layout/relative-time';
-import { generateApiKey, deleteApiKey } from '@/lib/actions/api-keys';
+import { generateApiKey, revokeApiKey } from '@/lib/actions/api-keys';
 import { Check, X, Copy } from 'lucide-react';
 
 const emptySubscribe = () => () => {};
@@ -51,8 +51,8 @@ export function ApiKeysManager({ initialKeys }: Props) {
             createdAt: result.createdAt,
           },
         ]);
-      } catch {
-        setError('Failed to generate key. Please try again.');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to generate key. Please try again.');
       }
     });
   }
@@ -79,10 +79,10 @@ export function ApiKeysManager({ initialKeys }: Props) {
     setDeletingId(id);
     startTransition(async () => {
       try {
-        await deleteApiKey({ id });
+        await revokeApiKey({ id });
         setKeys((prev) => prev.filter((k) => k.id !== id));
-      } catch {
-        setError('Failed to delete key. Please try again.');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to revoke key. Please try again.');
       } finally {
         setDeletingId(null);
       }
@@ -96,16 +96,16 @@ export function ApiKeysManager({ initialKeys }: Props) {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="type-label text-emerald-300 flex items-center gap-2">
-                <span>API Key Generated — Copy Now</span>
+                <span>API key created — copy it now</span>
               </p>
               <p className="mt-0.5 type-small text-zinc-400">
-                This key is shown only once. We store only its SHA-256 lookup hash.
+                Shown once for security. Only its SHA-256 hash is stored.
               </p>
             </div>
             <button
               type="button"
               onClick={dismissNewKey}
-              className="text-zinc-500 hover:text-white transition-colors cursor-pointer min-h-11 min-w-11 flex items-center justify-center rounded-lg hover:bg-zinc-800/60"
+              className="text-zinc-500 hover:text-white transition-colors cursor-pointer min-h-11 md:min-h-8 min-w-11 md:min-w-8 flex items-center justify-center rounded-lg hover:bg-zinc-800/60"
               aria-label="Dismiss"
             >
               <X className="h-4 w-4" strokeWidth={1.5} />
@@ -113,7 +113,7 @@ export function ApiKeysManager({ initialKeys }: Props) {
           </div>
 
           <div className="flex items-center gap-2">
-            <code className="flex-1 rounded-lg border border-zinc-800 bg-bg-page px-3 py-2.5 font-mono type-small text-zinc-200 break-all select-all">
+            <code className="flex-1 rounded-lg border border-white/10 bg-bg-panel px-3 py-2.5 font-mono type-small text-zinc-200 break-all select-all">
               {newKey}
             </code>
             <button
@@ -126,7 +126,7 @@ export function ApiKeysManager({ initialKeys }: Props) {
             </button>
           </div>
 
-          <div className="rounded-lg border border-zinc-800 bg-bg-page p-3">
+          <div className="rounded-lg border border-white/10 bg-bg-panel p-3">
             <p className="type-label text-zinc-500 mb-1">Example Bearer Header Usage</p>
             <code className="font-mono type-small text-zinc-300 break-all leading-relaxed">
               {`curl -H "Authorization: Bearer ${newKey}" \\\n  ${origin}/api/v1/prompts/YOUR_PROMPT_ID/latest`}
@@ -141,12 +141,11 @@ export function ApiKeysManager({ initialKeys }: Props) {
         </div>
       )}
 
-      {/* Generate Key Card */}
-      <div className="panel p-5 space-y-4">
+      <div className="panel p-4 md:p-5 space-y-4">
         <div>
-          <h2 className="type-h3 text-zinc-100">Generate New API Key</h2>
+          <h2 className="type-h3 text-zinc-100">Create a new API key</h2>
           <p className="type-small text-zinc-400 mt-0.5">
-            Assign a label to track where this Bearer token is deployed (CLI, staging, or production service).
+            Name this key so you know where it is used (for example, your laptop CLI or app backend).
           </p>
         </div>
 
@@ -157,9 +156,9 @@ export function ApiKeysManager({ initialKeys }: Props) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleGenerate()}
-            placeholder="e.g. CLI Production Worker..."
+            placeholder="e.g. Laptop CLI"
             maxLength={255}
-            className="flex-1 min-h-11 rounded-lg border border-zinc-800 bg-bg-page px-3.5 py-2.5 type-small text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600"
+            className="flex-1 min-h-11 md:min-h-9 rounded-lg border border-white/10 bg-bg-panel px-3 py-1.5 type-small text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/60"
           />
           <button
             id="generate-api-key-btn"
@@ -167,34 +166,33 @@ export function ApiKeysManager({ initialKeys }: Props) {
             disabled={isPending || !name.trim()}
             className="btn-primary btn-interactive disabled:opacity-50"
           >
-            {isPending ? 'Generating…' : '+ Generate Key'}
+            {isPending ? 'Creating…' : 'Create key'}
           </button>
         </div>
       </div>
 
-      {/* Active Keys List */}
       <div className="space-y-3 font-sans">
         <div className="flex items-center justify-between">
-          <h2 className="type-label text-zinc-400">Active API Credentials</h2>
+          <h2 className="type-label text-zinc-400">Active keys</h2>
           {keys.length > 0 && (
             <span className="rounded-md bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2.5 py-0.5 type-label font-semibold">
-              {keys.length} Active
+              {keys.length} active
             </span>
           )}
         </div>
 
         {keys.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800/90 py-10 text-center text-zinc-500 bg-bg-card">
+          <div className="rounded-xl border border-dashed border-white/10 py-10 text-center text-zinc-500 bg-bg-card">
             <p className="type-small">No API keys created yet.</p>
           </div>
         ) : (
-          <div className="divide-y divide-zinc-800/60 rounded-xl border border-zinc-800/90 bg-bg-card overflow-hidden">
+          <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-bg-card overflow-hidden">
             {keys.map((key) => (
-              <div key={key.id} className="flex items-center justify-between gap-4 px-5 py-3.5 min-h-11">
+              <div key={key.id} className="flex items-center justify-between gap-4 px-4 py-3 min-h-11">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2.5">
                     <span className="font-semibold text-zinc-100 type-small">{key.name}</span>
-                    <code className="rounded-md bg-bg-page border border-zinc-800 px-2 py-0.5 font-mono type-label text-zinc-400">
+                    <code className="rounded-md bg-bg-panel border border-white/10 px-2 py-0.5 font-mono type-label text-zinc-400">
                       {key.keyPrefix}••••••••
                     </code>
                   </div>
@@ -212,7 +210,7 @@ export function ApiKeysManager({ initialKeys }: Props) {
                       <button
                         onClick={() => handleRevoke(key.id)}
                         disabled={isPending}
-                        className="min-h-11 px-3 bg-rose-500 hover:bg-rose-400 text-white rounded-lg type-small font-semibold transition-colors cursor-pointer btn-interactive"
+                        className="btn-danger btn-interactive"
                       >
                         {deletingId === key.id ? 'Revoking…' : 'Confirm'}
                       </button>

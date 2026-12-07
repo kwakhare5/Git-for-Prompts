@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { checkRateLimit, inProcessCounts, MAP_CLEANUP_THRESHOLD, cleanupExpiredInProcessEntries } from '../rate-limit';
+import { checkRateLimit, inProcessCounts } from '../rate-limit';
 
-describe('Stage 2G — Rate Limiting & Deterministic Map Eviction', () => {
+describe('Rate Limiting & Deterministic Map Eviction', () => {
   const originalEnv = process.env;
 
   beforeEach(() => {
@@ -112,14 +112,11 @@ describe('Stage 2G — Rate Limiting & Deterministic Map Eviction', () => {
     }
 
     expect(inProcessCounts.size).toBe(501);
-    expect(inProcessCounts.size).toBeGreaterThan(MAP_CLEANUP_THRESHOLD);
 
-    // Trigger cleanup via function call
-    const cleanedCount = cleanupExpiredInProcessEntries(now);
-    expect(cleanedCount).toBe(300);
+    const triggerRes = await checkRateLimit('api:eviction_trigger');
+    expect(triggerRes.success).toBe(true);
 
-    // Assert expired entries removed & active entries retained
-    expect(inProcessCounts.size).toBe(201);
+    expect(inProcessCounts.size).toBe(202);
     expect(inProcessCounts.has('expired_0')).toBe(false);
     expect(inProcessCounts.has('active_0')).toBe(true);
   });

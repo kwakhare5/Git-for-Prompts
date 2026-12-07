@@ -243,17 +243,23 @@ export default async function DashboardPage() {
             <div className="space-y-2 text-xs font-mono bg-bg-panel border border-white/10 rounded-lg p-4">
               <div>
                 <span className="text-zinc-500 select-none">$ </span>
-                <span className="text-zinc-100">npx gitforprompts init my-prompt-repo</span>
+                <span className="text-zinc-100">npx gitforprompts init</span>
               </div>
               <div>
                 <span className="text-zinc-500 select-none">$ </span>
                 <span className="text-zinc-100">
-                  npx gitforprompts add system &quot;You are a code assistant&quot;
+                  npx gitforprompts add system &quot;You are a concise assistant&quot;
                 </span>
               </div>
               <div>
                 <span className="text-zinc-500 select-none">$ </span>
-                <span className="text-zinc-100">npx gitforprompts run system</span>
+                <span className="text-zinc-100">
+                  npx gitforprompts test-import system cases.json
+                </span>
+              </div>
+              <div>
+                <span className="text-zinc-500 select-none">$ </span>
+                <span className="text-zinc-100">npx gitforprompts run system -n 5</span>
               </div>
             </div>
           </div>

@@ -1,20 +1,7 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import type { PromptBundle } from '@gfp/core';
-import { GFP_THEME_NAME, registerGfpTheme, GFP_LINE_NUMBER_OPTIONS } from '@/lib/monaco-theme';
-
-const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
-  ssr: false,
-  loading: () => (
-    <div
-      className="flex items-center justify-center bg-zinc-950 type-small text-zinc-600"
-      style={{ minHeight: '300px' }}
-    >
-      Loading editor…
-    </div>
-  ),
-});
+import { MonacoPromptEditor } from '../monaco-prompt-editor';
 
 interface BundlePromptTabProps {
   bundle: PromptBundle;
@@ -24,75 +11,33 @@ interface BundlePromptTabProps {
 
 export function BundlePromptTab({ bundle, onChange, height = '340px' }: BundlePromptTabProps) {
   return (
-    <div className="flex flex-col divide-y divide-zinc-800/90 font-sans bg-bg-card">
-      {/* System prompt */}
+    <div className="flex flex-col divide-y divide-white/10 font-sans bg-bg-card">
       <div>
-        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-bg-panel border-b border-zinc-800/90 flex-wrap">
-          <span className="type-label text-zinc-100">System Prompt</span>
-          <span className="type-small text-zinc-400 font-sans">· Sets AI persona, behavior & core rules</span>
+        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-bg-panel border-b border-white/10 flex-wrap">
+          <span className="type-label text-zinc-100">System prompt</span>
+          <span className="type-small text-zinc-400">Sets rules, output schema, and role</span>
         </div>
         <div role="region" aria-label="System prompt editor">
-          <MonacoEditor
+          <MonacoPromptEditor
             height={height}
-            language="plaintext"
-            theme={GFP_THEME_NAME}
-            beforeMount={registerGfpTheme}
             value={bundle.systemPrompt ?? ''}
-            onChange={(val) =>
-              onChange((prev) => ({ ...prev, systemPrompt: val ?? '' }))
-            }
-            options={{
-              minimap: { enabled: false },
-              ...GFP_LINE_NUMBER_OPTIONS,
-              scrollBeyondLastLine: false,
-              scrollbar: { vertical: 'auto', horizontal: 'auto', alwaysConsumeMouseWheel: false },
-              wordWrap: 'on',
-              fontFamily: '"JetBrains Mono", "Fira Code", Menlo, monospace',
-              fontSize: 13,
-              lineHeight: 22,
-              padding: { top: 12, bottom: 12 },
-              renderLineHighlight: 'line',
-              overviewRulerLanes: 0,
-              glyphMargin: false,
-              folding: false,
-              cursorBlinking: 'smooth',
-            }}
+            onChange={(val) => onChange((prev) => ({ ...prev, systemPrompt: val }))}
           />
         </div>
       </div>
 
-      {/* User template */}
       <div>
-        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-bg-panel border-b border-zinc-800/90 flex-wrap">
-          <span className="type-label text-zinc-100">User Template</span>
-          <span className="type-small text-blue-300 font-semibold">· Supports {'{{variable}}'} interpolation</span>
+        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-bg-panel border-b border-white/10 flex-wrap">
+          <span className="type-label text-zinc-100">User template</span>
+          <span className="type-small text-zinc-400">
+            Supports <code className="font-mono text-xs text-zinc-200">{'{{variable}}'}</code> placeholders
+          </span>
         </div>
         <div role="region" aria-label="User template editor">
-          <MonacoEditor
+          <MonacoPromptEditor
             height={height}
-            language="plaintext"
-            theme={GFP_THEME_NAME}
-            beforeMount={registerGfpTheme}
             value={bundle.userTemplate ?? ''}
-            onChange={(val) =>
-              onChange((prev) => ({ ...prev, userTemplate: val ?? '' }))
-            }
-            options={{
-              minimap: { enabled: false },
-              ...GFP_LINE_NUMBER_OPTIONS,
-              scrollBeyondLastLine: false,
-              wordWrap: 'on',
-              fontFamily: '"JetBrains Mono", "Fira Code", Menlo, monospace',
-              fontSize: 13,
-              lineHeight: 22,
-              padding: { top: 12, bottom: 12 },
-              renderLineHighlight: 'line',
-              scrollbar: { vertical: 'auto', horizontal: 'auto' },
-              overviewRulerLanes: 0,
-              glyphMargin: false,
-              folding: false,
-              cursorBlinking: 'smooth',
-            }}
+            onChange={(val) => onChange((prev) => ({ ...prev, userTemplate: val }))}
           />
         </div>
       </div>

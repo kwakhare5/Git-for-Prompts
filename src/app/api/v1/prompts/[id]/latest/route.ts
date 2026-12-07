@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { prompts, versions } from '@/db/schema';
 import { eq, desc } from 'drizzle-orm';
+import { z } from 'zod';
 import { interpolateVariables } from '@gfp/core';
 import { authenticateApiKey } from '@/lib/api-auth';
 import {
@@ -10,20 +11,9 @@ import {
   withRateLimitHeaders,
 } from '@/lib/api-request';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /api/v1/prompts/[id]/latest
-//
-// Public API endpoint — authenticated via Bearer token.
-// Returns the latest version content of a prompt owned by the key holder.
-//
-// Responses:
-//   200 — prompt content JSON
-//   401 — missing / invalid Authorization header or key mismatch
-//   404 — prompt not found or not owned by this key's owner
-//   429 — rate limit exceeded (60 req/min per IP)
-//   500 — unexpected server error (no stack trace exposed)
-// ─────────────────────────────────────────────────────────────────────────────
 export const dynamic = 'force-dynamic';
+
+const uuidSchema = z.string().uuid();
 
 export async function GET(
   req: NextRequest,
@@ -41,6 +31,16 @@ export async function GET(
     const { ownerId } = authResult;
 
     const { id: promptId } = await params;
+    if (!uuidSchema.safeParse(promptId).success) {
+      return NextResponse.json(
+        {
+          error: 'Invalid prompt ID',
+          code: 'INVALID_PROMPT_ID',
+          hint: 'Provide a valid UUID prompt identifier.',
+        },
+        { status: 400, headers },
+      );
+    }
 
     const [[prompt], [latest]] = await Promise.all([
       db.select().from(prompts).where(eq(prompts.id, promptId)),
@@ -79,7 +79,6 @@ export async function GET(
     }
 
     const hasVars = Object.keys(variableValues).length > 0;
-
     const content = hasVars
       ? interpolateVariables(latest.content, variableValues)
       : latest.content;

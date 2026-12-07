@@ -1,8 +1,7 @@
 import type { Attempt } from '@gfp/core';
-import { getAuthUserId } from '@/lib/auth';
+import { loadPromptPageWithUser, promptPageMetadata } from '@/lib/prompt-page';
 import { resolveEvalProviderConfig } from '@/lib/ai-provider';
 import { createPostgresStorage } from '@/lib/db-storage';
-import { loadPromptPage, promptPageMetadata } from '@/lib/prompt-page';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
 import { TestsStudio } from '@/components/domain/evals/tests-studio';
 
@@ -23,9 +22,9 @@ export default async function PromptTestsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const prompt = await loadPromptPage(id);
-  const userId = await getAuthUserId();
-  if (!prompt || !userId) return null;
+  const loaded = await loadPromptPageWithUser(id);
+  if (!loaded) return null;
+  const { prompt, userId } = loaded;
 
   const storage = createPostgresStorage(userId);
   const [versions, testCases, heldOutRuns] = await Promise.all([

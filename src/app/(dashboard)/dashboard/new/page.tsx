@@ -6,50 +6,50 @@ export const metadata = { title: "New Prompt" };
 
 export default function NewPromptPage() {
   return (
-    <div className="space-y-6 font-sans">
-      <div className="flex items-center justify-between border-b border-zinc-800/90 pb-5 gap-3 flex-wrap">
+    <div className="space-y-5 font-sans">
+      <div className="flex items-center justify-between border-b border-white/10 pb-4 gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/dashboard"
-            className="type-label text-zinc-400 hover:text-zinc-100 transition-colors shrink-0 inline-flex items-center gap-1 min-h-11"
+            className="type-label text-zinc-400 hover:text-zinc-100 transition-colors shrink-0 inline-flex items-center gap-1 min-h-11 md:min-h-8"
           >
             <span>←</span>
-            <span>Back to Prompts</span>
+            <span>Back to prompts</span>
           </Link>
           <div className="h-4 w-px bg-zinc-800 shrink-0" aria-hidden="true" />
           <h1 className="type-page-title text-zinc-100 flex items-center gap-2.5">
-            <span>Create Prompt</span>
+            <span>Create prompt</span>
           </h1>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
-        <div className="panel p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5 items-start">
+        <div className="panel p-4 md:p-5">
           <CreatePromptForm />
         </div>
 
-        <aside className="space-y-4 panel p-5">
+        <aside className="space-y-4 panel p-4 md:p-5">
           <div className="space-y-2">
-            <h2 className="type-label text-zinc-100">Prompt Bundles</h2>
+            <h2 className="type-label text-zinc-100">What each version saves</h2>
             <p className="type-small text-zinc-400 font-sans leading-relaxed">
-              Each prompt version bundles together:
+              Every saved snapshot keeps together:
             </p>
             <ul className="list-disc pl-4 text-zinc-300 space-y-1 type-small font-sans">
-              <li>System prompt & user template</li>
-              <li>LLM parameters (temperature, model, max tokens)</li>
-              <li>Variables & structured output schemas</li>
-              <li>Unit evaluation test suites</li>
+              <li>System and user prompt text</li>
+              <li>Model settings (model, temperature, max tokens)</li>
+              <li>Template placeholders (<code className="font-mono text-xs text-zinc-200">{'{{name}}'}</code>)</li>
+              <li>Test cases and repeat-run scores</li>
             </ul>
           </div>
 
-          <hr className="border-zinc-800/80" />
+          <hr className="border-white/10" />
 
           <div className="space-y-2">
-            <h2 className="type-label text-zinc-100">Syncing to Cloud</h2>
+            <h2 className="type-label text-zinc-100">Sync from the CLI</h2>
             <p className="type-small text-zinc-400 font-sans leading-relaxed">
-              Initialize locally offline, then connect and sync using your API token:
+              Work locally offline, then push versions with your API key:
             </p>
-            <pre className="bg-bg-page p-3 border border-zinc-800 rounded-lg text-zinc-200 type-small leading-relaxed overflow-x-auto font-mono">
+            <pre className="bg-bg-panel p-3 border border-white/10 rounded-lg text-zinc-200 type-small leading-relaxed overflow-x-auto font-mono">
 {`$ gitforprompts push`}
             </pre>
           </div>

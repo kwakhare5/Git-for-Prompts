@@ -18,7 +18,6 @@ node_modules
 # next.js
 /.next/
 /out/
-launch-video/out/
 
 # production
 /build
@@ -30,9 +29,6 @@ launch-video/out/
 # misc
 .DS_Store
 *.pem
-
-# test-only TLS fixtures (self-signed CA + cert, no real secrets)
-!src/lib/__tests__/fixtures/webhooks-tls/*.pem
 
 # debug
 npm-debug.log*
@@ -67,8 +63,6 @@ next-env.d.ts
 .gfp/
 .gitforprompts/
 /scratch/
-.neon
-.qoder/worktrees/
 
 # scratch logs
 /.scratch-*.log
