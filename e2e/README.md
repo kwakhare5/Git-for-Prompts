@@ -61,7 +61,7 @@ verification code"). Clerk's default after-sign-in URL is the marketing home, so
 the spec then opens `/dashboard` explicitly.
 
 There is no auth bypass and the middleware is not weakened. If the variables
-are missing, every test in `e2e/dashboard.spec.ts` is reported as **skipped**
+are missing, every test in `e2e/dashboard.spec.ts` and `e2e/evals.spec.ts` is reported as **skipped**
 with the reason "Missing E2E_TEST_EMAIL / E2E_TEST_PASSWORD ..." — it is not
 silently passed. If Clerk does not offer a password step for the user, the
 spec fails with a message saying the user must allow password sign-in.
@@ -71,8 +71,8 @@ spec fails with a message saying the user must allow password sign-in.
 ```bash
 pnpm exec playwright install chromium   # once, if browsers are missing
 pnpm exec playwright test               # all specs (starts the dev server)
-pnpm exec playwright test e2e/landing-page.spec.ts
 pnpm exec playwright test e2e/dashboard.spec.ts
+pnpm exec playwright test e2e/evals.spec.ts
 pnpm exec playwright test --reporter=list   # console output with skip reasons
 ```
 

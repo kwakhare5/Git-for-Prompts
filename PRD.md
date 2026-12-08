@@ -1,5 +1,5 @@
-FINAL PRD: GIT FOR PROMPTS v2 — HONEST EVALS & REGRESSION BISECTING
-Version 2 (Finalized after design review), Dec 7 2026.
+FINAL PRD: GIT FOR PROMPTS v1 — HONEST EVALS & REGRESSION BISECTING
+Version 1 (Finalized after design review), Dec 7 2026.
 
 ------------------------------------------------------------
 1. THE PROBLEM AND WHO IT IS FOR
@@ -93,14 +93,8 @@ F6. Cost and time per attempt
 - If a provider omits token counts, store `null` and display `"unknown"` — never fabricate numbers.
 - Sum tokens and total duration in every run, compare, bisect, and judge-check report.
 
-F7. Small, capped auto-fix (`fix`) — PHASE 2 / OPTIONAL CUT LINE
-- Built **only after** Steps 0–5 (`F0`–`F6` + `F8` Grocer baseline) pass end-to-end. Dropped first if behind schedule.
-- Starts from a failing version on `dev` (e.g., the bad edit found by `bisect`).
-- Step 1: AI reads failing `dev` cases + judge reasons and writes a plain-English failure diagnosis.
-- Step 2: AI proposes 2 or 3 edited candidate prompts (never more).
-- Step 3: Candidates are saved as normal immutable versions (`"auto-fix candidate 1"`, etc.). Current version is never overwritten automatically.
-- Step 4: Each candidate is compared against the starting version on `dev` via `F2`. Only `BETTER` candidates qualify.
-- Step 5: The single best `BETTER` candidate runs **once** on `held-out`, and the result is reported honestly (including `"no fix worked"`). User decides whether to promote it.
+F7. Small, capped auto-fix (`fix`) — DEFERRED / OUT OF SCOPE FOR v1
+- Cut for v1 to keep scope focused on `F0`–`F6` + `F8`. Reserved as a future enhancement (1-round failure diagnosis, 2–3 immutable candidate versions, paired bootstrap check on `dev`, single `held-out` check).
 
 F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
 - Run the full honest loop on **two** real-world prompt tasks:
@@ -137,8 +131,6 @@ F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
   - `id`, `prompt_id`, `version_a_id`, `version_b_id`, `split`, `runs_per_case`, `verdict` (`'BETTER' | 'WORSE' | 'CANT_TELL' | 'UNRELIABLE'`), `gap_points`, `ci_low`, `ci_high`, `error_rate_a`, `error_rate_b`, `total_tokens_in`, `total_tokens_out`, `total_duration_ms`, `weak_judge_warning`, `created_at`.
 - `held_out_runs`:
   - `id`, `prompt_id`, `version_id`, `compare_report_id` (nullable), `created_at`.
-- `auto_fix_runs` (Phase 2 / F7):
-  - `id`, `prompt_id`, `base_version_id`, `diagnosis`, `candidate_version_ids`, `best_candidate_id`, `held_out_verdict`, `created_at`.
 
 5c. CLI commands (`packages/cli`)
 - Updated existing: `run <name> [-n 5] [--split dev|held-out] [--provider ...] [--model ...] [--judge-provider ...] [--judge-model ...]`.
@@ -149,7 +141,6 @@ F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
   - `label <name> [version]` — interactive terminal labeling (`p`/`f`/`s`/`q`).
   - `judge-check <name>` — agreement, Kappa, order-swap & repeat flip rates.
   - `bisect <name> <goodV> <badV> [-n 5] [--fresh]` — isolates bad edit and prints word diff.
-  - `fix <name> <version>` — (Phase 2 / F7) 1-round capped auto-fix.
 
 5d. Web UI (`/dashboard/prompts/[id]/...`)
 - Minimal clean `/` landing/entry page (no old marketing fluff).
@@ -158,7 +149,7 @@ F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
   - **Tests** (updated): JSON/CSV import, `dev`/`held-out` split badge + one-time split trigger, repeat-run launcher (`N`), per-case `X/N` pass + errors + judge reasons + tokens/time.
   - **Compare** (updated): Version A vs B, honest verdict badge (`BETTER` / `WORSE` / `CAN'T TELL` / `UNRELIABLE`), bootstrap range, weak-judge warning if Kappa < 0.4, error counts, total cost/time, and saved compare history.
   - **Judge Check** (new tab): card-by-card human labeling UI, agreement/Kappa/flip-rate report runner, and `held-out` run log.
-  - **Bisect** (new tab): pick good & bad versions, run bisect, view step-by-step trace + word diff of culprit edit (plus Auto-fix section if F7 is built).
+  - **Bisect** (new tab): pick good & bad versions, run bisect, view step-by-step trace + word diff of culprit edit.
 - Long-running execution: Web runs (`run`, `compare`, `judge-check`, `bisect`) execute via streaming/incremental routes so attempts save as they finish, live progress updates in the UI, and free-tier latency does not hit server-action timeouts or rate-limit walls.
 
 ------------------------------------------------------------
@@ -176,7 +167,6 @@ Step 4: Web Studio (`Tests`, `Compare`, `Judge Check`, `Bisect` tabs + streaming
 - Clean entry page, streaming API routes, interactive UI states, and Playwright/integration checks.
 Step 5: `F8` Dual real-world study (Grocer + second internet dataset) & write-up
 - Import ~40 Grocer cases + versions and ~40 cases from a messy real-world internet prompt dataset, hand-label ~40 answers, run the full honest loop on free tiers/Ollama, publish write-up & tidy README.
-Step 6 (Optional Phase 2 / Cut Line): `F7` small capped auto-fix (`fix` CLI + Web trigger).
 
 ------------------------------------------------------------
 7. HOW WE KNOW EACH PART WORKS
@@ -188,7 +178,6 @@ Step 6 (Optional Phase 2 / Cut Line): `F7` small capped auto-fix (`fix` CLI + We
 - F4: 8-version fixture with planted regression at v5 identifies v5 and prints its diff; gradual-slide fixture reports `"no single bad edit found"`; `CAN'T TELL` or `>10%` error step halts cleanly.
 - F5: Split persists deterministically; new cases added post-split default to `dev`; running `held-out` twice logs both and surfaces warning.
 - F6: Report totals equal sum of attempt tokens/durations; missing provider usage displays `"unknown"`.
-- F7 (if built): Fake-model test verifies 2–3 candidate versions saved normally, current version untouched, single `held-out` run on winner, and clean `"no fix worked"` handling.
 - Overall: All unit, real-Postgres integration, lint, typecheck, build, and Web E2E checks pass with zero paid API keys.
 
 ------------------------------------------------------------
@@ -199,7 +188,7 @@ Step 6 (Optional Phase 2 / Cut Line): `F7` small capped auto-fix (`fix` CLI + We
 - No paid API keys. Free tiers (Groq, OpenRouter free models) or local Ollama only.
 - No webhooks, scheduled regression cron jobs, GitHub Actions, or SaaS billing/marketing pitches.
 - No `push`/`pull` sync expansion for test cases or attempt history.
-- No endless auto-fix loop (one round, 2–3 candidates, optional Phase 2).
+- No auto-fix loop in v1 (`F7` deferred out of v1 scope).
 - No claim that it replaces `promptfoo`, `Langfuse`, or `Inspect`.
 
 ------------------------------------------------------------

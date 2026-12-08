@@ -135,6 +135,8 @@ export function createFetchAIProvider(
     timeoutMs: DEFAULT_AI_TIMEOUT_MS,
     fallbackModels,
     retryOn429And5xx: isOpenRouter,
+    max429Retries: spec.providerName === 'groq' ? 3 : 0,
+    maxRetryDelayMs: 30_000,
     onBeforeRequest: () => assertProviderCredentials(spec, role),
   });
 }

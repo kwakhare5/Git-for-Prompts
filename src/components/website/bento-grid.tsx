@@ -25,60 +25,31 @@ function previewVersion(versionNumber: number): Version {
 
 const BISECT_PREVIEW_STEPS: BisectStep[] = [
   {
-    versionA: previewVersion(1),
-    versionB: previewVersion(3),
+    versionA: previewVersion(8),
+    versionB: previewVersion(9),
     result: {
-      versionAId: 'v-1',
-      versionBId: 'v-3',
+      versionAId: 'v-8',
+      versionBId: 'v-9',
       split: 'dev',
       verdict: 'CANT_TELL',
-      gapPoints: 4,
-      ciLow: -6,
-      ciHigh: 14,
-      passRateA: 0.82,
-      passRateB: 0.86,
+      gapPoints: -5,
+      ciLow: -15,
+      ciHigh: 0,
+      passRateA: 1.0,
+      passRateB: 0.95,
       errorRateA: 0,
-      errorRateB: 0,
+      errorRateB: 0.033,
       errorCountA: 0,
-      errorCountB: 0,
-      totalAttemptsA: 100,
-      totalAttemptsB: 100,
+      errorCountB: 2,
+      totalAttemptsA: 60,
+      totalAttemptsB: 60,
       pairedCases: 20,
       totalCases: 20,
-      runsPerCase: 5,
+      runsPerCase: 3,
       perCase: [],
-      totalTokensIn: 12400,
-      totalTokensOut: 3100,
-      totalDurationMs: 8400,
-      weakJudgeWarning: false,
-    },
-  },
-  {
-    versionA: previewVersion(3),
-    versionB: previewVersion(4),
-    result: {
-      versionAId: 'v-3',
-      versionBId: 'v-4',
-      split: 'dev',
-      verdict: 'WORSE',
-      gapPoints: -38,
-      ciLow: -52,
-      ciHigh: -24,
-      passRateA: 0.86,
-      passRateB: 0.48,
-      errorRateA: 0,
-      errorRateB: 0,
-      errorCountA: 0,
-      errorCountB: 0,
-      totalAttemptsA: 100,
-      totalAttemptsB: 100,
-      pairedCases: 20,
-      totalCases: 20,
-      runsPerCase: 5,
-      perCase: [],
-      totalTokensIn: 12100,
-      totalTokensOut: 2950,
-      totalDurationMs: 8100,
+      totalTokensIn: 238996,
+      totalTokensOut: 34780,
+      totalDurationMs: 357929,
       weakJudgeWarning: false,
     },
   },
@@ -103,15 +74,15 @@ export function BentoGrid() {
       <article className="lg:col-span-4 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2 max-w-xl">
-            <h3 className="type-h3 text-zinc-100 text-lg">Versions and word-level diffs</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Immutable prompt bundles</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Every save locks prompt text, model, temperature, and placeholders together so config
+              Every save locks prompt text, model, temperature, and variables together so config
               changes never hide behind text edits.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-md border border-purple-400/25 bg-purple-500/10 text-purple-200 type-label font-medium shrink-0 inline-flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-purple-300 animate-pulse-soft" />
-            Tabs 1–3
+            Versioning &amp; Diff
           </span>
         </div>
 
@@ -173,35 +144,36 @@ export function BentoGrid() {
             <h3 className="type-h3 text-zinc-100 text-lg">Repeat runs &amp; error isolation</h3>
             <span className="px-2.5 py-0.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 text-emerald-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-soft" />
-              Tab 4
+              Repeat-N
             </span>
           </div>
           <p className="type-small text-zinc-400 leading-relaxed">
-            Broken judge calls stay marked in orange and never count as fake failures.
+            Run each case multiple times to expose flaky outputs. API timeouts and invalid judge
+            replies are logged as errors, never false failures.
           </p>
         </div>
 
         <div className="space-y-4">
           <div className="space-y-2">
             <div className="relative overflow-hidden rounded-full">
-              <AttemptStackBar passed={82} failed={14} errors={4} height={10} />
+              <AttemptStackBar passed={55} failed={3} errors={2} height={10} />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-beam-sweep"
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 type-number text-xs text-zinc-400">
-              <span className="text-emerald-300">82 pass</span>
-              <span className="text-rose-300">14 fail</span>
-              <span className="text-orange-300">4 error</span>
+              <span className="text-emerald-300">55 pass</span>
+              <span className="text-rose-300">3 fail</span>
+              <span className="text-orange-300">2 error</span>
             </div>
           </div>
 
           <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-bg-panel">
             {[
-              { name: 'Fractional weights', score: '5/5 passed', err: 0 },
-              { name: 'Mixed language note', score: '4/5 passed', err: 0 },
-              { name: 'Comma-separated list', score: '3/4 passed', err: 1 },
+              { name: 'Milk price query', score: '3/3 passed', err: 0 },
+              { name: 'Reorder last basket', score: '0/3 passed', err: 0 },
+              { name: 'Checkout order', score: '1/1 passed', err: 2 },
             ].map((item) => (
               <div key={item.name} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <span className="type-small text-zinc-200 truncate">{item.name}</span>
@@ -223,23 +195,23 @@ export function BentoGrid() {
       <article className="lg:col-span-3 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2 max-w-md">
-            <h3 className="type-h3 text-zinc-100 text-lg">Honest A/B comparisons</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Statistical A/B comparisons</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Runs 2,000 paired bootstrap resamples. If the 95% range crosses zero, it reports
-              CAN&apos;T TELL instead of guessing.
+              Compares two versions with 2,000 paired bootstrap resamples. If the 95% confidence
+              interval crosses zero, it reports CAN&apos;T TELL instead of guessing.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md border border-red-500/25 bg-red-500/10 text-red-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse-soft" />
-            WORSE · -38 pts
+          <span className="px-2.5 py-1 rounded-md border border-white/15 bg-zinc-500/10 text-zinc-200 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 animate-pulse-soft" />
+            CAN&apos;T TELL · -5 pts
           </span>
         </div>
 
         <div className="bg-bg-panel border border-white/10 rounded-xl p-4 space-y-3">
-          <BootstrapForestPlot gapPoints={-38} ciLow={-52} ciHigh={-24} verdict="WORSE" />
+          <BootstrapForestPlot gapPoints={-5} ciLow={-15} ciHigh={0} verdict="CANT_TELL" />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 type-label text-zinc-400">
-            <span>v3: 86% → v4: 48% (20 paired dev cases)</span>
-            <span className="text-zinc-200">95% CI: -52 to -24</span>
+            <span>v8: 100% → v9: 95% (20 paired dev cases)</span>
+            <span className="text-zinc-200">95% CI: -15 to 0</span>
           </div>
         </div>
       </article>
@@ -247,21 +219,21 @@ export function BentoGrid() {
       <article className="lg:col-span-3 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2 max-w-md">
-            <h3 className="type-h3 text-zinc-100 text-lg">Judge agreement &amp; flip checks</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Judge calibration &amp; flip checks</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Measure Cohen&apos;s κ against ~40 human labels and flag weak judges automatically
-              below 0.40.
+              Measure Cohen&apos;s κ against your hand-labeled outputs, check order-swap and repeat
+              consistency, and flag weak judges below 0.40.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-md border border-orange-500/25 bg-orange-500/10 text-orange-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse-soft" />
-            Tab 6 · Judge Check
+            Judge Check
           </span>
         </div>
 
         <div className="space-y-3">
           <div className="bg-bg-panel border border-white/10 rounded-xl p-4">
-            <KappaGauge kappa={0.78} band="good" />
+            <KappaGauge kappa={0.46} band="fair" />
           </div>
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
@@ -270,11 +242,11 @@ export function BentoGrid() {
             </div>
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
               <div className="type-label text-zinc-400">Swap flip</div>
-              <div className="type-number text-lg text-orange-300 mt-0.5">5%</div>
+              <div className="type-number text-lg text-emerald-300 mt-0.5">0%</div>
             </div>
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
               <div className="type-label text-zinc-400">Repeat flip</div>
-              <div className="type-number text-lg text-zinc-100 mt-0.5">3%</div>
+              <div className="type-number text-lg text-zinc-100 mt-0.5">0%</div>
             </div>
           </div>
         </div>
@@ -284,32 +256,33 @@ export function BentoGrid() {
       <article className="lg:col-span-4 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2 max-w-xl">
-            <h3 className="type-h3 text-zinc-100 text-lg">Binary-search regression bisect</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Regression bisect</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Reuses saved dev runs and halts honestly if any midpoint returns CAN&apos;T TELL or
-              exceeds 10% errors.
+              Binary-search saved versions to pinpoint the edit that dropped quality. Stops cleanly
+              if a midpoint is inconclusive or exceeds 10% errors.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-md border border-red-500/25 bg-red-500/10 text-red-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse-soft" />
-            Tab 7 · Bisect
+            Bisect
           </span>
         </div>
 
-        <BisectStepRail steps={BISECT_PREVIEW_STEPS} culpritVersionNumber={4} />
+        <BisectStepRail steps={BISECT_PREVIEW_STEPS} />
       </article>
 
       <article className="lg:col-span-2 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="type-h3 text-zinc-100 text-lg">50/50 split guard</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Dev &amp; held-out split</h3>
             <span className="px-2.5 py-0.5 rounded-md border border-yellow-500/25 bg-yellow-500/10 text-yellow-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-yellow-300 animate-pulse-soft" />
               Locked
             </span>
           </div>
           <p className="type-small text-zinc-400 leading-relaxed">
-            Tune on dev while keeping held-out frozen. Multi-run checks trigger a caution banner.
+            Split test cases 50/50 once so tuning only touches dev. Held-out evaluations are logged,
+            and repeated runs trigger a caution banner.
           </p>
         </div>
 

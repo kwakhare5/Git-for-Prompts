@@ -17,35 +17,35 @@ import { AttemptStackBar } from '@/components/domain/evals/eval-charts';
 const REPLICA_KPIS = [
   {
     label: 'Pass rate (valid runs)',
-    value: '84%',
+    value: '50%',
     tone: 'text-emerald-300',
     icon: CheckCircle2,
     iconTone: 'text-emerald-400',
-    sub: '96 / 114 valid runs',
+    sub: '59 / 118 valid runs',
   },
   {
     label: 'Judge agreement',
-    value: '0.78',
-    tone: 'text-emerald-300',
+    value: '0.46',
+    tone: 'text-orange-300',
     icon: ShieldCheck,
     iconTone: 'text-orange-400',
-    sub: 'Good (0.60–0.80)',
+    sub: 'Fair (cfpb) · 1.00 (grocer)',
   },
   {
     label: 'Final test set',
-    value: 'Clean',
-    tone: 'text-emerald-300',
+    value: '1 run',
+    tone: 'text-yellow-300',
     icon: Lock,
     iconTone: 'text-yellow-300',
-    sub: '0 runs used',
+    sub: 'cfpb v4 held-out',
   },
   {
     label: 'Total runs and tokens',
-    value: '460',
+    value: '120',
     tone: 'text-zinc-100',
     icon: Activity,
     iconTone: 'text-purple-300',
-    sub: '64,280 tokens',
+    sub: '222,890 tokens',
   },
 ] as const;
 
@@ -53,29 +53,19 @@ const REPLICA_PROMPTS = [
   {
     id: 'grocer-router',
     description: 'Turns free-form grocery notes into structured JSON orders',
-    version: 'v10',
-    passed: 32,
-    failed: 6,
-    errors: 0,
-    verdict: 'WORSE',
-    verdictClass: 'bg-red-500/10 border-red-500/25 text-red-300',
+    version: 'v9',
+    passed: 55,
+    failed: 3,
+    errors: 2,
+    verdict: "CAN'T TELL",
+    verdictClass: 'bg-zinc-500/10 border-white/15 text-zinc-200',
   },
   {
     id: 'cfpb-triage',
     description: 'Routes consumer finance complaints into product queues',
-    version: 'v6',
-    passed: 34,
-    failed: 5,
-    errors: 1,
-    verdict: 'BETTER',
-    verdictClass: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300',
-  },
-  {
-    id: 'support-triage',
-    description: 'Classifies billing tickets and drafts first-reply summaries',
     version: 'v4',
-    passed: 30,
-    failed: 7,
+    passed: 4,
+    failed: 56,
     errors: 0,
     verdict: "CAN'T TELL",
     verdictClass: 'bg-zinc-500/10 border-white/15 text-zinc-200',
@@ -84,12 +74,12 @@ const REPLICA_PROMPTS = [
 
 const STUDIO_TABS = [
   { num: '1', name: 'Overview', detail: 'Versions & API snippet', tone: 'text-zinc-100' },
-  { num: '2', name: 'Editor', detail: 'Prompt & model settings', tone: 'text-blue-300' },
-  { num: '3', name: 'Diff', detail: 'Side-by-side comparison', tone: 'text-purple-300' },
-  { num: '4', name: 'Tests', detail: 'Import, split & run N×', tone: 'text-emerald-300' },
+  { num: '2', name: 'Editor', detail: 'Prompt & model config', tone: 'text-blue-300' },
+  { num: '3', name: 'Diff', detail: 'Version comparison', tone: 'text-purple-300' },
+  { num: '4', name: 'Tests', detail: 'Import, split & repeat runs', tone: 'text-emerald-300' },
   { num: '5', name: 'Compare', detail: '95% confidence verdict', tone: 'text-pink-300' },
-  { num: '6', name: 'Judge Check', detail: 'Hand labels & κ score', tone: 'text-orange-300' },
-  { num: '7', name: 'Bisect', detail: 'Isolate the bad edit', tone: 'text-yellow-300' },
+  { num: '6', name: 'Judge Check', detail: 'Human labels & κ score', tone: 'text-orange-300' },
+  { num: '7', name: 'Bisect', detail: 'Pinpoint the bad edit', tone: 'text-yellow-300' },
 ] as const;
 
 /**
@@ -102,7 +92,7 @@ export function HeroEvalPreview() {
       <div
         inert
         role="img"
-        aria-label="Full-size preview of the Git for Prompts dashboard showing grocer-router, cfpb-triage, and support-triage evaluation metrics"
+        aria-label="Preview of the Git for Prompts dashboard showing grocer-router and cfpb-triage evaluation metrics"
         className="rounded-2xl border border-white/10 bg-bg-page overflow-hidden select-none shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)]"
       >
         {/* Browser Chrome */}
@@ -113,7 +103,7 @@ export function HeroEvalPreview() {
             <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
           </div>
           <div className="px-4 py-1 rounded-md bg-bg-panel border border-white/10 text-zinc-400 text-xs">
-            <code>gitforprompts.dev/dashboard</code>
+            <code>gitforprompts.vercel.app/dashboard</code>
           </div>
           <div className="w-12 shrink-0 hidden sm:block" />
         </div>
@@ -170,7 +160,7 @@ export function HeroEvalPreview() {
               <div className="pt-4 border-t border-white/10 space-y-1.5">
                 <div className="flex items-center justify-between px-2 type-label text-zinc-400">
                   <span>Saved prompts</span>
-                  <span className="type-number text-xs">3</span>
+                  <span className="type-number text-xs">2</span>
                 </div>
                 {REPLICA_PROMPTS.map((item, idx) => (
                   <div
@@ -211,10 +201,10 @@ export function HeroEvalPreview() {
 
               <div className="rounded-xl bg-bg-panel border border-white/10 p-2 flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-bg-card border border-white/10 text-xs font-semibold text-zinc-100 flex items-center justify-center shrink-0">
-                  KW
+                  DW
                 </div>
                 <div className="min-w-0 leading-tight">
-                  <div className="type-label font-semibold text-zinc-100 truncate">Karan</div>
+                  <div className="type-label font-semibold text-zinc-100 truncate">Demo</div>
                   <div className="text-xs text-zinc-400 truncate">Workspace</div>
                 </div>
               </div>
@@ -346,9 +336,9 @@ export function HeroEvalPreview() {
       {/* Roomy 7-Tab Studio Guide */}
       <div className="panel border-white/10 p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="type-h3 text-zinc-100">Inside each prompt — 7 studio tabs</span>
+          <span className="type-h3 text-zinc-100">Inside each prompt</span>
           <span className="type-small text-zinc-400">
-            Click any prompt row above to step through the full workflow
+            Every prompt opens seven focused workspace views
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
