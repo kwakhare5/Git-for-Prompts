@@ -10,16 +10,16 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Stack: Next.js 16.3.1 (Turbopack + App Router), React 19.2.8, TypeScript 6.0, Tailwind CSS v4 (`@tailwindcss/postcss` 4.3.3) + Monaco Editor, Neon PostgreSQL (`postgres` 3.4.9) + Drizzle ORM (`drizzle-orm` 0.45.2, `drizzle-kit` 0.31.10), Clerk (`@clerk/nextjs` 7.7.9), Upstash Redis (`@upstash/ratelimit`), Vitest 4.1.11, Playwright. Monorepo via pnpm (`@gfp/core` & `gitforprompts` CLI).
 - Install: `pnpm install`
 - Dev server: `pnpm dev`
-- Test: `pnpm test` (unit, security and real-Postgres integration suite)
+- Test: `pnpm --filter @gfp/core build` then `pnpm test` (unit, security and real-Postgres integration suite)
 - Build: `pnpm build`
-- Lint / typecheck: `pnpm lint`
-- Database / seed: `pnpm db:push`
-- Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`. No secrets or values.
+- Lint: `pnpm lint`; typecheck: `pnpm exec tsc --noEmit`
+- Database schema sync: `pnpm db:push`
+- Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`. No secrets or values.
 
 ## 3. Project rules
-- Data contract: Drizzle ORM in `src/db/schema.ts` (`prompts`, `versions`, `test_cases`, `attempts`, `human_labels`, `judge_checks`, `compare_reports`, `held_out_runs`, `api_keys`).
+- Data contract: Drizzle ORM in `src/db/schema.ts` (`prompts`, `versions`, `test_cases`, `attempts`, `human_labels`, `judge_checks`, `compare_reports`, `held_out_runs`, `evaluation_leases`, `api_keys`).
 - Invariants and gotchas:
-  - Strict Auth & Isolation Guards: All server-action DB mutations assert `getAuthUserId()` (`src/lib/auth.ts`) and scope queries by `ownerId`. All `/api/v1/*` routes authenticate Bearer keys via `authenticateApiKey()` (`src/lib/api-auth.ts`). Prompt evaluations call fixed Groq/OpenRouter endpoints from `packages/core/src/ai-config.ts`.
+  - Strict Auth & Isolation Guards: Server-action DB mutations assert `getAuthUserId()` (`src/lib/auth.ts`) and scope queries by `ownerId`. `/api/v1/*` routes authenticate Bearer keys via `authenticateApiKey()` (`src/lib/api-auth.ts`). Evaluations use fixed Groq/OpenRouter endpoints or the configured Ollama endpoint.
   - [2026-08-10] Direct DB mutations bypassed Clerk user context -> Always assert `getAuthUserId()` before querying Drizzle.
   - [2026-08-13] Monaco editor theme flicker on initial load -> Synchronize theme initialization with `next-themes` mount state.
   - [2026-09-04] Prototype function leakage in variable interpolation -> Enforce `Object.hasOwn()` + `typeof === 'string'`.

@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { PROJECT_DESCRIPTION, PROJECT_TITLE } from '@/lib/project-info';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Git for Prompts · Prompt Version Control & Honest Evals',
+    name: PROJECT_TITLE,
     short_name: 'Git for Prompts',
-    description: 'Version AI prompts, run repeat evaluations, check AI judge agreement, and bisect regressions.',
+    description: PROJECT_DESCRIPTION,
     start_url: '/',
     display: 'standalone',
     background_color: '#09090b',

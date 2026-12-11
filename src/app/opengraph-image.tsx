@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
+import { PROJECT_TITLE } from '@/lib/project-info';
 
-export const alt = 'Git for Prompts · Prompt version control and repeat evals';
+export const alt = PROJECT_TITLE;
 export const size = {
   width: 1200,
   height: 630,
@@ -136,9 +137,9 @@ export default async function Image() {
               style={{
                 padding: '8px 16px',
                 borderRadius: '8px',
-                backgroundColor: 'rgba(236, 72, 153, 0.12)',
-                border: '1px solid rgba(236, 72, 153, 0.3)',
-                color: '#f9a8d4',
+                backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                color: '#fca5a5',
                 fontSize: '20px',
                 fontWeight: 600,
               }}
@@ -166,10 +167,10 @@ export default async function Image() {
               fontWeight: 600,
             }}
           >
-            $ npx gitforprompts init
+            CLI and web studio
           </span>
           <span style={{ color: '#fde047', fontSize: '20px', fontWeight: 500 }}>
-            50/50 dev &amp; held-out split guard
+            Dev and held-out cases
           </span>
         </div>
       </div>

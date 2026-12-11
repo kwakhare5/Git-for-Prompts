@@ -26,10 +26,10 @@ Live demo: [gitforprompts.vercel.app](https://gitforprompts.vercel.app) — port
 ## Key Features
 
 - **Immutable Prompt Bundles**: Every save snapshots system prompt, user template, `{{variables}}`, model config (`provider`, `model`, `temperature`, `topP`, `maxTokens`), tools, and response format.
-- **Local-First CLI (`gitforprompts`)**: Stores versions, test cases, attempts, and labels offline in `.gitforprompts/bundles.db` via WebAssembly SQLite (`sql.js`).
+- **Local-First CLI (`gitforprompts`)**: Stores versions, test cases, attempts, and labels in `.gitforprompts/bundles.db` via WebAssembly SQLite (`sql.js`). Groq and OpenRouter evaluations send requests to those providers.
 - **Repeat-N Evals & Error Isolation**: Runs each case `N` times (`-n 5`), stores every attempt separately, and logs API/judge failures as `error` (excluded from pass rates; `>10%` errors marked `UNRELIABLE`).
 - **Bootstrap Version Comparison**: Runs 2,000 paired case-level bootstrap resamples (`95%` CI) and reports `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`.
-- **Judge Calibration & 50/50 Split Guard**: Measures Cohen's Kappa + order-swap/repeat flip rates against human labels, and locks half of your test cases into `held_out` once.
+- **Judge Calibration & 50/50 Split Guard**: Measures agreement and Cohen's Kappa against human labels, and measures judge consistency with order-swap and repeat checks. The split reserves half the cases for held-out evaluations.
 - **Regression Bisect & Cloud Sync**: Searches version history on `dev` and shows a word diff when the comparisons identify a bad edit. Sync prompt versions between the local CLI and web studio with a scoped API key.
 
 ---
@@ -45,7 +45,7 @@ Live demo: [gitforprompts.vercel.app](https://gitforprompts.vercel.app) — port
 
 ## Quickstart (Web Studio)
 
-**Prerequisites:** Node.js `v20+` (`v22.x` recommended), `pnpm` `v11+`, and local Docker PostgreSQL on port `5432`.
+Use Node.js 22.13 or later, pnpm 11.20.0, and Docker for local PostgreSQL on port `5432`.
 
 ```bash
 git clone https://github.com/kwakhare5/git-for-prompts.git
@@ -54,7 +54,7 @@ pnpm install
 cp .env.example .env.local
 ```
 
-Start local PostgreSQL, push the schema, build `@gfp/core`, and start the dev server:
+Set `DATABASE_URL` in `.env.local` to `postgresql://postgres:postgres@localhost:5432/git_for_prompts` and add your Clerk development keys. Leave `DATABASE_URL_UNPOOLED` empty for this local setup. Start PostgreSQL, set up the local schema, build the shared package, and start the dev server.
 
 ```bash
 docker run -d --name gfp-postgres \
@@ -62,7 +62,7 @@ docker run -d --name gfp-postgres \
   -p 5432:5432 postgres:16-alpine
 
 pnpm db:push
-pnpm build
+pnpm --filter @gfp/core build
 pnpm dev
 ```
 
@@ -71,6 +71,8 @@ Open [http://localhost:3000](http://localhost:3000).
 ---
 
 ## Quickstart (CLI)
+
+Build the CLI from this checkout to use the commands and behavior documented here. The version on npm is a separate release.
 
 ```bash
 pnpm --filter @gfp/core build
@@ -92,9 +94,9 @@ The CLI allows one writer per project. The web studio allows one active evaluati
 Cloud sync (optional):
 
 ```bash
-gitforprompts auth gfp_live_your_api_key
-gitforprompts push grocer-router
-gitforprompts pull grocer-router
+node packages/cli/dist/index.js auth gfp_live_your_api_key
+node packages/cli/dist/index.js push grocer-router
+node packages/cli/dist/index.js pull grocer-router
 ```
 
 ---
@@ -106,9 +108,12 @@ gitforprompts pull grocer-router
 | `DATABASE_URL` | Yes | PostgreSQL connection string (`postgresql://postgres:postgres@localhost:5432/git_for_prompts`) |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | Clerk public key |
 | `CLERK_SECRET_KEY` | Yes | Clerk secret key |
-| `DATABASE_URL_UNPOOLED` | Optional | Direct Neon URL for `drizzle-kit` |
-| `GROQ_API_KEY` / `OPENROUTER_API_KEY` | Optional | Free-tier LLM keys for eval runs (or use local Ollama) |
-| `UPSTASH_REDIS_REST_URL` / `TOKEN` | Optional | Distributed rate limiting (falls back to in-memory if unset) |
+| `DATABASE_URL_UNPOOLED` | For a pooled Neon URL | Direct Neon URL for `drizzle-kit` |
+| `GROQ_API_KEY` / `OPENROUTER_API_KEY` | For the selected hosted providers | Provider credentials for execution or judging |
+| `EXECUTION_PROVIDER` / `EXECUTION_MODEL` | Optional | Fallback execution settings when the request and saved version lack a setting |
+| `EVALUATION_PROVIDER` / `EVALUATION_MODEL` | Optional | Default judge settings |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Optional | Ollama server and fallback model |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | Distributed rate limiting, with an in-memory fallback when unset |
 | `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` | Optional | Local Playwright Clerk test user |
 
 ---
@@ -117,6 +122,8 @@ gitforprompts pull grocer-router
 
 Integration tests run against real local PostgreSQL only (`vitest.config.ts` and Playwright configs refuse Neon or non-local hosts).
 
+Build `@gfp/core` before running tests or type checks after a fresh checkout or after updating its source. Authenticated browser tests require the dedicated Clerk test account in the [E2E guide](e2e/README.md).
+
 | Command | Action |
 |---|---|
 | `pnpm test` | Run Vitest unit, security, and real-Postgres integration suite |
@@ -124,8 +131,8 @@ Integration tests run against real local PostgreSQL only (`vitest.config.ts` and
 | `pnpm exec tsc --noEmit` | Run strict TypeScript check |
 | `pnpm build` | Build `@gfp/core` and Next.js production app |
 | `pnpm test:e2e` | Run Playwright E2E against a dev server on `:3100` |
-| `pnpm exec playwright test --config playwright.prod.config.ts` | Run Playwright E2E against `next start -p 3100` |
-| `pnpm db:push` | Push Drizzle schema to PostgreSQL |
+| `pnpm exec playwright test --config playwright.prod.config.ts` | Run Playwright E2E against the production build on port 3100 after `pnpm build` |
+| `pnpm db:push` | Set up the schema in the disposable local database |
 
 ---
 

@@ -79,8 +79,8 @@ export function BentoGrid() {
           <div className="space-y-2 max-w-xl">
             <h3 className="type-h3 text-zinc-100 text-lg">Immutable prompt bundles</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Every save locks prompt text, model, temperature, and variables together so config
-              changes never hide behind text edits.
+              Save prompt text, model, temperature, and variables in one version. Review changes
+              to text and model settings together.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-md border border-purple-400/25 bg-purple-500/10 text-purple-200 type-label font-medium shrink-0 inline-flex items-center gap-1.5">
@@ -123,7 +123,7 @@ export function BentoGrid() {
             </div>
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
               <div className="type-label text-zinc-400">Model</div>
-              <div className="type-small font-semibold text-zinc-100 mt-0.5 truncate">
+              <div className="type-small font-semibold text-zinc-100 mt-0.5 break-words">
                 openai/gpt-oss-120b
               </div>
             </div>
@@ -151,13 +151,14 @@ export function BentoGrid() {
             </span>
           </div>
           <p className="type-small text-zinc-400 leading-relaxed">
-            Run each case multiple times to expose flaky outputs. API timeouts and invalid judge
-            replies are logged as errors, never false failures.
+            Run each case multiple times to expose inconsistent outputs. API timeouts and invalid
+            judge replies count as errors.
           </p>
         </div>
 
         <div className="space-y-4">
           <div className="space-y-2">
+            <p className="type-label text-zinc-400">Grocer v9 · initial dev run</p>
             <div className="relative overflow-hidden rounded-full">
               <AttemptStackBar passed={55} failed={3} errors={2} height={10} />
               <div
@@ -185,8 +186,8 @@ export function BentoGrid() {
           <div className="space-y-2 max-w-md">
             <h3 className="type-h3 text-zinc-100 text-lg">Statistical A/B comparisons</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Compares two versions with 2,000 paired bootstrap resamples. If the 95% confidence
-              interval includes zero, it reports CAN&apos;T TELL.
+              Compares two versions with 2,000 paired bootstrap resamples. For a reliable
+              comparison, a 95% confidence interval that includes zero gives CAN&apos;T TELL.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-md border border-white/15 bg-zinc-500/10 text-zinc-200 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
@@ -198,7 +199,7 @@ export function BentoGrid() {
         <div className="bg-bg-panel border border-white/10 rounded-xl p-4 space-y-3">
           <BootstrapForestPlot gapPoints={-5} ciLow={-15} ciHigh={0} verdict="CANT_TELL" />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 type-label text-zinc-400">
-            <span>v8: 100% → v9: 95% (20 paired dev cases)</span>
+            <span>Grocer v8 to v9 · 20 paired dev cases</span>
             <span className="text-zinc-200">95% CI: -15 to 0</span>
           </div>
         </div>

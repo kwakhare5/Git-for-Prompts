@@ -1,6 +1,6 @@
 # Threat Model — Git for Prompts
 
-Comprehensive security threat model evaluation for Git for Prompts, classifying attacker personas, protected assets, vulnerability vectors, and mitigation requirements.
+This document describes security risks and the controls used by Git for Prompts.
 
 ---
 
@@ -20,10 +20,10 @@ Comprehensive security threat model evaluation for Git for Prompts, classifying 
 
 | Asset | Sensitivity | Primary Threat | Required Security Control |
 |-------|-------------|----------------|---------------------------|
-| Private Prompts & Bundles | High | Unauthorized Read / Data Leakage | Mandatory DB-level tenant isolation (`ownerId`) |
-| Version History | High | Version Tampering / Overwrites | Immutable table design (`versions`), append-only enforcement |
+| Private Prompts & Bundles | High | Unauthorized Read / Data Leakage | Server-side ownership checks using `ownerId` |
+| Version History | High | Version Tampering / Overwrites | Append-only version creation through the app. Deleting a prompt removes its versions |
 | Test Cases & Eval History | Medium | Unauthorized Access / Poisoning | Owner authorization check on all CRUD and `/api/evals/*` operations |
-| API Keys | Critical | Key Disclosure / Compromise | One-way SHA-256 storage (`keyLookupHash`), display prefix only |
+| API Keys | Critical | Key Disclosure / Compromise | Reveal the full key at creation, then store its SHA-256 hash and display its prefix |
 | LLM Provider Credentials | Critical | API Key Theft / Financial Loss | Server-only env variables (`GROQ_API_KEY`, `OPENROUTER_API_KEY`) |
 | Database Integrity | Critical | SQL Injection / Data Corruption | Drizzle ORM parameterized queries, transaction locks |
 | LLM Budget & Resources | High | Denial of Wallet / Token Exhaustion | Rate limiting, token bounds, fan-out concurrency limits |
@@ -35,9 +35,9 @@ Comprehensive security threat model evaluation for Git for Prompts, classifying 
 | Risk Category | Evaluated Vulnerability | Severity | Target Mitigation |
 |---------------|-------------------------|----------|-------------------|
 | **Auth Bypass** | Missing Clerk keys in production falling back to `'user_local_dev'` | **CRITICAL** | Production environment check to fail closed if Clerk keys are absent (`NODE_ENV === 'production'`). |
-| **Outbound Provider Abuse** | Eval runner sending LLM traffic to user-supplied arbitrary URLs | **HIGH** | Fixed Groq/OpenRouter endpoints in `packages/core/src/ai-config.ts`; no arbitrary base-URL overrides. |
-| **IDOR / BOLA** | Fetching/modifying versions, test cases, or evals without owner validation | **HIGH** | Enforce `ownerId = auth().userId()` on every read/write query. |
-| **Race Conditions** | Concurrent version insertions assigning duplicate `versionNumber` | **HIGH** | Retain mandatory `pg_advisory_xact_lock` per prompt ID during version insertion. |
+| **Outbound Provider Abuse** | Eval runner sending LLM traffic to user-supplied arbitrary URLs | **HIGH** | Web evaluation requests accept a provider and model. The server uses fixed Groq and OpenRouter endpoints and takes the Ollama base URL from server configuration. |
+| **IDOR / BOLA** | Fetching/modifying versions, test cases, or evals without owner validation | **HIGH** | Authorize each operation against the prompt owner using the Clerk user or API key owner. |
+| **Race Conditions** | Concurrent requests assigning duplicate version numbers or repeating evaluation work | **HIGH** | Use a transaction-scoped advisory lock for version inserts and one evaluation lease per prompt for Run, Compare, Bisect and Judge Check. |
 | **API Key Abuse** | Stolen API keys used indefinitely without expiration or revocation | **MEDIUM** | Add key revocation (`revokedAt`), expiration (`expiresAt`), and permission scopes. |
 | **Resource Exhaustion** | Oversized prompt content or unlimited test case fan-out | **MEDIUM** | API content length limit (`100_000` chars in `createVersionApiSchema`), bulk import cap (`500` cases per import in `bulkImportTestCasesSchema`), UI version list cap (`RECENT_VERSIONS_LIMIT = 50`), and concurrent test cap (`DEFAULT_MAX_CONCURRENT_TESTS = 10`). |
 | **Prompt Injection** | LLM output manipulating evaluator logic | **MEDIUM** | Delimited system prompts in evaluator instructions; untrusted model outputs isolated from control code. |

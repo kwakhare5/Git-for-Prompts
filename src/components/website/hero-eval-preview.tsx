@@ -16,12 +16,12 @@ import { AttemptStackBar } from '@/components/domain/evals/eval-charts';
 
 const REPLICA_KPIS = [
   {
-    label: 'Pass rate (valid runs)',
+    label: 'Dev pass rate',
     value: '50%',
     tone: 'text-emerald-300',
     icon: CheckCircle2,
     iconTone: 'text-emerald-400',
-    sub: '59 / 118 valid dev runs',
+    sub: '59 / 118 valid dev attempts',
   },
   {
     label: 'Judge Kappa',
@@ -29,7 +29,7 @@ const REPLICA_KPIS = [
     tone: 'text-orange-300',
     icon: ShieldCheck,
     iconTone: 'text-orange-400',
-    sub: 'Assistant labels · F8 study',
+    sub: 'CFPB · 20 assistant labels',
   },
   {
     label: 'Held-out passes',
@@ -40,7 +40,7 @@ const REPLICA_KPIS = [
     sub: 'CFPB v4 rerun · reused cases',
   },
   {
-    label: 'Dev runs and tokens',
+    label: 'Dev attempts',
     value: '120',
     tone: 'text-zinc-100',
     icon: Activity,
@@ -52,7 +52,7 @@ const REPLICA_KPIS = [
 const REPLICA_PROMPTS = [
   {
     id: 'grocer-router',
-    description: 'Turns free-form grocery notes into structured JSON orders',
+    description: 'Routes grocery messages to capabilities in JSON',
     version: 'v9',
     passed: 55,
     failed: 3,
@@ -77,7 +77,7 @@ const STUDIO_TABS = [
   { num: '2', name: 'Editor', detail: 'Prompt & model config', tone: 'text-blue-300' },
   { num: '3', name: 'Diff', detail: 'Version comparison', tone: 'text-purple-300' },
   { num: '4', name: 'Tests', detail: 'Import, split & repeat runs', tone: 'text-emerald-300' },
-  { num: '5', name: 'Compare', detail: '95% confidence verdict', tone: 'text-red-300' },
+  { num: '5', name: 'Compare', detail: 'Score gap and 95% interval', tone: 'text-red-300' },
   { num: '6', name: 'Judge Check', detail: 'Human labels & κ score', tone: 'text-orange-300' },
   { num: '7', name: 'Bisect', detail: 'Search for the bad edit', tone: 'text-yellow-300' },
 ] as const;
@@ -92,7 +92,7 @@ export function HeroEvalPreview() {
       <div
         inert
         role="img"
-        aria-label="Preview of the Git for Prompts dashboard showing grocer-router and cfpb-triage evaluation metrics"
+        aria-label="Dashboard preview with historical Grocer and CFPB study results"
         className="rounded-2xl border border-white/10 bg-bg-page overflow-hidden select-none shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)]"
       >
         {/* Browser Chrome */}
@@ -192,11 +192,9 @@ export function HeroEvalPreview() {
               <div className="p-2.5 rounded-xl bg-bg-panel border border-white/10 space-y-1 type-label">
                 <div className="flex items-center gap-1.5 text-zinc-200">
                   <Terminal className="w-3.5 h-3.5 text-orange-400" strokeWidth={1.5} />
-                  <span>CLI tool</span>
+                  <span>CLI quickstart</span>
                 </div>
-                <code className="text-zinc-300 block truncate font-mono text-xs">
-                  $ npx gitforprompts init
-                </code>
+                <span className="text-zinc-400">Build from source</span>
               </div>
 
               <div className="rounded-xl bg-bg-panel border border-white/10 p-2 flex items-center gap-2.5">
@@ -234,7 +232,7 @@ export function HeroEvalPreview() {
                 <div>
                   <div className="type-page-title text-zinc-100">Prompts</div>
                   <div className="type-small text-zinc-400 mt-0.5">
-                    Versioned prompts, repeat runs, and regression checks.
+                    Historical results from the Grocer and CFPB studies.
                   </div>
                 </div>
                 <span className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-primary border border-blue-400/35 text-white type-small font-semibold shrink-0 w-fit">
@@ -252,11 +250,11 @@ export function HeroEvalPreview() {
                       className="rounded-xl border border-white/10 bg-bg-card p-4 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="type-label text-zinc-400 truncate">{kpi.label}</span>
+                        <span className="type-label text-zinc-400">{kpi.label}</span>
                         <Icon className={`w-3.5 h-3.5 shrink-0 ${kpi.iconTone}`} strokeWidth={1.5} />
                       </div>
                       <div className={`type-number text-2xl ${kpi.tone}`}>{kpi.value}</div>
-                      <div className="type-label text-zinc-400 truncate">{kpi.sub}</div>
+                      <div className="type-label text-zinc-400">{kpi.sub}</div>
                     </div>
                   );
                 })}
@@ -337,9 +335,6 @@ export function HeroEvalPreview() {
       <div className="panel border-white/10 p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="type-h3 text-zinc-100">Inside each prompt</span>
-          <span className="type-small text-zinc-400">
-            Every prompt opens seven focused workspace views
-          </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
           {STUDIO_TABS.map((tab) => (

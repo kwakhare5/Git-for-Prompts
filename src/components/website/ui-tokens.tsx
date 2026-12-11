@@ -16,7 +16,7 @@ export function GithubIcon({ className = 'w-4 h-4' }: { className?: string }) {
   );
 }
 
-export function CliCopyButton({ command = 'npx gitforprompts init' }: { command?: string }) {
+export function CliCopyButton({ command }: { command: string }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 

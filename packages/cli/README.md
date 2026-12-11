@@ -11,13 +11,13 @@ The local-first prompt package manager & version control system for AI engineeri
 
 ## Quickstart
 
-Run with zero install via `npx`:
+Use Node.js 22.13 or later to build from source with pnpm 11.20.0. From the repository root, run `pnpm --filter @gfp/core build` and `pnpm --filter gitforprompts build`. In the examples below, use `node packages/cli/dist/index.js` in place of `gitforprompts` to run this checkout's build. The npm package is a separate release.
 
 ```bash
 # Initialize a local prompt repository (.gitforprompts/)
-npx gitforprompts init
+gitforprompts init
 
-# Track a prompt bundle inline or interactively
+# Save two versions from inline text
 gitforprompts add system-prompt "You are a senior TypeScript architect."
 gitforprompts add system-prompt "You are a senior TypeScript architect. Answer in three concise bullets."
 
@@ -30,6 +30,7 @@ gitforprompts diff system-prompt 1 2
 # Import your cases.json, split 50/50 dev/held-out, and run repeat-N evals
 gitforprompts test-import system-prompt cases.json
 gitforprompts split system-prompt --seed 42
+# Start Ollama or set credentials for the selected hosted providers before evaluating
 gitforprompts run system-prompt -n 5 --split dev
 gitforprompts compare system-prompt 1 2 -n 5 --split dev
 gitforprompts label system-prompt
@@ -63,15 +64,15 @@ Compare requires at least 10 paired cases and 90% coverage for a decisive verdic
 | Command | Description |
 |---|---|
 | `gitforprompts init` | Initialize a `.gitforprompts/` directory with local SQLite database |
-| `gitforprompts add <name> [content]` | Track or update a prompt bundle (inline or interactive editor) |
+| `gitforprompts add <name> [content]` | Save a version from inline text, a text file, or a JSON bundle |
 | `gitforprompts list` | List all tracked prompt bundles and their latest versions |
-| `gitforprompts history <name>` | Show commit history, hashes, and change logs |
+| `gitforprompts history <name>` | Show saved version numbers, timestamps, messages, and the current version |
 | `gitforprompts diff <name> <v1> <v2>` | Compare two versions side-by-side |
-| `gitforprompts test-add <name>` | Add an eval test case with variables and assertions |
+| `gitforprompts test-add <name> --input <text> --criteria <text>` | Add an evaluation case with an input and grading criteria |
 | `gitforprompts test-import <name> <file>` | Bulk import test cases from JSON or CSV |
 | `gitforprompts split <name>` | Split test cases 50/50 into `dev` and `held_out` |
 | `gitforprompts run <name>` | Run repeat-N evaluations against dev or held-out cases |
-| `gitforprompts compare <name> <vA> <vB>` | Bootstrap statistical comparison between two versions |
+| `gitforprompts compare <name> <vA> <vB>` | Compare two versions with a paired bootstrap and exit nonzero on `WORSE` or `UNRELIABLE` |
 | `gitforprompts label <name> [version]` | Interactive human pass/fail/skip labeling (`p/f/s/q`) |
 | `gitforprompts judge-check <name>` | Measure judge agreement (Cohen's Kappa) and flip rates |
 | `gitforprompts bisect <name> <goodV> <badV>` | Binary-search prompt history to isolate regressions |
@@ -81,7 +82,7 @@ Compare requires at least 10 paired cases and 90% coverage for a decisive verdic
 
 ---
 
-## Global Installation
+## Install the npm Release
 
 ```bash
 npm install -g gitforprompts

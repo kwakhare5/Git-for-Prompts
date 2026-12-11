@@ -1,10 +1,9 @@
 import type { MetadataRoute } from 'next';
+import { PROJECT_URL } from '@/lib/project-info';
 
 export const dynamic = 'force-static';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = 'https://gitforprompts.vercel.app';
-
   return {
     rules: [
       {
@@ -17,6 +16,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/dashboard'],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${PROJECT_URL}/sitemap.xml`,
   };
 }

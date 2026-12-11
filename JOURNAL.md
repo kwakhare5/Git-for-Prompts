@@ -469,3 +469,9 @@ At the end of a session with meaningful changes:
 - **Change / decision** — Share the existing confirmed delete action between empty prompts and the version timeline.
 - **Proof** — The new browser regression failed before the fix. All nine production-build browser tests, 306 unit and integration tests, lint, typecheck and build passed afterward.
 - **Still broken / unproven** — The intermittent stream-close warning remains unidentified.
+
+#### Work card: Audit project information and evaluation authentication
+- **Problem / tension** — Documentation and website claims had drifted from the source CLI and recorded study data. Signed-in evaluation requests were rejected before reaching validation.
+- **Change / decision** — Align project documentation, CLI setup and website copy with the current source and evidence. Route evaluation requests through Clerk middleware.
+- **Proof** — The authentication regression reproduced a 401 before the fix. Afterward, 306 Vitest tests, lint, typecheck, production build and ten authenticated browser tests passed against local PostgreSQL. Four offline smoke tests passed.
+- **Still broken / unproven** — The intermittent stream-close warning remains unidentified. The last token-total correction needs a fresh production build and live verification before deployment.

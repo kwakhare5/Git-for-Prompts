@@ -51,7 +51,7 @@ function NavbarShell({ showSignIn, showUserAvatar }: { showSignIn: boolean; show
             >
               <Image
                 src="/icon.svg"
-                alt="Git for Prompts Logo"
+                alt=""
                 width={28}
                 height={28}
                 unoptimized

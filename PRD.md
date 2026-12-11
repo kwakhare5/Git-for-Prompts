@@ -1,5 +1,6 @@
-FINAL PRD: GIT FOR PROMPTS v1 — HONEST EVALS & REGRESSION BISECTING
-Version 1 (Finalized after design review), Dec 7 2026.
+# Git for Prompts v1 product requirements
+
+Version 1 was finalized on December 7, 2026. The shipped evaluation workflow and its study limits are documented below.
 
 ------------------------------------------------------------
 1. THE PROBLEM AND WHO IT IS FOR
@@ -10,31 +11,21 @@ AI answers also change from run to run. So one run proves nothing. A test that p
 
 Who it is for:
 - You, tuning the Grocer prompt (turns "2 kg onions and a litre of milk" into an order).
-- Any developer who edits prompts and wants proof, not a feeling.
+- Developers who want to measure whether prompt edits help across repeated test cases.
 
 ------------------------------------------------------------
 2. GOAL AND ONE-LINE PITCH
 ------------------------------------------------------------
-Goal: after this revamp, you can say "this prompt change helped, by this much, and here is how sure I am", and "this exact edit broke it" — in both the CLI and the web studio.
+The CLI and web studio let developers compare two prompt versions, see the measured difference and its uncertainty, check judge agreement with human labels, and look for a regression in saved history when comparisons are decisive.
 
-Pitch: "Version control, repeat-run evals, judge calibration, and regression bisecting for AI prompts — tells you whether an edit really helped or was just luck, finds the edit that broke things, checks that the AI judge can be trusted, and verifies fixes on data it never tuned on."
-
-Honest positioning: this is a resume and learning project. It does not try to beat Langfuse or promptfoo. It puts a few known ideas together in one small, honest tool tied to prompt version history and measures them on a real app (Grocer). Never call any single part new (see Section 9).
+This is a portfolio project for single-turn prompts. It brings established evaluation methods into one versioned workflow and documents how they behaved on Grocer and CFPB Triage.
 
 ------------------------------------------------------------
-3. CLEAN-SLATE REVAMP: WHAT STAYS AND WHAT GETS DELETED
+3. PRODUCT SCOPE
 ------------------------------------------------------------
-This is a full clean-slate revamp of the evaluation layer and a deep cleanup of unused features. Nothing from the old eval schema or old test data needs to be preserved.
+The foundation includes Clerk sign-in and user isolation, version snapshots and word diffs, the Monaco editor, and scoped API keys for prompt sync.
 
-Deleted completely before writing new code:
-- Old eval/test layer: `test_results` table, old `0000`–`0008` Postgres migrations (reset to a fresh schema), old `packages/core/src/eval.ts`, old `src/lib/test-runner.ts`, old `src/lib/ai.ts` eval logic, old `tests` and `compare` pages/components, starter sample bundle (`sample.ts`), and old eval tests.
-- Non-PRD bloat: Webhooks (`/dashboard/webhooks`, `webhooks` table, SSRF/HMAC delivery), scheduled regression cron (`/api/cron/regression-tests`, `testSchedule`), `/api/markdown`, `/api/v1/openapi.json`, and old marketing copy on `/` and `/about` (replaced with a minimal entry page).
-
-Kept as the clean foundation:
-- Auth & user isolation: Clerk (`/sign-in`, `/sign-up`, `getAuthUserId()`), API keys (`api_keys`).
-- Prompt versioning & diffs: `prompts` and `versions` tables, word-level diff (`packages/core/src/diff.ts`), Monaco editor, `DESIGN.md` dark visual tokens, and the dashboard layout shell.
-- Existing non-eval CLI & sync APIs: `init`, `add`, `list`, `history`, `diff`, `auth`, `test-add`, `push`, `pull`, and `/api/v1/prompts*` (used by `push`/`pull`).
-- Note on sync: `push` and `pull` stay version-only and are not expanded. CLI (SQLite) and Web UI (Postgres) run the full eval workflow independently using the shared `@gfp/core` engine plus JSON/CSV test-case import.
+The CLI stores evaluations in SQLite and the web studio stores them in Postgres. Both use the shared `@gfp/core` engine and support JSON or CSV case import. `push` and `pull` transfer prompt versions.
 
 ------------------------------------------------------------
 4. FEATURES
@@ -46,7 +37,7 @@ F0. Judge-error isolation (no fake failures)
 
 F1. Repeat runs & separate judge model
 - Run every test case `N` times per version (default `5`, configurable).
-- Store every attempt (`run_number` 1..N) — never overwrite previous attempts.
+- Append attempts with a run number for each version and case. Fresh runs and retries preserve previous attempts.
 - Show per case (`"passed 4 of 5"`) and per version (overall pass rate).
 - Execution model/provider and Judge model/provider are configured independently in `@gfp/core`, CLI (`--provider`, `--model`, `--judge-provider`, `--judge-model`, config), and Web (`EXECUTION_MODEL` / `EVALUATION_MODEL`). Defaults to same provider/model only if no separate judge is set.
 
@@ -60,16 +51,16 @@ F2. Honest verdict between two versions (`compare`)
   - `UNRELIABLE`: more than 10% of attempts errored on either version, or there are no usable pairs.
 - Reports score gap and 95% range (e.g. `"+8 points, range -2 to +17"`), error counts, and total tokens/time.
 - A decisive verdict requires at least 10 paired cases and at least 90% coverage of selected cases. Below that floor, return `CAN'T TELL` unless the error or no-evidence rule requires `UNRELIABLE`.
-- CLI `compare` exits non-zero on `WORSE` (for future CI gating; no GitHub Action built in v1).
+- CLI `compare` exits nonzero on `WORSE` or `UNRELIABLE`.
 - Web `compare` tab displays the exact same verdict, range, errors, and cost.
 
 F3. Judge check (`label` and `judge-check`)
-- Human labeling: You hand-label ~40 saved model outputs as `pass` or `fail`.
+- Human labeling allows a reviewer to mark saved model outputs as `pass` or `fail`.
   - CLI `label`: interactive terminal review (`p` pass / `f` fail / `s` skip / `q` quit and resume).
   - Web **Judge Check** tab: card-by-card pass/fail/skip click UI.
 - Agreement check: Run the AI judge on those same labeled answers and report:
   - Raw agreement percentage.
-  - Cohen's Kappa (`< 0.4` weak, `0.4–0.6` fair, `0.6–0.8` good, `> 0.8` very good).
+  - Cohen's Kappa with bands of below 0.4 (weak), 0.4 to below 0.6 (fair), 0.6 through 0.8 (good), and above 0.8 (very good).
 - Consistency checks (2 extra runs per labeled answer):
   - **Order-swap run**: place `Evaluation criteria` *before* `Actual output` in the judge prompt and report flip rate vs. normal order.
   - **Plain repeat run**: re-run the normal judge prompt and report plain repeat flip rate.
@@ -84,7 +75,7 @@ F4. Find the bad edit (`bisect`)
   - Report `"no single bad edit found"` only when decisive adjacent checks support that conclusion. An inconclusive transition stops the search.
 
 F5. Dev and held-out split (`split`)
-- Randomly splits test cases 50/50 into `dev` and `held-out` once and saves the assignment on `test_cases.split`.
+- Splits test cases between `dev` and `held-out` and saves the assignment on `test_cases.split`. Re-splitting requires an explicit override.
 - Any test cases added *after* running `split` default to `dev` so `held-out` remains frozen.
 - All tuning, `compare`, and `bisect` use `dev` by default.
 - `held-out` runs are recorded in `held_out_runs`. Running `held-out` more than once triggers a visible warning that the held-out set may be overfit/spoiled.
@@ -118,12 +109,12 @@ F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
   - `StorageAdapter` interface updated for the clean schema (no `test_results`).
   - JSON/CSV test-case import parser.
 
-5b. Database schema (clean reset — identical contract in Postgres & SQLite)
-- `prompts` (clean: drop `test_schedule`, `last_scheduled_test_at`).
+5b. Shared storage contract
+- `prompts` holds prompt metadata and the current version.
 - `versions` (keep immutable history, `version_number`, `content`, `bundle`, `commit_message`, `variables`).
-- `test_cases` (add `split`: `'dev' | 'held_out'`, default `'dev'`).
-- `attempts` (replaces `test_results`):
-  - `id`, `version_id`, `test_case_id`, `run_number` (1..N), `status` (`'pass' | 'fail' | 'error'`), `actual_output` (nullable on execution failure), `judge_reason`, `error_message`, `exec_model`, `judge_model`, `exec_tokens_in`, `exec_tokens_out`, `judge_tokens_in`, `judge_tokens_out`, `exec_duration_ms`, `judge_duration_ms`, `created_at`.
+- `test_cases` stores `split` as `dev` or `held_out`. New cases start in `dev`.
+- `attempts`:
+  - `id`, `version_id`, `test_case_id`, `run_number`, `status` (`'pass' | 'fail' | 'error'`), `actual_output` (nullable on execution failure), `judge_reason`, `error_message`, `exec_model`, `judge_model`, `exec_tokens_in`, `exec_tokens_out`, `judge_tokens_in`, `judge_tokens_out`, `exec_duration_ms`, `judge_duration_ms`, `created_at`.
   - Indexed on `(version_id, test_case_id, run_number)`.
 - `human_labels`:
   - `id`, `attempt_id` (unique per labeled attempt), `label` (`'pass' | 'fail'`), `created_at`.
@@ -133,21 +124,22 @@ F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
   - `id`, `prompt_id`, `version_a_id`, `version_b_id`, `split`, `runs_per_case`, `verdict` (`'BETTER' | 'WORSE' | 'CANT_TELL' | 'UNRELIABLE'`), `gap_points`, `ci_low`, `ci_high`, `error_rate_a`, `error_rate_b`, `total_tokens_in`, `total_tokens_out`, `total_duration_ms`, `weak_judge_warning`, `created_at`.
 - `held_out_runs`:
   - `id`, `prompt_id`, `version_id`, `compare_report_id` (nullable), `created_at`.
+- Postgres adds `api_keys` and `evaluation_leases`. [Storage details](ARCHITECTURE.md)
 
 5c. CLI commands (`packages/cli`)
 - Updated existing: `run <name> [-n 5] [--split dev|held-out] [--provider ...] [--model ...] [--judge-provider ...] [--judge-model ...]`.
 - New commands:
   - `test-import <name> <file.json|csv>` — bulk import test cases.
   - `split <name>` — assign 50/50 `dev` / `held-out` split once.
-  - `compare <name> <vA> <vB> [-n 5] [--split dev|held-out]` — outputs verdict, gap + CI, errors, cost; exits non-zero on `WORSE`.
+  - `compare <name> <vA> <vB> [-n 5] [--split dev|held-out]` reports the verdict, gap, confidence interval, errors, tokens and duration.
   - `label <name> [version]` — interactive terminal labeling (`p`/`f`/`s`/`q`).
   - `judge-check <name>` — agreement, Kappa, order-swap & repeat flip rates.
   - `bisect <name> <goodV> <badV> [-n 5] [--fresh]` — isolates bad edit and prints word diff.
 
 5d. Web UI (`/dashboard/prompts/[id]/...`)
-- Minimal clean `/` landing/entry page (no old marketing fluff).
+- The landing page introduces the workflow and links to the study report.
 - Studio tabs:
-  - **Studio** (`/`), **Edit**, **Diff** (kept clean).
+  - **Overview** shows the prompt history. **Editor** saves versions, and **Diff** compares version contents.
   - **Tests** (updated): JSON/CSV import, `dev`/`held-out` split badge + one-time split trigger, repeat-run launcher (`N`), per-case `X/N` pass + errors + judge reasons + tokens/time.
   - **Compare** (updated): Version A vs B, honest verdict badge (`BETTER` / `WORSE` / `CAN'T TELL` / `UNRELIABLE`), bootstrap range, weak-judge warning if Kappa < 0.4, error counts, total cost/time, and saved compare history.
   - **Judge Check** (new tab): card-by-card human labeling UI, agreement/Kappa/flip-rate report runner, and `held-out` run log.
@@ -155,20 +147,9 @@ F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
 - Web Run, Compare, Judge Check, and Bisect stream progress and allow one active evaluation per prompt. A concurrent request for that prompt gets HTTP 409 before any provider call. Run, Compare, and Bisect save attempts as they finish and reuse compatible attempts on retry.
 
 ------------------------------------------------------------
-6. ORDER OF WORK
+6. RELEASE STATUS
 ------------------------------------------------------------
-Step 0: Deep cleanup & clean-slate reset
-- Delete all old eval/test/compare code, old migrations, webhooks, cron jobs, starter bundle, and old marketing pages. Reset DB schema cleanly and verify the remaining foundation builds and passes tests.
-Step 1: `F0` (judge-error fix) + `F1` (repeat runs) + `F6` (cost/time) in `@gfp/core` & schemas
-- Provider token/timing layer, `attempts` schema (Postgres + SQLite), `N`-run eval engine, unit tests with fake models.
-Step 2: CLI `test-import`, `run`, `split` (`F5`), and `compare` (`F2` bootstrap + exit code)
-- Paired bootstrap engine + unit tests with deterministic fake models.
-Step 3: CLI `label` + `judge-check` (`F3`) + `bisect` (`F4`)
-- Kappa, order-swap/repeat flips, binary search + hand-verified test fixtures.
-Step 4: Web Studio (`Tests`, `Compare`, `Judge Check`, `Bisect` tabs + streaming runner)
-- Clean entry page, streaming API routes, interactive UI states, and Playwright/integration checks.
-Step 5: `F8` Dual real-world study (Grocer + second internet dataset) & write-up
-- Import ~40 Grocer cases + versions and ~40 cases from a messy real-world internet prompt dataset, hand-label ~40 answers, run the full honest loop on free tiers/Ollama, publish write-up & tidy README.
+The v1 feature set is released on the web studio and implemented in the repository CLI. The reported studies use Grocer and CFPB Triage. The evidence still needs human calibration and a comparison on unused held-out cases. [Study results and limits](docs/f8-study.md)
 
 ------------------------------------------------------------
 7. HOW WE KNOW EACH PART WORKS
@@ -186,9 +167,9 @@ Step 5: `F8` Dual real-world study (Grocer + second internet dataset) & write-up
 8. WHAT IT IS NOT
 ------------------------------------------------------------
 - No agent or multi-step trajectory testing. Single-turn prompts only.
-- No synthetic or AI-generated test cases. Real Grocer and real-world datasets only.
-- No paid API keys. Free tiers (Groq, OpenRouter free models) or local Ollama only.
-- No webhooks, scheduled regression cron jobs, GitHub Actions, or SaaS billing/marketing pitches.
+- The published studies use real use cases. Automated product tests also use synthetic fixtures.
+- The published studies used free-tier API access. Provider credentials and quota depend on the selected models and account.
+- Webhooks, scheduled evals, a GitHub Action for running evaluations, and SaaS billing are outside v1. The repository uses GitHub Actions for CI.
 - No `push`/`pull` sync expansion for test cases or attempt history.
 - No auto-fix loop in v1 (`F7` deferred out of v1 scope).
 - No claim that it replaces `promptfoo`, `Langfuse`, or `Inspect`.
@@ -196,14 +177,14 @@ Step 5: `F8` Dual real-world study (Grocer + second internet dataset) & write-up
 ------------------------------------------------------------
 9. RISKS, HONEST LIMITS AND PRIOR ART
 ------------------------------------------------------------
-Prior art to credit in README and write-up (re-verify links before publishing):
+Related prompt evaluation and optimization projects:
 - `promptbisect` / `prompt-bisect`: existing prompt bisect tools. Ours differs by pairing each bisect step with bootstrap verdict checks and word-level diffs inside a versioned prompt store.
 - `Opik Agent Optimizer` (Comet): optimizes prompts, checks held-out data, saves new versions.
-- `GEPA` ("Reflective Prompt Evolution Can Outperform Reinforcement Learning", Agrawal et al. 2025, arXiv 2507.19457; also in DSPy): basis for optional F7 reflective diagnosis. Ours is a tiny 1-round capped version.
+- `GEPA` explores reflective prompt optimization and informed the deferred F7 proposal.
 - `evalproof` and `flowprompt`: small projects in a similar space. Re-read before publishing and note differences honestly.
 - `promptfoo`, `Inspect`, and `Langfuse`: mature production eval/tracking tools ("if you need a production tool, use these").
 
-What is yours to claim: putting the whole honest loop (repeat runs, bootstrap verdict, judge calibration, bisect, held-out confirmation) into one cohesive CLI + Web tool tied directly to prompt version history, and measuring it on a real app (Grocer).
+The portfolio work combines repeated runs, bootstrap comparisons, judge checks, bisect, and held-out evaluation with prompt version history.
 
 Key risks:
 1. Small dataset (~20 dev / ~20 held-out) produces wide CIs and frequent `CAN'T TELL` verdicts (which is statistically honest).
