@@ -576,10 +576,10 @@ describe('compare command', () => {
 
       await adapter.insertAttempts([...attemptsV1, ...attemptsV2, ...attemptsV3]);
 
-      // Seed a weak judge check (Kappa = 0.25 < 0.40)
+      // Seed calibration for the pinned judge and exclude other model identities.
       await adapter.insertJudgeCheck({
         promptId: prompt!.id,
-        judgeModel: DEFAULT_OPENROUTER_EVALUATION_MODEL,
+        judgeModel: `groq/${DEFAULT_GROQ_EXECUTION_MODEL}`,
         sampleSize: 20,
         rawAgreement: 0.6,
         cohensKappa: 0.25,
@@ -589,6 +589,7 @@ describe('compare command', () => {
         tokensOut: 50,
         durationMs: 200,
       });
+      expect(await adapter.getLatestJudgeCheck(prompt!.id, 'groq/another-judge')).toBeNull();
     });
 
     // Regression: v1 -> v2 must return WORSE and exitCode = 1 + weak judge warning
@@ -975,7 +976,7 @@ describe('bisect command', () => {
         const ver = await adapter.getVersionByNumber(prompt!.id, v);
         for (const [idx, tc] of cases.entries()) {
           for (let r = 1; r <= 5; r += 1) {
-            const pass = v < 5 ? true : idx < 2; // v1..v4 100%, v5..v8 ~16.7%
+            const pass = idx < (v === 1 ? 6 : v < 5 ? 12 : 2);
             allToInsert.push(makeAttemptInput(ver!.id, tc.id, r, pass ? 'pass' : 'fail'));
           }
         }
@@ -1011,7 +1012,7 @@ describe('bisect command', () => {
     writeFileSync(
       casesPath,
       JSON.stringify(
-        Array.from({ length: 6 }, (_, i) => ({
+        Array.from({ length: 10 }, (_, i) => ({
           name: `c-${i + 1}`,
           inputText: `in ${i + 1}`,
           expectedCriteria: `crit ${i + 1}`,
@@ -1061,14 +1062,14 @@ describe('bisect command', () => {
       apiKey: 'gsk_test',
     });
 
-    expect(fetchFake.calls).toHaveLength(24); // 2 versions * 6 cases * 1 run * (exec + judge)
+    expect(fetchFake.calls).toHaveLength(40); // 2 versions * 10 cases * 1 run * (exec + judge)
     const out = plainLogs(capture);
     expect(out).toContain('Culprit: v2 (regression from v1)');
     expect(out).toContain('[-good-]');
     expect(out).toContain('{+bad+}');
   });
 
-  it('reports gradual slide ("no single bad edit found") and honest stops on CANT_TELL / UNRELIABLE', async () => {
+  it('stops on the first inconclusive step in a gradual slide and on an unreliable baseline', async () => {
     const project = setupProject();
     await cmdAdd('gradual', { content: 'v1' });
     await cmdAdd('gradual', { content: 'v2' });
@@ -1107,7 +1108,8 @@ describe('bisect command', () => {
     });
 
     await cmdBisect('gradual', '1', '3', { runs: '1' });
-    expect(plainLogs(capture)).toContain('no single bad edit found');
+    expect(plainLogs(capture)).toContain('v1 -> v2: CAN\'T TELL');
+    expect(plainLogs(capture)).not.toContain('v2 -> v3');
 
     // Add another repeat and make the candidate's new calls fail.
     capture.logs.length = 0;

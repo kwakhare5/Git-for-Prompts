@@ -83,7 +83,7 @@ node packages/cli/dist/index.js split grocer-router --seed 42
 node packages/cli/dist/index.js diff grocer-router 1 2
 ```
 
-For daily edits, use the [10-case Grocer smoke check](studies/grocer/README.md). Its preview uses zero model calls. For a formal run, choose an execution model and judge you have quota for, set the provider keys in your shell, then run `node packages/cli/dist/index.js compare grocer-router 1 2 --runs 3`. See the [CLI guide](packages/cli/README.md) for overrides.
+For daily edits, use the [10-case Grocer smoke check](studies/grocer/README.md). Its preview uses zero model calls. For a formal run, choose an execution model and judge you have quota for, set the provider keys in your shell, then run `node packages/cli/dist/index.js compare grocer-router 1 2 --runs 3 --concurrency 1`. See the [CLI guide](packages/cli/README.md) for overrides.
 
 Compare requires at least 10 paired cases and 90% coverage for a decisive verdict. It reports `UNRELIABLE` for more than 10% errors or when there are no usable pairs. A new comparison on 20 cases with three repeats and two versions may need 240 provider calls. Compatible completed attempts lower that count. Save held-out cases for the final check.
 

@@ -9,7 +9,6 @@ import {
   type CompareReport,
   type CompareResult,
   type CompareVerdict,
-  type JudgeCheck,
   type TestCase,
   type TestSplit,
   type Version,
@@ -71,7 +70,6 @@ interface CompareStudioProps {
   versions: Version[];
   testCases: TestCase[];
   initialReports: CompareReport[];
-  latestJudgeCheck: JudgeCheck | null;
   initialHeldOutRunCount: number;
   defaultProviders: EvalProviderConfig;
 }
@@ -88,7 +86,6 @@ export function CompareStudio({
   versions,
   testCases,
   initialReports,
-  latestJudgeCheck,
   initialHeldOutRunCount,
   defaultProviders,
 }: CompareStudioProps) {
@@ -133,10 +130,6 @@ export function CompareStudio({
     [testCases]
   );
   const activeCaseCount = split === 'held_out' ? heldOutCases.length : devCases.length;
-
-  const hasWeakJudge =
-    (latestJudgeCheck !== null && latestJudgeCheck.cohensKappa < 0.4) ||
-    Boolean(activeResult?.weakJudgeWarning);
 
   async function handleRunCompare() {
     if (!versionAId || !versionBId || activeCaseCount === 0 || isRunning) return;
@@ -236,18 +229,16 @@ export function CompareStudio({
     <div className="space-y-5 font-sans">
       <HeldOutWarningBanner count={heldOutRunCount} />
 
-      {hasWeakJudge && (
+      {activeResult?.weakJudgeWarning && (
         <Alert className="rounded-xl border border-orange-500/30 bg-orange-500/10 p-4 text-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-orange-300 shrink-0 mt-0.5" strokeWidth={1.5} />
             <div className="space-y-1">
               <AlertTitle className="type-small font-semibold text-orange-200">
-                Weak judge warning — agreement score (κ) is{' '}
-                {latestJudgeCheck ? latestJudgeCheck.cohensKappa.toFixed(2) : '< 0.40'}
+                Weak judge warning. Agreement for the selected judge is below 0.40.
               </AlertTitle>
               <AlertDescription className="type-small text-orange-300/90">
-                Your AI judge disagreed often with your hand labels. Check the Judge Check tab
-                before trusting this comparison.
+                Review the calibration sample before relying on this comparison.
               </AlertDescription>
             </div>
           </div>
@@ -578,7 +569,7 @@ export function CompareStudio({
         <div className="space-y-1">
           <h2 className="type-h3 text-zinc-100">Compare history ({reports.length})</h2>
           <p className="type-small text-zinc-400">
-            Saved version comparisons for this prompt. Coverage and token completeness are shown in the live result.
+            Saved verdicts and error rates. Coverage, intervals, and token completeness are available in the live result.
           </p>
         </div>
 
@@ -595,13 +586,7 @@ export function CompareStudio({
                   <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Split</TableHead>
                   <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Verdict</TableHead>
                   <TableHead className="p-3.5 type-label text-zinc-400 h-auto">
-                    Gap (95% CI)
-                  </TableHead>
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">
                     Errors (A / B)
-                  </TableHead>
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">
-                    Cost &amp; time
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -626,19 +611,8 @@ export function CompareStudio({
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="p-3.5 font-mono text-xs text-zinc-200 whitespace-nowrap tabular-nums">
-                        {formatSignedPoints(report.gapPoints)} pts ({formatSignedPoints(report.ciLow)}{' '}
-                        to {formatSignedPoints(report.ciHigh)})
-                      </TableCell>
                       <TableCell className="p-3.5 font-mono text-xs text-zinc-400 whitespace-nowrap tabular-nums">
                         {formatPercent(report.errorRateA)} / {formatPercent(report.errorRateB)}
-                      </TableCell>
-                      <TableCell className="p-3.5">
-                        <CostDurationSummary
-                          tokensIn={report.totalTokensIn}
-                          tokensOut={report.totalTokensOut}
-                          durationMs={report.totalDurationMs}
-                        />
                       </TableCell>
                     </TableRow>
                   );

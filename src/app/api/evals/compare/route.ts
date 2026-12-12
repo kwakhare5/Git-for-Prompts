@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   assertSameEvalModels,
+  modelIdentity,
   compareVersions,
   DEFAULT_RUNS_PER_CASE,
   planAttemptBackfill,
@@ -118,7 +119,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const latestJudgeCheck = await storage.getLatestJudgeCheck(data.promptId);
+    const latestJudgeCheck = await storage.getLatestJudgeCheck(data.promptId, modelIdentity(providers.config.judge));
 
     const result = compareVersions({
       versionAId: versionA.id,

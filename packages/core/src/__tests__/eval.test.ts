@@ -274,6 +274,22 @@ describe('@gfp/core Eval Engine', () => {
     });
   });
 
+  it('accepts Ollama latest as the resolved tag for an untagged model', async () => {
+    const model = { provider: 'ollama' as const, model: 'llama3.2' };
+    const answer = { model: 'llama3.2:latest', tokensIn: null, tokensOut: null, durationMs: 1 };
+    const result = await runEvaluation({
+      versionId: 'v1',
+      content: '{{input}}',
+      testCases: [{ id: 'c1', name: 'case', inputText: 'input', expectedCriteria: 'valid' }],
+      runsPerCase: 1,
+      models: { exec: model, judge: model },
+      execProvider: makeProvider(() => ({ ...answer, text: 'output' })),
+      judgeProvider: makeProvider(() => ({ ...answer, text: '{"passed":true,"reason":"ok"}' })),
+    });
+    expect(result.passedCount).toBe(1);
+    expect(result.attempts[0]?.judgeModel).toBe('ollama/llama3.2:latest');
+  });
+
   describe('runEvaluation & summarizeAttempts (F0, F1, F6)', () => {
     const cases = [
       { id: 'c1', name: 'Case One', inputText: 'input 1', expectedCriteria: 'crit 1' },

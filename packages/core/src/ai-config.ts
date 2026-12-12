@@ -10,8 +10,8 @@ export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 export const DEFAULT_GROQ_EXECUTION_MODEL = 'openai/gpt-oss-20b';
 export const DEFAULT_GROQ_EVALUATION_MODEL = DEFAULT_GROQ_EXECUTION_MODEL;
 
-export const DEFAULT_OPENROUTER_EXECUTION_MODEL = 'meta-llama/llama-3.3-70b-instruct';
-export const DEFAULT_OPENROUTER_EVALUATION_MODEL = 'meta-llama/llama-3.3-70b-instruct';
+export const DEFAULT_OPENROUTER_EXECUTION_MODEL = 'google/gemma-4-26b-a4b-it:free';
+export const DEFAULT_OPENROUTER_EVALUATION_MODEL = DEFAULT_OPENROUTER_EXECUTION_MODEL;
 
 /**
  * Resilient fallback model chains for OpenRouter.
@@ -19,14 +19,14 @@ export const DEFAULT_OPENROUTER_EVALUATION_MODEL = 'meta-llama/llama-3.3-70b-ins
  * the executor smoothly attempts the next model in the chain before failing.
  */
 export const OPENROUTER_FALLBACK_EXECUTION_MODELS = [
-  'meta-llama/llama-3.3-70b-instruct',
-  'mistralai/mistral-small-24b-instruct-2501',
-  'anthropic/claude-3.5-haiku',
+  DEFAULT_OPENROUTER_EXECUTION_MODEL,
+  'nvidia/nemotron-3.5-lightning:free',
+  'recursive/flint-v1.1:free',
 ];
 
 export const OPENROUTER_FALLBACK_EVALUATION_MODELS = [
-  'meta-llama/llama-3.3-70b-instruct',
-  'mistralai/mistral-small-24b-instruct-2501',
+  DEFAULT_OPENROUTER_EVALUATION_MODEL,
+  'nvidia/nemotron-3.5-lightning:free',
 ];
 
 export const DEFAULT_AI_TIMEOUT_MS = 30_000;
@@ -69,16 +69,17 @@ function resolveEndpoint(
     if (choice.provider?.trim() && choice.provider.trim().toLowerCase() !== provider) continue;
     const model = choice.model?.trim();
     if (!model) continue;
-    if (model.length + provider.length + 1 > 255) {
+    if (modelIdentity({ provider, model }).length > 255) {
       throw new Error(`The ${role} model identifier is too long to record its provider.`);
     }
     return { provider, model };
   }
 
-  return {
-    provider,
-    model: (provider === 'ollama' && ollamaModel?.trim()) || defaultModel(provider, role),
-  };
+  const model = (provider === 'ollama' && ollamaModel?.trim()) || defaultModel(provider, role);
+  if (modelIdentity({ provider, model }).length > 255) {
+    throw new Error(`The ${role} model identifier is too long to record its provider.`);
+  }
+  return { provider, model };
 }
 
 /** Explicit settings take precedence over a saved version, environment, and CLI defaults. */
@@ -111,7 +112,9 @@ export function resolveEvalModels(options: {
 }
 
 export function modelIdentity(endpoint: ModelEndpoint): string {
-  return `${endpoint.provider}/${endpoint.model}`;
+  const { provider, model } = endpoint;
+  const usesImplicitTag = provider === 'ollama' && !model.slice(model.lastIndexOf('/') + 1).includes(':');
+  return `${provider}/${model}${usesImplicitTag ? ':latest' : ''}`;
 }
 
 export function assertSameEvalModels(configs: readonly EvalModelConfig[], overrideHint: string): void {

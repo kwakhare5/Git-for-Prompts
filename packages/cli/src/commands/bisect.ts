@@ -5,6 +5,7 @@
 import {
   DEFAULT_RUNS_PER_CASE,
   assertSameEvalModels,
+  modelIdentity,
   bisectVersions,
   planAttemptBackfill,
   type EvaluationQuota,
@@ -128,8 +129,6 @@ export async function cmdBisect(
       return;
     }
 
-    const latestCheck = await adapter.getLatestJudgeCheck(prompt.id);
-    const weakJudgeKappa = latestCheck?.cohensKappa ?? null;
 
     const candidates = versions.filter((version) =>
       version.versionNumber >= goodNum && version.versionNumber <= badNum
@@ -139,6 +138,8 @@ export async function cmdBisect(
     assertSameEvalModels(allConfigs.map(({ models }) => models),
       'Pass --provider and --model to select the same execution settings across the version range.');
     const [resolved] = allConfigs;
+    const latestCheck = await adapter.getLatestJudgeCheck(prompt.id, modelIdentity(resolved.models.judge));
+    const weakJudgeKappa = latestCheck?.cohensKappa ?? null;
     const plans = new Map(await Promise.all(candidates.map(async (version) => [
       version.id,
       planAttemptBackfill(await adapter.listAttempts(version.id), devCases, runsPerCase, options.fresh, resolved.models),
@@ -208,8 +209,11 @@ export async function cmdBisect(
 
     for (const step of result.steps) {
       const r = step.result;
+      const interval = r.pairedCases >= 2
+        ? `${formatSignedPoints(r.gapPoints)} pts, range ${formatSignedPoints(r.ciLow)} to ${formatSignedPoints(r.ciHigh)}; `
+        : '';
       console.log(
-        `  v${step.versionA.versionNumber} -> v${step.versionB.versionNumber}: ${formatVerdictText(r.verdict)} (${formatSignedPoints(r.gapPoints)} pts, range ${formatSignedPoints(r.ciLow)} to ${formatSignedPoints(r.ciHigh)})`
+        `  v${step.versionA.versionNumber} -> v${step.versionB.versionNumber}: ${formatVerdictText(r.verdict)} (${interval}${r.pairedCases}/${r.totalCases} paired cases; errors A / B ${r.errorCountA} / ${r.errorCountB})`
       );
     }
 

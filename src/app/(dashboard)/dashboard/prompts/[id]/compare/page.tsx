@@ -26,11 +26,10 @@ export default async function PromptComparePage({
   const { prompt, userId } = loaded;
 
   const storage = createPostgresStorage(userId);
-  const [versions, testCases, reports, latestJudgeCheck, heldOutRuns] = await Promise.all([
+  const [versions, testCases, reports, heldOutRuns] = await Promise.all([
     storage.listVersions(id),
     storage.listTestCases(id),
     storage.listCompareReports(id),
-    storage.getLatestJudgeCheck(id),
     storage.listHeldOutRuns(id),
   ]);
 
@@ -51,7 +50,6 @@ export default async function PromptComparePage({
         versions={versions}
         testCases={testCases}
         initialReports={reports}
-        latestJudgeCheck={latestJudgeCheck}
         initialHeldOutRunCount={heldOutRuns.length}
         defaultProviders={defaultProviders}
       />

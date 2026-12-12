@@ -408,7 +408,7 @@ export function TestsStudio({
                 <Play className="w-4 h-4" strokeWidth={1.5} />
                 <span>
                   Run {runsPerCase}x on {split === 'held_out' ? 'Held-out' : 'Dev'} (
-                  {activeCases.length * runsPerCase} calls)
+                  {activeCases.length * runsPerCase} attempts)
                 </span>
               </button>
             )}

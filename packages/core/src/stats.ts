@@ -351,7 +351,8 @@ export function compareVersions(params: CompareVersionsParams): CompareResult {
     verdict = 'CANT_TELL';
   }
 
-  const costs = summarizeAttemptCosts([...usedAttemptsA, ...usedAttemptsB]);
+  const distinctAttempts = new Map([...usedAttemptsA, ...usedAttemptsB].map((attempt) => [attempt.id, attempt]));
+  const costs = summarizeAttemptCosts([...distinctAttempts.values()]);
 
   return {
     versionAId,
