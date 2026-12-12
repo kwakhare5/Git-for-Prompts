@@ -49,8 +49,12 @@ export function resolveEvalProviderConfig(
   });
 }
 
-export function assertEvalCredentials(config: EvalProviderConfig): void {
-  for (const { provider } of [config.exec, config.judge]) {
+export function assertEvalCredentials(
+  config: EvalProviderConfig,
+  roles: readonly (keyof EvalProviderConfig)[] = ['exec', 'judge']
+): void {
+  for (const role of roles) {
+    const { provider } = config[role];
     if (provider === 'groq' && !process.env.GROQ_API_KEY?.trim()) {
       throw new Error('GROQ_API_KEY is not configured');
     }

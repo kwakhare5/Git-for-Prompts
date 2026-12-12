@@ -3,12 +3,14 @@ import { z } from 'zod';
 import {
   computeFlipRate,
   computeJudgeAgreement,
-  evaluateWithJudge,
+  evaluateJudgeCalibrationItem,
+  modelIdentity,
   sumNullable,
   type AttemptStatus,
+  type EvaluationQuota,
   type HumanLabelValue,
 } from '@gfp/core';
-import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
+import { assertEvalCredentials, createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
 import { authorizeEvalRequest, createNdjsonStreamResponse } from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
@@ -47,19 +49,28 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { judgeProvider, config } = createEvalProviders({
-    execProvider: data.execProvider,
-    execModel: data.execModel,
-    judgeProvider: data.judgeProvider,
-    judgeModel: data.judgeModel,
-  });
+  let providers: ReturnType<typeof createEvalProviders>;
+  let judgeModel: string;
+  try {
+    providers = createEvalProviders(data);
+    assertEvalCredentials(providers.config, ['judge']);
+    judgeModel = modelIdentity(providers.config.judge);
+    if (judgeModel.length > 255) {
+      throw new Error('Judge provider and model must fit within 255 characters.');
+    }
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Judge configuration is invalid.' },
+      { status: 400, headers }
+    );
+  }
 
   return createNdjsonStreamResponse(async (emit) => {
     const total = validItems.length;
     emit({
       type: 'start',
       total,
-      judgeModel: config.judge.model,
+      judgeModel,
     });
 
     interface ItemEvalResult {
@@ -80,43 +91,19 @@ export async function POST(req: NextRequest) {
     const tokensInList: (number | null)[] = [];
     const tokensOutList: (number | null)[] = [];
     const durationList: (number | null)[] = [];
-    let resolvedJudgeModel = config.judge.model;
+    const quota: EvaluationQuota = {};
 
     for (let i = 0; i < validItems.length; i += 1) {
-      if (req.signal.aborted) {
-        throw new Error('Judge check aborted');
-      }
-
       const { entry, testCase } = validItems[i];
-      const actualOutput = entry.attempt.actualOutput ?? '';
-
-      const [normal, orderSwap, repeat] = await Promise.all([
-        evaluateWithJudge({
-          inputText: testCase.inputText,
-          actualOutput,
-          expectedCriteria: testCase.expectedCriteria,
-          judgeProvider,
-          criteriaFirst: false,
-        }),
-        evaluateWithJudge({
-          inputText: testCase.inputText,
-          actualOutput,
-          expectedCriteria: testCase.expectedCriteria,
-          judgeProvider,
-          criteriaFirst: true,
-        }),
-        evaluateWithJudge({
-          inputText: testCase.inputText,
-          actualOutput,
-          expectedCriteria: testCase.expectedCriteria,
-          judgeProvider,
-          criteriaFirst: false,
-        }),
-      ]);
-
-      if (normal.judgeModel) {
-        resolvedJudgeModel = normal.judgeModel;
-      }
+      const { normal, orderSwap, repeat } = await evaluateJudgeCalibrationItem({
+        inputText: testCase.inputText,
+        actualOutput: entry.attempt.actualOutput ?? '',
+        expectedCriteria: testCase.expectedCriteria,
+        judgeProvider: providers.judgeProvider,
+        expectedJudge: providers.config.judge,
+        quota,
+        signal: req.signal,
+      });
 
       tokensInList.push(normal.tokensIn, orderSwap.tokensIn, repeat.tokensIn);
       tokensOutList.push(normal.tokensOut, orderSwap.tokensOut, repeat.tokensOut);
@@ -133,7 +120,7 @@ export async function POST(req: NextRequest) {
         tokensIn: sumNullable([normal.tokensIn, orderSwap.tokensIn, repeat.tokensIn]),
         tokensOut: sumNullable([normal.tokensOut, orderSwap.tokensOut, repeat.tokensOut]),
         durationMs: sumNullable([normal.durationMs, orderSwap.durationMs, repeat.durationMs]),
-        judgeModel: normal.judgeModel ?? resolvedJudgeModel,
+        judgeModel: normal.judgeModel,
       });
 
       emit({
@@ -147,6 +134,12 @@ export async function POST(req: NextRequest) {
     const agreement = computeJudgeAgreement(
       details.map((d) => ({ human: d.humanLabel, judge: d.normalStatus }))
     );
+    if (agreement.sampleSize === 0) {
+      const reason = details[0]?.normalReason;
+      throw new Error(
+        `No valid agreement pairs (${agreement.errorCount} excluded for judge errors).${reason ? ` ${reason}` : ''}`
+      );
+    }
     const orderSwap = computeFlipRate(
       details.map((d) => ({ baseline: d.normalStatus, comparison: d.orderSwapStatus }))
     );
@@ -160,7 +153,7 @@ export async function POST(req: NextRequest) {
 
     const judgeCheck = await storage.insertJudgeCheck({
       promptId: data.promptId,
-      judgeModel: resolvedJudgeModel,
+      judgeModel,
       sampleSize: agreement.sampleSize,
       rawAgreement: agreement.rawAgreement,
       cohensKappa: agreement.cohensKappa,

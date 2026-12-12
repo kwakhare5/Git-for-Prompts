@@ -6,7 +6,12 @@
  */
 
 import { z } from 'zod/v4';
-import { DEFAULT_MAX_CONCURRENT_TESTS, modelIdentity, type EvalModelConfig } from './ai-config.js';
+import {
+  DEFAULT_MAX_CONCURRENT_TESTS,
+  modelIdentity,
+  type EvalModelConfig,
+  type ModelEndpoint,
+} from './ai-config.js';
 import { ProviderDailyQuotaError, type EvaluationQuota } from './provider-client.js';
 import type { PromptBundle } from './bundle.js';
 import type { AttemptStatus, NewAttemptInput, TestCase } from './storage.js';
@@ -235,6 +240,7 @@ export type EvaluateWithJudgeParams = {
   expectedCriteria: string;
   judgeProvider: AIProvider;
   criteriaFirst?: boolean;
+  expectedJudge?: ModelEndpoint;
   quota?: EvaluationQuota;
 };
 
@@ -286,7 +292,15 @@ export async function evaluateWithJudge(
     };
   }
 
-  const verdict = parseJudgeVerdict(response.text);
+  const expectedJudge = params.expectedJudge;
+  const wrongModel = expectedJudge &&
+    modelIdentity({ ...expectedJudge, model: response.model }) !== modelIdentity(expectedJudge);
+  const verdict: ParsedJudgeVerdict = wrongModel
+    ? {
+        ok: false,
+        error: `Judge provider returned "${response.model}" instead of "${expectedJudge.model}".`,
+      }
+    : parseJudgeVerdict(response.text);
   if (!verdict.ok) {
     return {
       status: 'error',
@@ -308,6 +322,27 @@ export async function evaluateWithJudge(
     tokensOut: response.tokensOut,
     durationMs: response.durationMs,
   };
+}
+
+export async function evaluateJudgeCalibrationItem(
+  params: Omit<EvaluateWithJudgeParams, 'criteriaFirst'> & {
+    expectedJudge: ModelEndpoint;
+    quota: EvaluationQuota;
+    signal?: AbortSignal;
+  }
+) {
+  async function evaluate(criteriaFirst: boolean) {
+    params.signal?.throwIfAborted();
+    const result = await evaluateWithJudge({ ...params, criteriaFirst });
+    if (params.quota.error) throw params.quota.error;
+    return result;
+  }
+
+  const normal = await evaluate(false);
+  const orderSwap = await evaluate(true);
+  const repeat = await evaluate(false);
+  params.signal?.throwIfAborted();
+  return { normal, orderSwap, repeat };
 }
 
 // ─── Repeat Eval Runner & Summary (F0, F1, F6) ──────────────────────────────

@@ -162,6 +162,10 @@ export function JudgeCheckStudio({
   const activeLabel = activeCard ? labelByAttemptId[activeCard.id] : undefined;
 
   const latestCheck = judgeChecks[0] ?? null;
+  const orderSwapRate = latestDetails?.orderSwap.validPairs
+    ? latestDetails.orderSwap.flipRate
+    : null;
+  const repeatRate = latestDetails?.repeat.validPairs ? latestDetails.repeat.flipRate : null;
   const usage = latestDetails?.usage;
   const recentUsage = usage && {
     tokensInPartial: usage.tokensInKnown > 0 && usage.tokensInKnown < usage.calls,
@@ -614,12 +618,10 @@ export function JudgeCheckStudio({
                 <div className="type-label text-zinc-400">Order-swap flip rate</div>
                 <div
                   className={`type-number text-2xl mt-1 ${
-                    latestCheck.orderSwapFlipRate > 0.15 ? 'text-orange-300' : 'text-zinc-100'
+                    (orderSwapRate ?? 0) > 0.15 ? 'text-orange-300' : 'text-zinc-100'
                   }`}
                 >
-                  {latestCheck.sampleSize === 0 || latestDetails?.orderSwap.validPairs === 0
-                    ? '—'
-                    : formatPercent(latestCheck.orderSwapFlipRate)}
+                  {formatPercent(orderSwapRate)}
                 </div>
                 <CalibrationSample
                   validPairs={latestDetails?.orderSwap.validPairs}
@@ -630,12 +632,10 @@ export function JudgeCheckStudio({
                 <div className="type-label text-zinc-400">Plain repeat flip rate</div>
                 <div
                   className={`type-number text-2xl mt-1 ${
-                    latestCheck.repeatFlipRate > 0.15 ? 'text-orange-300' : 'text-zinc-100'
+                    (repeatRate ?? 0) > 0.15 ? 'text-orange-300' : 'text-zinc-100'
                   }`}
                 >
-                  {latestCheck.sampleSize === 0 || latestDetails?.repeat.validPairs === 0
-                    ? '—'
-                    : formatPercent(latestCheck.repeatFlipRate)}
+                  {formatPercent(repeatRate)}
                 </div>
                 <CalibrationSample
                   validPairs={latestDetails?.repeat.validPairs}
@@ -689,16 +689,10 @@ export function JudgeCheckStudio({
                         {jc.sampleSize > 0 ? jc.cohensKappa.toFixed(2) : '—'}
                       </TableCell>
                       <TableCell className="p-3 font-mono text-xs text-zinc-300 tabular-nums">
-                        {jc.sampleSize === 0 ||
-                        (jc.id === latestCheck?.id && latestDetails?.orderSwap.validPairs === 0)
-                          ? '—'
-                          : formatPercent(jc.orderSwapFlipRate)}
+                        {formatPercent(jc.id === latestCheck?.id ? orderSwapRate : null)}
                       </TableCell>
                       <TableCell className="p-3 font-mono text-xs text-zinc-300 tabular-nums">
-                        {jc.sampleSize === 0 ||
-                        (jc.id === latestCheck?.id && latestDetails?.repeat.validPairs === 0)
-                          ? '—'
-                          : formatPercent(jc.repeatFlipRate)}
+                        {formatPercent(jc.id === latestCheck?.id ? repeatRate : null)}
                       </TableCell>
                       <TableCell className="p-3">
                         <CostDurationSummary
