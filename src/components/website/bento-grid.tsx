@@ -236,6 +236,7 @@ export function BentoGrid() {
 
         <div className="space-y-3">
           <div className="bg-bg-panel border border-white/10 rounded-xl p-4">
+            <p className="type-label text-zinc-400 mb-2">CFPB study using assistant labels</p>
             <KappaGauge kappa={0.46} band="fair" />
           </div>
           <div className="grid grid-cols-3 gap-2.5">

@@ -142,7 +142,7 @@ Integration tests run against real local PostgreSQL only (`vitest.config.ts` and
 
 ## Case Studies (`F8`) & Prior Art
 
-See [the F8 study report](docs/f8-study.md) for measured `grocer-router` and `cfpb-triage` runs on free-tier Groq models (`3/3` comparisons returned `CAN'T TELL` at `N=3` on `20` dev cases, `0.459` vs `1.000` judge Kappa, and `39/60` `UNRELIABLE` TPD isolation on `cfpb-triage` held-out), explicit sample/quota limits, and prior-art credits (`promptbisect`, `Opik`, `GEPA`, `evalproof`, `flowprompt`, `promptfoo`, `Inspect`, `Langfuse`).
+See [the F8 study report](docs/f8-study.md) for measured `grocer-router` and `cfpb-triage` runs on free-tier Groq models (`3/3` comparisons returned `CAN'T TELL` at `N=3` on `20` dev cases, assistant-label judge Kappa of `0.459` vs `1.000`, and `39/60` `UNRELIABLE` TPD isolation on `cfpb-triage` held-out), explicit sample/quota limits, and prior-art credits (`promptbisect`, `Opik`, `GEPA`, `evalproof`, `flowprompt`, `promptfoo`, `Inspect`, `Langfuse`).
 
 ---
 
