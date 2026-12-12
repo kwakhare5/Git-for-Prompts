@@ -421,3 +421,13 @@ At the end of a session with meaningful changes:
 - **Still broken / unproven:** The live Vercel site still serves the removed pages until the next `npx vercel --prod`; deployment was not run in this round.
 - **Metric context:** Local PostgreSQL on 5432; 2026-12-06; quiet tinted-blue palette restored after a short-lived solid-blue experiment.
 - **Engineering references:** `src/components/website/DeveloperFooter.tsx`, `src/app/about/page.tsx`, `src/app/globals.css`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/api/markdown/route.ts`, `src/app/not-found.tsx`.
+
+### [Git for Prompts - Evaluation reliability and Grocer smoke check] 2026-12-12
+
+#### Work card: Make decisive verdicts and model budgets auditable
+- **Problem / tension** — Sparse comparisons could look decisive, quota failures could stall resumes, and the previous Grocer study was expensive to rerun.
+- **Change / decision** — Share model matching and retry rules in CLI and Web. Require sufficient paired coverage, stop bisect on uncertainty, blind human labeling, and preserve both study datasets with a separate cheap Grocer smoke runner.
+- **Proof** — 294 Vitest tests, lint, TypeScript, production build, eight production browser tests, and four offline smoke tests passed. The 20-call dev smoke found the planted reorder regression in v9 with zero judge calls.
+- **Still broken / unproven** — Human calibration and a fresh full held-out study remain pending. A Next.js stream-close error appeared during browser navigation while all assertions passed. Concurrent runs can still schedule overlapping provider work.
+- **Metric context** — Disposable local PostgreSQL for automated verification. The live Groq smoke had nine correct valid responses and one quota error for v8, and nine correct responses out of ten for v9.
+- **Engineering references** — `codex/gfp-eval-reliability`, `docs/f8-study.md`, `studies/grocer/README.md`.
