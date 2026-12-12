@@ -7,8 +7,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Eye,
-  EyeOff,
   ShieldCheck,
   SkipForward,
   Square,
@@ -16,7 +14,6 @@ import {
 } from 'lucide-react';
 import {
   getKappaBand,
-  type Attempt,
   type FlipRateResult,
   type HeldOutRun,
   type HumanLabel,
@@ -47,30 +44,31 @@ import {
 } from './eval-ui';
 
 export interface LabelableAttemptItem {
-  attempt: Attempt;
+  id: string;
+  runNumber: number;
+  actualOutput: string;
   versionNumber: number;
   testCaseName: string;
   inputText: string;
   expectedCriteria: string;
 }
 
+interface JudgeCheckDetails {
+  agreement: JudgeAgreementResult;
+  orderSwap: FlipRateResult;
+  repeat: FlipRateResult;
+  usage: { calls: number; tokensInKnown: number; tokensOutKnown: number };
+}
+
 type JudgeCheckStreamEvent =
   | { type: 'start'; total: number; judgeModel: string }
   | { type: 'progress'; completed: number; total: number; attemptId: string }
-  | {
-      type: 'done';
-      judgeCheck: JudgeCheck;
-      details: {
-        agreement: JudgeAgreementResult;
-        orderSwap: FlipRateResult;
-        repeat: FlipRateResult;
-      };
-    };
+  | { type: 'done'; judgeCheck: JudgeCheck; details: JudgeCheckDetails };
 
 interface JudgeCheckStudioProps {
   promptId: string;
   labelableAttempts: LabelableAttemptItem[];
-  initialHumanLabels: (HumanLabel & { attempt: Attempt })[];
+  initialHumanLabels: Pick<HumanLabel, 'attemptId' | 'label'>[];
   initialJudgeChecks: JudgeCheck[];
   heldOutRuns: HeldOutRun[];
   versionNumberById: Record<string, number>;
@@ -83,6 +81,26 @@ function KappaBandBadge({ kappa }: { kappa: number }) {
     <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-semibold ${meta.badgeClass}`}>
       {meta.rangeLabel}
     </span>
+  );
+}
+
+function CalibrationSample({
+  validPairs,
+  excluded,
+}: {
+  validPairs: number | undefined;
+  excluded: number | undefined;
+}) {
+  return (
+    <p className="type-small text-zinc-400 mt-1">
+      {validPairs === undefined
+        ? 'Valid pair count unavailable'
+        : `${validPairs} valid ${validPairs === 1 ? 'pair' : 'pairs'}`}
+      {' · '}
+      {excluded === undefined
+        ? 'Excluded count unavailable'
+        : `${excluded} excluded for judge errors`}
+    </p>
   );
 }
 
@@ -114,16 +132,11 @@ export function JudgeCheckStudio({
 
   const [filterMode, setFilterMode] = useState<'unlabeled' | 'all'>('unlabeled');
   const [cardIndex, setCardIndex] = useState(0);
-  const [revealJudgeVerdict, setRevealJudgeVerdict] = useState(false);
   const [labelError, setLabelError] = useState<string | null>(null);
   const [isSavingLabel, startLabelTransition] = useTransition();
 
   const [judgeChecks, setJudgeChecks] = useState<JudgeCheck[]>(initialJudgeChecks);
-  const [latestDetails, setLatestDetails] = useState<{
-    agreement: JudgeAgreementResult;
-    orderSwap: FlipRateResult;
-    repeat: FlipRateResult;
-  } | null>(null);
+  const [latestDetails, setLatestDetails] = useState<JudgeCheckDetails | null>(null);
   const [overrides, setOverrides] = useState<ProviderOverrides>({});
   const [isRunningCheck, setIsRunningCheck] = useState(false);
   const [checkProgress, setCheckProgress] = useState<{ completed: number; total: number } | null>(
@@ -140,21 +153,26 @@ export function JudgeCheckStudio({
 
   const visibleCards = useMemo(() => {
     if (filterMode === 'all') return labelableAttempts;
-    return labelableAttempts.filter((item) => !labelByAttemptId[item.attempt.id]);
+    return labelableAttempts.filter((item) => !labelByAttemptId[item.id]);
   }, [filterMode, labelByAttemptId, labelableAttempts]);
 
   const safeIndex =
     visibleCards.length === 0 ? 0 : Math.min(cardIndex, visibleCards.length - 1);
   const activeCard = visibleCards[safeIndex] ?? null;
-  const activeLabel = activeCard ? labelByAttemptId[activeCard.attempt.id] : undefined;
+  const activeLabel = activeCard ? labelByAttemptId[activeCard.id] : undefined;
 
   const latestCheck = judgeChecks[0] ?? null;
+  const usage = latestDetails?.usage;
+  const recentUsage = usage && {
+    tokensInPartial: usage.tokensInKnown > 0 && usage.tokensInKnown < usage.calls,
+    tokensOutPartial: usage.tokensOutKnown > 0 && usage.tokensOutKnown < usage.calls,
+  };
   const targetProgressPct = Math.min(100, Math.round((labeledCount / 40) * 100));
 
   const handleSaveLabel = useCallback(
     (label: HumanLabelValue) => {
       if (!activeCard || isSavingLabel) return;
-      const attemptId = activeCard.attempt.id;
+      const attemptId = activeCard.id;
       setLabelError(null);
 
       startLabelTransition(async () => {
@@ -264,7 +282,8 @@ export function JudgeCheckStudio({
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">Human Labeling</h2>
             <p className="type-small text-zinc-400">
-              Grade ~40 model replies by hand so you can check whether the AI judge agrees with you.
+              Grade model replies against the expected criteria. Your labels are used to check
+              agreement with the AI judge.
             </p>
           </div>
 
@@ -299,19 +318,6 @@ export function JudgeCheckStudio({
                 All ({labelableAttempts.length})
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setRevealJudgeVerdict((prev) => !prev)}
-              className="btn-secondary"
-            >
-              {revealJudgeVerdict ? (
-                <EyeOff className="w-4 h-4" strokeWidth={1.5} />
-              ) : (
-                <Eye className="w-4 h-4" strokeWidth={1.5} />
-              )}
-              <span>{revealJudgeVerdict ? 'Hide AI verdict' : 'Reveal AI verdict'}</span>
-            </button>
           </div>
         </div>
 
@@ -369,7 +375,7 @@ export function JudgeCheckStudio({
                   {activeCard.testCaseName}
                 </span>
                 <span className="font-mono text-xs bg-blue-500/10 text-blue-300 border border-blue-500/20 px-2 py-0.5 rounded-md tabular-nums">
-                  v{activeCard.versionNumber} · Run #{activeCard.attempt.runNumber}
+                  v{activeCard.versionNumber} · Run #{activeCard.runNumber}
                 </span>
                 {activeLabel ? (
                   <span
@@ -384,11 +390,6 @@ export function JudgeCheckStudio({
                 ) : (
                   <span className="type-label px-2 py-0.5 rounded-md border bg-bg-panel border-white/10 text-zinc-400">
                     Unlabeled
-                  </span>
-                )}
-                {revealJudgeVerdict && (
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md border bg-bg-panel border-white/10 text-zinc-200">
-                    AI judge: {activeCard.attempt.status}
                   </span>
                 )}
               </div>
@@ -438,7 +439,7 @@ export function JudgeCheckStudio({
             <div className="bg-bg-panel border border-white/10 rounded-lg p-4 space-y-1.5">
               <div className="type-label text-zinc-400">Actual output</div>
               <pre className="font-mono text-xs text-zinc-100 whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
-                {activeCard.attempt.actualOutput ?? ''}
+                {activeCard.actualOutput}
               </pre>
             </div>
 
@@ -566,49 +567,47 @@ export function JudgeCheckStudio({
                   Latest check on{' '}
                   <span className="font-mono text-xs font-semibold text-zinc-100">
                     {latestCheck.judgeModel}
-                  </span>{' '}
-                  ({latestCheck.sampleSize} valid pairs)
+                  </span>
                 </span>
-                <KappaBandBadge kappa={latestCheck.cohensKappa} />
+                {latestCheck.sampleSize > 0 && <KappaBandBadge kappa={latestCheck.cohensKappa} />}
               </div>
               <CostDurationSummary
                 tokensIn={latestCheck.tokensIn}
                 tokensOut={latestCheck.tokensOut}
                 durationMs={latestCheck.durationMs}
+                {...recentUsage}
               />
             </div>
 
-            {latestDetails &&
-              (latestDetails.agreement.errorCount > 0 ||
-                latestDetails.orderSwap.errorCount > 0 ||
-                latestDetails.repeat.errorCount > 0) && (
-                <p className="type-small text-orange-300">
-                  Excluded judge errors: {latestDetails.agreement.errorCount} agreement,{' '}
-                  {latestDetails.orderSwap.errorCount} order-swap,{' '}
-                  {latestDetails.repeat.errorCount} repeat.
-                </p>
-              )}
+            {!latestDetails && (latestCheck.tokensIn !== null || latestCheck.tokensOut !== null) && (
+              <p className="type-small text-zinc-400">Token coverage is unavailable for this saved check.</p>
+            )}
 
-            {/* Kappa Gauge */}
-            <div className="bg-bg-panel border border-white/10 rounded-lg p-4">
-              <KappaGauge
-                kappa={latestCheck.cohensKappa}
-                band={getKappaBand(latestCheck.cohensKappa)}
-              />
-            </div>
+            {latestCheck.sampleSize > 0 && (
+              <div className="bg-bg-panel border border-white/10 rounded-lg p-4">
+                <KappaGauge
+                  kappa={latestCheck.cohensKappa}
+                  band={getKappaBand(latestCheck.cohensKappa)}
+                />
+              </div>
+            )}
 
             {/* Metric Cards: Raw agreement, Kappa, Order-swap flip, Plain repeat flip */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-lg border border-white/10 bg-white/10 overflow-hidden">
               <div className="bg-bg-panel p-3.5">
                 <div className="type-label text-zinc-400">Raw agreement</div>
                 <div className="type-number text-2xl text-zinc-100 mt-1">
-                  {formatPercent(latestCheck.rawAgreement)}
+                  {latestCheck.sampleSize > 0 ? formatPercent(latestCheck.rawAgreement) : '—'}
                 </div>
+                <CalibrationSample
+                  validPairs={latestCheck.sampleSize}
+                  excluded={latestDetails?.agreement.errorCount}
+                />
               </div>
               <div className="bg-bg-panel p-3.5">
                 <div className="type-label text-zinc-400">Cohen&apos;s Kappa</div>
                 <div className={`type-number text-2xl mt-1 ${getKappaDisplayMeta(latestCheck.cohensKappa).textClass}`}>
-                  {latestCheck.cohensKappa.toFixed(2)}
+                  {latestCheck.sampleSize > 0 ? latestCheck.cohensKappa.toFixed(2) : '—'}
                 </div>
               </div>
               <div className="bg-bg-panel p-3.5">
@@ -618,8 +617,14 @@ export function JudgeCheckStudio({
                     latestCheck.orderSwapFlipRate > 0.15 ? 'text-orange-300' : 'text-zinc-100'
                   }`}
                 >
-                  {formatPercent(latestCheck.orderSwapFlipRate)}
+                  {latestCheck.sampleSize === 0 || latestDetails?.orderSwap.validPairs === 0
+                    ? '—'
+                    : formatPercent(latestCheck.orderSwapFlipRate)}
                 </div>
+                <CalibrationSample
+                  validPairs={latestDetails?.orderSwap.validPairs}
+                  excluded={latestDetails?.orderSwap.errorCount}
+                />
               </div>
               <div className="bg-bg-panel p-3.5">
                 <div className="type-label text-zinc-400">Plain repeat flip rate</div>
@@ -628,8 +633,14 @@ export function JudgeCheckStudio({
                     latestCheck.repeatFlipRate > 0.15 ? 'text-orange-300' : 'text-zinc-100'
                   }`}
                 >
-                  {formatPercent(latestCheck.repeatFlipRate)}
+                  {latestCheck.sampleSize === 0 || latestDetails?.repeat.validPairs === 0
+                    ? '—'
+                    : formatPercent(latestCheck.repeatFlipRate)}
                 </div>
+                <CalibrationSample
+                  validPairs={latestDetails?.repeat.validPairs}
+                  excluded={latestDetails?.repeat.errorCount}
+                />
               </div>
             </div>
           </div>
@@ -640,12 +651,17 @@ export function JudgeCheckStudio({
             <h3 className="type-label text-zinc-300 font-semibold">
               Judge Check History ({judgeChecks.length})
             </h3>
+            {(judgeChecks.length > 1 || !latestDetails) && (
+              <p className="type-small text-zinc-400">Saved token subtotals may be partial.</p>
+            )}
             <div className="border border-white/10 rounded-lg overflow-hidden">
               <Table className="type-small">
                 <TableHeader className="bg-bg-panel border-b border-white/10">
                   <TableRow className="border-white/10 hover:bg-transparent">
                     <TableHead className="p-3 type-label text-zinc-400 h-auto">Judge model</TableHead>
-                    <TableHead className="p-3 type-label text-zinc-400 h-auto">Sample</TableHead>
+                    <TableHead className="p-3 type-label text-zinc-400 h-auto">
+                      Agreement sample
+                    </TableHead>
                     <TableHead className="p-3 type-label text-zinc-400 h-auto">Agreement</TableHead>
                     <TableHead className="p-3 type-label text-zinc-400 h-auto">Kappa</TableHead>
                     <TableHead className="p-3 type-label text-zinc-400 h-auto">Swap flip</TableHead>
@@ -667,22 +683,29 @@ export function JudgeCheckStudio({
                         {jc.sampleSize}
                       </TableCell>
                       <TableCell className="p-3 font-mono text-xs text-zinc-300 tabular-nums">
-                        {formatPercent(jc.rawAgreement)}
+                        {jc.sampleSize > 0 ? formatPercent(jc.rawAgreement) : '—'}
                       </TableCell>
                       <TableCell className="p-3 font-mono text-xs text-zinc-100 font-semibold tabular-nums">
-                        {jc.cohensKappa.toFixed(2)}
+                        {jc.sampleSize > 0 ? jc.cohensKappa.toFixed(2) : '—'}
                       </TableCell>
                       <TableCell className="p-3 font-mono text-xs text-zinc-300 tabular-nums">
-                        {formatPercent(jc.orderSwapFlipRate)}
+                        {jc.sampleSize === 0 ||
+                        (jc.id === latestCheck?.id && latestDetails?.orderSwap.validPairs === 0)
+                          ? '—'
+                          : formatPercent(jc.orderSwapFlipRate)}
                       </TableCell>
                       <TableCell className="p-3 font-mono text-xs text-zinc-300 tabular-nums">
-                        {formatPercent(jc.repeatFlipRate)}
+                        {jc.sampleSize === 0 ||
+                        (jc.id === latestCheck?.id && latestDetails?.repeat.validPairs === 0)
+                          ? '—'
+                          : formatPercent(jc.repeatFlipRate)}
                       </TableCell>
                       <TableCell className="p-3">
                         <CostDurationSummary
                           tokensIn={jc.tokensIn}
                           tokensOut={jc.tokensOut}
                           durationMs={jc.durationMs}
+                          {...(jc.id === latestCheck?.id ? recentUsage : undefined)}
                         />
                       </TableCell>
                     </TableRow>
