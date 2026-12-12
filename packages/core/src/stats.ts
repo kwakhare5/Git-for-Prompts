@@ -58,6 +58,7 @@ export type CompareResult = {
   passRateB: number;
   pairedCases: number;
   totalCases: number;
+  insufficientCoverage: boolean;
   errorRateA: number;
   errorRateB: number;
   errorCountA: number;
@@ -334,9 +335,12 @@ export function compareVersions(params: CompareVersionsParams): CompareResult {
   const tooManyErrorsB =
     totalAttemptsB === 0 ? splitCases.length > 0 : errorCountB * 10 > totalAttemptsB;
 
+  const insufficientCoverage = pairedCases < 10 || pairedCases * 10 < splitCases.length * 9;
   let verdict: CompareVerdict;
   if (tooManyErrorsA || tooManyErrorsB || pairedCases === 0) {
     verdict = 'UNRELIABLE';
+  } else if (insufficientCoverage) {
+    verdict = 'CANT_TELL';
   } else if (ciLow > 0) {
     verdict = 'BETTER';
   } else if (ciHigh < 0) {
@@ -369,6 +373,7 @@ export function compareVersions(params: CompareVersionsParams): CompareResult {
     passRateB,
     pairedCases,
     totalCases: splitCases.length,
+    insufficientCoverage,
     errorRateA,
     errorRateB,
     errorCountA,

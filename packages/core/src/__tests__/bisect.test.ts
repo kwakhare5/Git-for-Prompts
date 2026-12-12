@@ -43,6 +43,7 @@ function makeCompareStub(
     passRateB: verdict === 'WORSE' ? 0.6 : 0.9,
     pairedCases: 40,
     totalCases: 40,
+    insufficientCoverage: false,
     errorRateA: verdict === 'UNRELIABLE' ? 0.25 : 0,
     errorRateB: 0,
     errorCountA: verdict === 'UNRELIABLE' ? 50 : 0,
@@ -139,7 +140,7 @@ describe('@gfp/core Bisect Engine', () => {
 
       const attemptsByVersion = new Map<string, Attempt[]>();
       for (const v of versions) {
-        const passing = v.versionNumber < 5 ? 36 : 16; // 90% -> 40% at v5
+        const passing = v.versionNumber < 5 ? 36 - (4 - v.versionNumber) * 6 : 4;
         attemptsByVersion.set(v.id, buildAttemptsForPassCount(v.id, cases, passing, 5));
       }
 
@@ -174,7 +175,7 @@ describe('@gfp/core Bisect Engine', () => {
       expect(result.steps.length).toBeGreaterThanOrEqual(3);
     });
 
-    it('reports "no single bad edit found" on an 8-version gradual-slide fixture', async () => {
+    it('stops at the first inconclusive transition in an 8-version gradual slide', async () => {
       const cases: TestCase[] = Array.from({ length: 40 }, (_, i) => ({
         id: `tc-${i}`,
         promptId: 'prompt-1',
@@ -211,11 +212,11 @@ describe('@gfp/core Bisect Engine', () => {
           }),
       });
 
-      expect(result.status).toBe('no_single_bad_edit');
-      expect(result.message).toBe('no single bad edit found');
+      expect(result.status).toBe('stopped_cant_tell');
+      expect(result.steps.at(-1)?.result.verdict).toBe('CANT_TELL');
     });
 
-    it('stops cleanly with stopped_cant_tell when mid-search halves are both CANT_TELL', async () => {
+    it('stops at the first CANT_TELL even if the other midpoint comparison would report WORSE', async () => {
       const versions = Array.from({ length: 8 }, (_, i) =>
         makeVersion(i + 1, `Prompt v${i + 1}`)
       );
@@ -228,14 +229,14 @@ describe('@gfp/core Bisect Engine', () => {
           if (a.versionNumber === 1 && b.versionNumber === 8) {
             return makeCompareStub(a, b, 'WORSE');
           }
-          return makeCompareStub(a, b, 'CANT_TELL');
+          return makeCompareStub(a, b, a.versionNumber === 1 ? 'CANT_TELL' : 'WORSE');
         },
       });
 
       expect(result.status).toBe('stopped_cant_tell');
       if (result.status !== 'stopped_cant_tell') return;
       expect(result.stoppedAtVersion.versionNumber).toBe(4);
-      expect(result.steps).toHaveLength(3);
+      expect(result.steps).toHaveLength(2);
     });
 
     it('stops cleanly with stopped_cant_tell if initial (good, bad) pair is CANT_TELL', async () => {
