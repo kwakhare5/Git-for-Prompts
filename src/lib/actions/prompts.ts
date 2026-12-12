@@ -74,25 +74,3 @@ export async function deletePrompt(input: unknown) {
     handleActionError(err, 'Failed to delete prompt');
   }
 }
-
-export async function togglePromptVisibility(promptId: string) {
-  const userId = await getAuthUserId();
-  if (!userId) throw new Error('Unauthorized');
-
-  const [prompt] = await db
-    .select({ isPublic: prompts.isPublic })
-    .from(prompts)
-    .where(and(eq(prompts.id, promptId), eq(prompts.ownerId, userId)));
-
-  if (!prompt) throw new Error('Prompt not found or access denied');
-
-  const [updated] = await db
-    .update(prompts)
-    .set({ isPublic: !prompt.isPublic, updatedAt: new Date() })
-    .where(and(eq(prompts.id, promptId), eq(prompts.ownerId, userId)))
-    .returning();
-
-  revalidatePath(`/dashboard/prompts/${promptId}`);
-  return updated;
-}
-

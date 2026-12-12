@@ -20,6 +20,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
 const LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/git_for_prompts';
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL || LOCAL_DATABASE_URL;
 const LOCAL_DATABASE_HOSTS = ['localhost', '127.0.0.1', '::1'];
 
 /**
@@ -94,7 +95,7 @@ for (const key of ['E2E_TEST_EMAIL', 'E2E_TEST_PASSWORD'] as const) {
  * exact value we pass, and refuse to run if the shell exported a non-local
  * DATABASE_URL that E2E helpers could later pick up.
  */
-assertLocalDatabaseUrl(LOCAL_DATABASE_URL, 'Playwright webServer DATABASE_URL');
+assertLocalDatabaseUrl(TEST_DATABASE_URL, 'Playwright webServer DATABASE_URL');
 if (process.env.DATABASE_URL) {
   assertLocalDatabaseUrl(process.env.DATABASE_URL, 'inherited DATABASE_URL');
 }
@@ -118,7 +119,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 180_000,
     env: {
-      DATABASE_URL: LOCAL_DATABASE_URL,
+      DATABASE_URL: TEST_DATABASE_URL,
     },
   },
   projects: [
