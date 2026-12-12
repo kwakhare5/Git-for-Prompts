@@ -70,7 +70,7 @@ export async function cmdPush(name: string, options: PushOptions): Promise<void>
   }
 
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
     // 1. Load local prompt + latest version

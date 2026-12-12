@@ -98,7 +98,7 @@ export async function cmdCompare(
   }
 
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
     const prompt = await adapter.getPromptByName(name);

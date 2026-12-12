@@ -437,3 +437,9 @@ At the end of a session with meaningful changes:
 - **Change / decision** — Initialize a new database at open with exclusive creation. Closing an existing adapter releases it without flushing a snapshot. Keep the writer-lock design separate.
 - **Proof** — The stale-reader regression failed before the change and passed afterward. All 90 CLI tests, targeted ESLint, root TypeScript, and the CLI build passed.
 - **Still broken / unproven** — Simultaneous CLI writers and cross-instance overlapping Web evals need coordination. The navigation warning still needs a proven trigger to fix.
+
+#### Work card: Protect local prompt history from overlapping writes
+- **Problem / tension** — A paused CLI push overwrote a version that another command had reported saving.
+- **Change / decision** — Mutating commands claim the project before opening SQLite. Each save replaces the previous snapshot atomically. A later writer can clear a dead process's lock.
+- **Proof** — Disposable CLI subprocesses exercised a competing add during push, concurrent history reads, recovery after a killed writer, and retry and pull with the original attempt intact. SQLite tests verified that replacement preserves the previous file and that a blocked Windows replacement leaves it intact.
+- **Still broken / unproven** — Web evaluation overlap and the navigation warning remain separate tickets.

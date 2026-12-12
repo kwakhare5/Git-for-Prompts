@@ -10,7 +10,7 @@ import { createSqliteAdapter } from '../db/sqlite.js';
 
 export async function cmdList(): Promise<void> {
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'read');
 
   try {
     const prompts = await adapter.listPrompts();

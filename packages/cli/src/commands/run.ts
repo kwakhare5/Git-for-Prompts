@@ -168,7 +168,7 @@ export async function cmdRun(name: string, options: RunOptions = {}): Promise<vo
   }
 
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
     const prompt = await adapter.getPromptByName(name);

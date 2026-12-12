@@ -37,7 +37,7 @@ export async function cmdTestAdd(name: string, options: TestAddOptions): Promise
   }
 
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
     const prompt = await adapter.getPromptByName(name);

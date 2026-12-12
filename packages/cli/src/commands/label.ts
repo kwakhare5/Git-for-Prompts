@@ -35,7 +35,7 @@ export async function cmdLabel(
   }
 
   const dbPath = getDbPath();
-  const adapter = await createSqliteAdapter(dbPath);
+  const adapter = await createSqliteAdapter(dbPath, 'write');
 
   const rl = options.promptLine
     ? null

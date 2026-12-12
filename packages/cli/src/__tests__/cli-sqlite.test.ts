@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createSqliteAdapter } from '../db/sqlite';
-import { existsSync, unlinkSync, mkdirSync } from 'fs';
+import { closeSync, existsSync, linkSync, openSync, readFileSync, unlinkSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import type { PromptBundle } from '@gfp/core';
@@ -13,10 +13,11 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
     const testDir = join(tmpdir(), `gfp-test-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
     mkdirSync(testDir, { recursive: true });
     testDbPath = join(testDir, 'bundles.db');
-    adapter = await createSqliteAdapter(testDbPath);
+    adapter = await createSqliteAdapter(testDbPath, 'write');
   });
 
   afterEach(() => {
+    adapter.close();
     if (existsSync(testDbPath)) {
       try {
         unlinkSync(testDbPath);
@@ -34,7 +35,7 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
 
   it('keeps a newer save when an older read-only adapter closes', async () => {
     await adapter.createPrompt({ name: 'original' });
-    const reader = await createSqliteAdapter(testDbPath);
+    const reader = await createSqliteAdapter(testDbPath, 'read');
     try {
       expect(await reader.getPromptByName('original')).toBeTruthy();
       await adapter.createPrompt({ name: 'newer save' });
@@ -42,12 +43,38 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
       reader.close();
     }
 
-    const reopened = await createSqliteAdapter(testDbPath);
+    const reopened = await createSqliteAdapter(testDbPath, 'read');
     try {
       expect(await reopened.getPromptByName('newer save')).toBeTruthy();
     } finally {
       reopened.close();
     }
+  });
+
+  it('publishes a new file and leaves the previous snapshot intact', async () => {
+    const before = readFileSync(testDbPath);
+    const oldPath = `${testDbPath}.old`;
+    linkSync(testDbPath, oldPath);
+    try {
+      await adapter.createPrompt({ name: 'new snapshot' });
+      expect(readFileSync(oldPath)).toEqual(before);
+      expect(readFileSync(testDbPath)).not.toEqual(before);
+    } finally {
+      unlinkSync(oldPath);
+    }
+  });
+
+  it.skipIf(process.platform !== 'win32')('preserves the snapshot if an open reader prevents replacement', async () => {
+    const before = readFileSync(testDbPath);
+    const reader = openSync(testDbPath, 'r');
+    try {
+      await expect(adapter.createPrompt({ name: 'blocked save' })).rejects.toThrow(/rename/);
+      expect(readFileSync(testDbPath)).toEqual(before);
+    } finally {
+      closeSync(reader);
+    }
+    await expect(adapter.createPrompt({ name: 'later save' })).rejects.toThrow('A previous save failed');
+    expect(readFileSync(testDbPath)).toEqual(before);
   });
 
   it('creates and retrieves a prompt repository by name and id', async () => {
