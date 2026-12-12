@@ -558,8 +558,8 @@ export function TestsStudio({
               <div className="bg-bg-panel p-3.5">
                 <div className="type-label text-zinc-400">Tokens &amp; time</div>
                 <div className="type-number text-xs text-zinc-200 mt-2">
-                  {formatTokensCount(displayedSummary.totalTokensIn)} in /{' '}
-                  {formatTokensCount(displayedSummary.totalTokensOut)} out
+                  {formatTokensCount(displayedSummary.totalTokensIn, displayedSummary.tokensInPartial)} in /{' '}
+                  {formatTokensCount(displayedSummary.totalTokensOut, displayedSummary.tokensOutPartial)} out
                 </div>
                 <div className="type-number text-xs text-zinc-400 mt-0.5">
                   {formatDurationMs(displayedSummary.totalDurationMs)}

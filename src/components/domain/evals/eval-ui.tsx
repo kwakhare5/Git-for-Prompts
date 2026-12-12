@@ -7,8 +7,9 @@ import type { EvalProviderConfig, ProviderOverrides, SupportedProvider } from '@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 
-export function formatTokensCount(value: number | null | undefined): string {
-  return typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString() : 'unknown';
+export function formatTokensCount(value: number | null | undefined, partial = false): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'unknown';
+  return value.toLocaleString() + (partial ? ' (partial)' : '');
 }
 
 export function formatDurationMs(value: number | null | undefined): string {
@@ -203,23 +204,27 @@ export function CostDurationSummary({
   tokensIn,
   tokensOut,
   durationMs,
+  tokensInPartial,
+  tokensOutPartial,
 }: {
   tokensIn: number | null;
   tokensOut: number | null;
   durationMs: number | null;
+  tokensInPartial?: boolean;
+  tokensOutPartial?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-400">
       <span>
         Tokens in:{' '}
         <span className="type-number text-xs text-zinc-200 font-medium">
-          {formatTokensCount(tokensIn)}
+          {formatTokensCount(tokensIn, tokensInPartial)}
         </span>
       </span>
       <span>
         Tokens out:{' '}
         <span className="type-number text-xs text-zinc-200 font-medium">
-          {formatTokensCount(tokensOut)}
+          {formatTokensCount(tokensOut, tokensOutPartial)}
         </span>
       </span>
       <span>
