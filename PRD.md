@@ -73,7 +73,7 @@ F3. Judge check (`label` and `judge-check`)
 - Consistency checks (2 extra runs per labeled answer):
   - **Order-swap run**: place `Evaluation criteria` *before* `Actual output` in the judge prompt and report flip rate vs. normal order.
   - **Plain repeat run**: re-run the normal judge prompt and report plain repeat flip rate.
-- If the latest judge check has Kappa `< 0.4`, `compare` verdicts print/display a weak-judge warning banner.
+- If the latest judge check with valid agreement pairs for the selected provider and model has Kappa `< 0.4`, `compare` verdicts print/display a weak-judge warning banner.
 
 F4. Find the bad edit (`bisect`)
 - Input: known-good version `G` and bad version `B` on `dev`.

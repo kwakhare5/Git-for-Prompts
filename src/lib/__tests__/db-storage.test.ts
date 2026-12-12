@@ -265,7 +265,7 @@ describe('PostgresStorageAdapter Integration Tests (Real DB)', () => {
     expect(await storageB.listAttempts(v1.id)).toEqual([]);
 
     const concurrentAppends = await Promise.all(Array.from({ length: 6 }, () =>
-      storageA.appendAttempt({ ...insertedAttempts[0], runNumber: 3 })
+      storageA.appendEvaluationAttempt({ ...insertedAttempts[0], runNumber: 3 })
     ));
     expect(concurrentAppends.map((attempt) => attempt.runNumber).sort((a, b) => a - b))
       .toEqual([3, 4, 5, 6, 7, 8]);
