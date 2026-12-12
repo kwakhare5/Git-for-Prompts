@@ -27,6 +27,8 @@ import { consumeNdjsonStream, isAbortError } from './stream-ndjson';
 import { BisectStepRail } from './eval-charts';
 import {
   CostDurationSummary,
+  EvalCallEstimate,
+  type EvalRunPlan,
   ProviderOverridesControl,
   RunsPerCaseInput,
   VerdictBadge,
@@ -35,16 +37,17 @@ import {
 } from './eval-ui';
 
 type BisectStreamEvent =
-  | {
+  | ({
       type: 'start';
       goodVersionNumber: number;
       badVersionNumber: number;
       runsPerCase: number;
       totalDevCases: number;
-    }
+    } & EvalRunPlan)
   | { type: 'status'; message: string; versionNumber: number }
   | { type: 'attempt'; versionNumber: number }
   | { type: 'step'; step: BisectStep }
+  | { type: 'quota'; remainingRuns: number; quotaError: string }
   | { type: 'done'; result: BisectResult; costs?: AttemptCostSummary };
 
 interface BisectStudioProps {
@@ -115,6 +118,7 @@ export function BisectStudio({
   const [overrides, setOverrides] = useState<ProviderOverrides>({});
 
   const [isRunning, setIsRunning] = useState(false);
+  const [plan, setPlan] = useState<EvalRunPlan | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [steps, setSteps] = useState<BisectStep[]>([]);
   const [result, setResult] = useState<BisectResult | null>(null);
@@ -129,6 +133,7 @@ export function BisectStudio({
     if (invalidRange || devCaseCount === 0 || isRunning) return;
 
     setError(null);
+    setPlan(null);
     setResult(null);
     setCosts(null);
     setSteps([]);
@@ -150,13 +155,18 @@ export function BisectStudio({
           ...overrides,
         },
         (event) => {
-          if (event.type === 'status') {
+          if (event.type === 'start') {
+            setPlan(event);
+          } else if (event.type === 'status') {
             setStatusMessage(event.message);
           } else if (event.type === 'step') {
             setSteps((prev) => [...prev, event.step]);
             setStatusMessage(
               `Compared v${event.step.versionA.versionNumber} → v${event.step.versionB.versionNumber}: ${event.step.result.verdict}`
             );
+          } else if (event.type === 'quota') {
+            setError(event.quotaError + ' Remaining attempts in the selected range: up to ' + event.remainingRuns + '.');
+            setStatusMessage(null);
           } else if (event.type === 'done') {
             setResult(event.result);
             setCosts(event.costs ?? null);
@@ -326,6 +336,13 @@ export function BisectStudio({
           value={overrides}
           onChange={setOverrides}
           disabled={isRunning}
+        />
+
+        <EvalCallEstimate
+          upperBound={invalidRange ? 0 : sortedAsc.filter((version) =>
+            version.versionNumber >= goodVersionNumber && version.versionNumber <= badVersionNumber
+          ).length * devCaseCount * runsPerCase}
+          plan={isRunning ? plan : null}
         />
 
         {statusMessage && (
