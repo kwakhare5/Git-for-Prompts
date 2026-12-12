@@ -44,6 +44,10 @@ gitforprompts pull system-prompt
 
 ---
 
+## Local database
+
+Read commands can open and close an existing local database without rewriting it. Run one command that changes the database at a time per project.
+
 ## Evaluation evidence
 
 Run, Compare, and Bisect print the execution and judge settings and estimate new calls. Pass `--provider` and `--model` to override the saved execution settings. Set a separate judge with `--judge-provider` and `--judge-model`. Compare and Bisect require the same resolved models across versions.
