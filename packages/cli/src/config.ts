@@ -1,12 +1,12 @@
 /**
  * Config — .gfp/config.json reader/writer.
  *
- * The CLI stores its configuration in a `.gfp/` directory inside the
- * project root (wherever `gfp init` was run). The config file stores:
- *   - apiKey: for cloud sync (gfp push/pull)
- *   - baseUrl: cloud API base URL
+ * The CLI stores its configuration in a `.gitforprompts/` (or legacy `.gfp/`)
+ * directory inside the project root (wherever `gfp init` was run). The config file stores:
  *   - defaultProvider: AI provider for local evals
  *   - defaultModel: AI model for local evals
+ *   - defaultJudgeProvider: AI judge provider for local evals
+ *   - defaultJudgeModel: AI judge model for local evals
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
@@ -15,8 +15,6 @@ import { join } from 'path';
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface GfpConfig {
-  apiKey?: string;
-  baseUrl: string;
   defaultProvider?: string;
   defaultModel?: string;
   defaultJudgeProvider?: string;
@@ -29,7 +27,6 @@ const GITFORPROMPTS_DIR = '.gitforprompts';
 const LEGACY_GFP_DIR = '.gfp';
 const CONFIG_FILE = 'config.json';
 const DB_FILE = 'bundles.db';
-const DEFAULT_BASE_URL = 'https://gitforprompts.vercel.app';
 
 // ─── Path helpers ────────────────────────────────────────────────────────────
 
@@ -92,7 +89,7 @@ export function initGfpDir(targetDir: string = process.cwd()): string {
 
   const configPath = join(projectDir, CONFIG_FILE);
   if (!existsSync(configPath)) {
-    const defaultConfig: GfpConfig = { baseUrl: DEFAULT_BASE_URL };
+    const defaultConfig: GfpConfig = {};
     writeFileSync(configPath, JSON.stringify(defaultConfig, null, 2), { mode: 0o600 });
   }
 
@@ -104,12 +101,12 @@ export function initGfpDir(targetDir: string = process.cwd()): string {
 export function loadConfig(gfpDir?: string): GfpConfig {
   const configPath = getConfigPath(gfpDir);
   if (!existsSync(configPath)) {
-    return { baseUrl: DEFAULT_BASE_URL };
+    return {};
   }
   try {
     return JSON.parse(readFileSync(configPath, 'utf8')) as GfpConfig;
   } catch {
-    return { baseUrl: DEFAULT_BASE_URL };
+    return {};
   }
 }
 

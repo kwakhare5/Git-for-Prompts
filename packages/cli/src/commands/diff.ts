@@ -2,9 +2,21 @@
  * gitforprompts diff — Compare two versions of a prompt in the terminal.
  */
 
-import { diffVersions } from '@gfp/core';
+import { diffVersions, diffWords, type WordDiffSegment } from '@gfp/core';
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
+
+const TEXT_DIFF_FIELDS = new Set(['systemPrompt', 'userTemplate', 'content']);
+
+function renderWordDiff(segments: WordDiffSegment[]): string {
+  return segments
+    .map((seg) => {
+      if (seg.type === 'added') return `\x1b[32m{+${seg.value}+}\x1b[0m`;
+      if (seg.type === 'removed') return `\x1b[31m[-${seg.value}-]\x1b[0m`;
+      return seg.value;
+    })
+    .join('');
+}
 
 export async function cmdDiff(name: string, v1Str: string, v2Str: string): Promise<void> {
   if (!name || !v1Str || !v2Str) {
@@ -67,16 +79,28 @@ export async function cmdDiff(name: string, v1Str: string, v2Str: string): Promi
       const typeColor = field.type === 'added' ? '32' : field.type === 'removed' ? '31' : '33';
       console.log(`\x1b[${typeColor}m[${field.type.toUpperCase()}]\x1b[0m \x1b[1m${field.field}\x1b[0m`);
 
-      if (field.before !== null) {
-        const lines = field.before.split('\n');
-        for (const line of lines) {
-          console.log(`  \x1b[31m- ${line}\x1b[0m`);
+      if (
+        TEXT_DIFF_FIELDS.has(field.field) &&
+        field.type === 'modified' &&
+        field.before !== null &&
+        field.after !== null
+      ) {
+        const segments = diffWords(field.before, field.after);
+        for (const line of renderWordDiff(segments).split('\n')) {
+          console.log(`  ${line}`);
         }
-      }
-      if (field.after !== null) {
-        const lines = field.after.split('\n');
-        for (const line of lines) {
-          console.log(`  \x1b[32m+ ${line}\x1b[0m`);
+      } else {
+        if (field.before !== null) {
+          const lines = field.before.split('\n');
+          for (const line of lines) {
+            console.log(`  \x1b[31m- ${line}\x1b[0m`);
+          }
+        }
+        if (field.after !== null) {
+          const lines = field.after.split('\n');
+          for (const line of lines) {
+            console.log(`  \x1b[32m+ ${line}\x1b[0m`);
+          }
         }
       }
       console.log('');

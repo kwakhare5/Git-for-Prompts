@@ -17,9 +17,9 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`. No secrets or values.
 
 ## 3. Project rules
-- Data contract: Drizzle ORM in `src/db/schema.ts` (`prompts`, `versions`, `test_cases`, `attempts`, `human_labels`, `judge_checks`, `compare_reports`, `held_out_runs`, `evaluation_leases`, `api_keys`).
+- Data contract: Drizzle ORM in `src/db/schema.ts` (`prompts`, `versions`, `test_cases`, `attempts`, `human_labels`, `judge_checks`, `compare_reports`, `held_out_runs`, `evaluation_leases`).
 - Invariants and gotchas:
-  - Strict Auth & Isolation Guards: Server-action DB mutations assert `getAuthUserId()` (`src/lib/auth.ts`) and scope queries by `ownerId`. `/api/v1/*` routes authenticate Bearer keys via `authenticateApiKey()` (`src/lib/api-auth.ts`). Evaluations use fixed Groq/OpenRouter endpoints or the configured Ollama endpoint.
+  - Strict Auth & Isolation Guards: Server-action DB mutations assert `getAuthUserId()` (`src/lib/auth.ts`) and scope queries by `ownerId`. Evaluations use fixed Groq/OpenRouter endpoints or the configured Ollama endpoint.
   - [2026-08-10] Direct DB mutations bypassed Clerk user context -> Always assert `getAuthUserId()` before querying Drizzle.
   - [2026-08-13] Monaco editor theme flicker on initial load -> Synchronize theme initialization with `next-themes` mount state.
   - [2026-09-04] Prototype function leakage in variable interpolation -> Enforce `Object.hasOwn()` + `typeof === 'string'`.
@@ -40,7 +40,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Specialist skills: `C:\Users\kwakh\.agents\skills\neon-postgres` (Neon/Postgres), `library/stack/vercel-react-best-practices`, `library/ui-and-polish/` (`frontend-ui-engineering`, `accessibility-engineering`), and `library/verify-and-audit/security-audit`.
 
 ## 5. Surfaces and verification
-- Screen or endpoint map: `/#features`, `/#how-it-works`, `/#cli`, `/#faq`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/api-keys`, `/dashboard/prompts/[id]` (`edit`, `diff`, `tests`, `compare`, `judge-check`, `bisect`), `/api/v1/prompts`, `/api/status`.
+- Screen or endpoint map: `/#features`, `/#how-it-works`, `/#cli`, `/#faq`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/prompts/[id]` (`edit`, `diff`, `tests`, `compare`, `judge-check`, `bisect`), `/api/evals/*`, `/api/status`.
 - Verification skills (project-only): `.agents/skills/full-verify` (test → lint → tsc → build → production E2E on :3100, local Postgres only) and `.agents/skills/visual-verify` (Playwright screenshots at 1440/390 with measured h1/overflow/44px/font checks).
 - Done check: passing unit, integration & security tests (`pnpm test`), `pnpm lint`, `pnpm exec tsc --noEmit`, and successful build (`pnpm build`); E2E via `playwright.prod.config.ts` after a build.
 
@@ -49,9 +49,9 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 
 ## 7. Folder map
 - `src/db/`: Drizzle ORM schema and migrations (`src/db/schema.ts`).
-- `src/lib/actions/`: Server actions for prompt mutations, versions, test cases, labels, and API keys (`prompts.ts`, `versions.ts`, `test-cases.ts`, `labels.ts`, `api-keys.ts`).
-- `src/lib/`: Auth (`auth.ts`, `api-auth.ts`), eval server orchestration (`eval-server.ts`, `ai-provider.ts`, `db-storage.ts`), rate limiting (`rate-limit.ts`), validation (`validations.ts`).
-- `src/components/`: UI components (`domain/dashboard`, `domain/prompts`, `domain/evals`, `domain/diff`, `domain/api-keys`, `layout`, `website` incl. `hero-eval-preview.tsx`, `auth`).
+- `src/lib/actions/`: Server actions for prompt mutations, versions, test cases, and labels (`prompts.ts`, `versions.ts`, `test-cases.ts`, `labels.ts`).
+- `src/lib/`: Auth (`auth.ts`), eval server orchestration (`eval-server.ts`, `ai-provider.ts`, `db-storage.ts`), rate limiting (`rate-limit.ts`), validation (`validations.ts`).
+- `src/components/`: UI components (`domain/dashboard`, `domain/prompts`, `domain/evals`, `domain/diff`, `layout`, `website` incl. `hero-eval-preview.tsx`, `auth`).
 - `packages/core/`: `@gfp/core` shared logic.
 - `packages/cli/`: `gitforprompts` CLI tool.
 - `.agents/skills/`: Project-only verification skills (`full-verify`, `visual-verify`).
@@ -70,7 +70,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - `DESIGN.md`: Visual design specifications and tokens.
 - `README.md`: Public repo documentation and setup guide.
 - `JOURNAL.md`: Work log and proofs.
-- `docs/api-security-matrix.md`, `docs/threat-model.md` & `docs/f8-study.md`: Security boundaries, threat model, and F8 study measurements.
+- `docs/api-security-matrix.md`, `docs/threat-model.md` & `docs/f8-study.md`: Security boundaries, threat model, and Grocer study measurements.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

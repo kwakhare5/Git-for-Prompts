@@ -17,7 +17,7 @@
 
 ---
 
-A local-first prompt version control CLI and web studio for single-turn AI prompts. Version prompt templates alongside model parameters, run repeat evaluations, calibrate your AI judge against human labels, and bisect regressions.
+A local-first prompt version control CLI and web studio for single-turn AI prompts. Version prompt templates alongside model parameters, run repeat evaluations, calibrate your AI judge against labelled outputs, and bisect regressions.
 
 Live demo: [gitforprompts.vercel.app](https://gitforprompts.vercel.app) — portfolio project and resume demo, not a public SaaS.
 
@@ -29,8 +29,8 @@ Live demo: [gitforprompts.vercel.app](https://gitforprompts.vercel.app) — port
 - **Local-First CLI (`gitforprompts`)**: Stores versions, test cases, attempts, and labels in `.gitforprompts/bundles.db` via WebAssembly SQLite (`sql.js`). Groq and OpenRouter evaluations send requests to those providers.
 - **Repeat-N Evals & Error Isolation**: Runs each case `N` times (`-n 5`), stores every attempt separately, and logs API/judge failures as `error` (excluded from pass rates; `>10%` errors marked `UNRELIABLE`).
 - **Bootstrap Version Comparison**: Runs 2,000 paired case-level bootstrap resamples (`95%` CI) and reports `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`.
-- **Judge Calibration & 50/50 Split Guard**: Measures agreement and Cohen's Kappa against human labels, and measures judge consistency with order-swap and repeat checks. The split reserves half the cases for held-out evaluations.
-- **Regression Bisect & Cloud Sync**: Searches version history on `dev` and shows a word diff when the comparisons identify a bad edit. Sync prompt versions between the local CLI and web studio with a scoped API key.
+- **Judge Calibration & 50/50 Split Guard**: Measures agreement and Cohen's Kappa against labelled outputs, and checks judge consistency with order-swap testing. The split reserves half the cases for held-out evaluations.
+- **Regression Bisect & Cost Tracking**: Searches version history on `dev` and shows a word diff when comparisons identify a bad edit, while recording token counts and latency per attempt.
 
 ---
 
@@ -91,14 +91,6 @@ Compare requires at least 10 paired cases and 90% coverage for a decisive verdic
 
 The CLI allows one writer per project. The web studio allows one active evaluation per prompt across Run, Compare, Bisect, and Judge Check. Retry after the active command finishes to reuse compatible saved attempts.
 
-Cloud sync (optional):
-
-```bash
-node packages/cli/dist/index.js auth gfp_live_your_api_key
-node packages/cli/dist/index.js push grocer-router
-node packages/cli/dist/index.js pull grocer-router
-```
-
 ---
 
 ## Environment Variables
@@ -141,19 +133,19 @@ Build `@gfp/core` before running tests or type checks after a fresh checkout or 
 ```text
 ├── packages/core/       # @gfp/core shared bundle, diff, stats, eval, and bisect engine
 ├── packages/cli/        # gitforprompts CLI + local sql.js SQLite storage
-├── src/                 # Next.js studio app, API routes (/api/v1/*, /api/evals/*), Drizzle schema
-├── studies/             # Real-world prompt datasets & version bundles (grocer/, cfpb/)
+├── src/                 # Next.js studio app, eval routes (/api/evals/*), Drizzle schema
+├── studies/             # Grocer router dataset & version bundles (grocer/)
 ├── docs/                # api-security-matrix.md, threat-model.md, f8-study.md
 └── e2e/                 # Playwright E2E specs
 ```
 
 ---
 
-## Case Studies (`F8`) & Prior Art
+## Grocer Router Study & Prior Art
 
-All three initial comparisons on 20 dev cases returned `CAN'T TELL` at three repeats per case. The smaller Grocer smoke check caught v9 routing a reorder as chat, with one provider rate limit on v8. An assistant review of 20 saved Grocer dev answers marked 19 pass and one fail for the same routing error.
+In the recorded Grocer router study, `v8` passed `60 / 60` dev attempts (`100.0%`) and `v9` (planted regression) passed `55 / 58` valid dev attempts (`94.8%`, `2` errors), yielding `CAN'T TELL` (`-5.0` pts, `95%` CI `-15.0` to `0.0`). On rerun, `compare v1 -> v8` returned `BETTER` (`+20.0` pts, CI `+6.7` to `+36.7`), `v8` held-out passed `56 / 56` valid attempts (`4 / 60` errors), and `judge-check` on `20` blind-labelled outputs scored `100.0%` agreement (`1.000` kappa, `0.0%` order-swap flip). A separate 10-case smoke check caught `v9` routing a reorder as `chat`.
 
-Human calibration and a comparison on fresh held-out cases remain open. The report includes earlier held-out results, sample sizes, provider errors, and prior art. [F8 study report](docs/f8-study.md)
+Evaluating `v2`–`v7` and `v10`, a paired held-out comparison, and `40` self-labelled outputs remain for Phase 2. [Grocer study report](docs/f8-study.md)
 
 ---
 

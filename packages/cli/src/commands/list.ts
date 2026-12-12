@@ -23,11 +23,7 @@ export async function cmdList(): Promise<void> {
     console.log(`\x1b[1m${prompts.length} prompt(s)\x1b[0m\n`);
 
     for (const p of prompts) {
-      const cloud = p.cloudPromptId
-        ? `\x1b[32m☁ synced\x1b[0m`
-        : `\x1b[90m○ local only\x1b[0m`;
-
-      console.log(`  \x1b[33m${p.name}\x1b[0m  ${cloud}`);
+      console.log(`  \x1b[33m${p.name}\x1b[0m`);
 
       if (p.currentVersionId) {
         console.log(`  \x1b[90mUpdated: ${p.updatedAt}\x1b[0m`);

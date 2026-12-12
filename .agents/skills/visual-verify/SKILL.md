@@ -16,7 +16,7 @@ did not run, say it did not run.
 
 ## Routes (all of them, both widths)
 
-`/`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/api-keys`, plus the prompt
+`/`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, plus the prompt
 studio routes (`/dashboard/prompts/<id>`, `/edit`, `/diff`, `/tests`, `/compare`, `/judge-check`,
 `/bisect`) when signed in (`shoot.mjs` captures the core routes and studio eval tabs).
 
@@ -33,7 +33,7 @@ Widths: **1440x900** desktop and **390x844** mobile, full-page screenshots.
    (DESIGN.md §3: no 9/10/11px text).
 5. **Fonts.** Body/UI text renders Plus Jakarta Sans; display headings (`.type-display`,
    `.type-h1`, `.type-h2`, `.font-serif`) render Instrument Serif; system mono appears only
-   inside `code`/`pre`/API keys/Monaco. Studio page titles (`.type-page-title`) are sans by design.
+   inside `code`/`pre`/Monaco. Studio page titles (`.type-page-title`) are sans by design.
 6. **No uppercase-tracked labels.** No visible UI text with `text-transform: uppercase` and a
    positive `letter-spacing` (DESIGN.md §3: sentence case, no tracking).
 

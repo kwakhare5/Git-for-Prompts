@@ -24,7 +24,6 @@ import {
   FolderGit2,
   GitBranch,
   GitCompare,
-  Key,
   LayoutDashboard,
   PlusCircle,
   ShieldCheck,
@@ -111,7 +110,6 @@ export function DashboardSidebar({
   const navItems = [
     { label: 'Prompts', href: '/dashboard', icon: LayoutDashboard, iconClass: 'text-blue-300' },
     { label: 'Create prompt', href: '/dashboard/new', icon: PlusCircle, iconClass: 'text-emerald-300' },
-    { label: 'API keys', href: '/dashboard/api-keys', icon: Key, iconClass: 'text-yellow-300' },
   ];
 
   return (
@@ -433,17 +431,6 @@ export function DashboardShell({
                 <span>Create prompt</span>
                 <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
                   /dashboard/new
-                </span>
-              </CommandItem>
-              <CommandItem
-                value="API keys credentials"
-                onSelect={() => handleJump('/dashboard/api-keys')}
-                className="min-h-11 px-3 rounded-lg cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
-              >
-                <Key className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span>API keys</span>
-                <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
-                  /dashboard/api-keys
                 </span>
               </CommandItem>
             </CommandGroup>

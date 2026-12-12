@@ -3,7 +3,7 @@
 import { getAuthUserId } from '@/lib/auth';
 import { db } from '@/db';
 import { prompts } from '@/db/schema';
-import { createPromptSchema, updatePromptSchema, deletePromptSchema } from '@/lib/validations';
+import { createPromptSchema, deletePromptSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
 import { eq, and } from 'drizzle-orm';
 import { handleActionError } from '@/lib/action-error';
@@ -28,29 +28,6 @@ export async function createPrompt(input: unknown) {
     return prompt;
   } catch (err) {
     handleActionError(err, 'Failed to create prompt');
-  }
-}
-
-export async function updatePrompt(promptId: string, input: unknown) {
-  const userId = await getAuthUserId();
-  if (!userId) throw new Error('Unauthorized');
-
-  try {
-    const validated = updatePromptSchema.parse(input);
-
-    const [updated] = await db
-      .update(prompts)
-      .set({ ...validated, updatedAt: new Date() })
-      .where(and(eq(prompts.id, promptId), eq(prompts.ownerId, userId)))
-      .returning();
-
-    if (!updated) throw new Error('Prompt not found or access denied');
-
-    revalidatePath('/dashboard');
-    revalidatePath(`/dashboard/prompts/${promptId}`);
-    return updated;
-  } catch (err) {
-    handleActionError(err, 'Failed to update prompt');
   }
 }
 

@@ -16,12 +16,9 @@
  *   gitforprompts split <name>                   Split test cases 50/50 dev/held-out
  *   gitforprompts run <name> [options]           Run repeat-N evals locally
  *   gitforprompts compare <name> <vA> <vB>       Bootstrap verdict between two versions
- *   gitforprompts label <name> [version]         Interactive human labeling (p/f/s/q)
- *   gitforprompts judge-check <name>             Measure judge Kappa & flip rates
+ *   gitforprompts label <name> [version]         Label saved outputs (p/f/s/q)
+ *   gitforprompts judge-check <name>             Measure judge Kappa & order-swap flip rate
  *   gitforprompts bisect <name> <goodV> <badV>   Isolate the edit that caused a regression
- *   gitforprompts auth <api-key>                 Save API key for cloud sync
- *   gitforprompts push <name>                    Sync local → cloud
- *   gitforprompts pull <name>                    Sync cloud → local
  */
 
 import { Command } from 'commander';
@@ -30,9 +27,6 @@ import { cmdAdd } from './commands/add.js';
 import { cmdList } from './commands/list.js';
 import { cmdHistory } from './commands/history.js';
 import { cmdDiff } from './commands/diff.js';
-import { cmdAuth } from './commands/auth.js';
-import { cmdPush } from './commands/push.js';
-import { cmdPull } from './commands/pull.js';
 import { cmdTestAdd } from './commands/test-add.js';
 import { cmdTestImport } from './commands/test-import.js';
 import { cmdSplit } from './commands/split.js';
@@ -106,17 +100,6 @@ program
   .description('Compare two versions of a prompt')
   .action(async (name: string, v1: string, v2: string) => {
     await cmdDiff(name, v1, v2);
-  });
-
-// ─── auth ────────────────────────────────────────────────────────────────────
-
-program
-  .command('auth')
-  .argument('<api-key>', 'Your API key (starting with gfp_live_*)')
-  .description('Save API key for cloud sync (gitforprompts push/pull)')
-  .option('-u, --url <base>', 'Custom base URL for the cloud API')
-  .action((apiKey: string, options) => {
-    cmdAuth(apiKey, options);
   });
 
 // ─── test-add ────────────────────────────────────────────────────────────────
@@ -205,7 +188,7 @@ program
   .command('label')
   .argument('<name>', 'Prompt name')
   .argument('[version]', 'Optional version number to filter saved outputs')
-  .description('Interactively label saved model outputs as pass/fail (p/f/s/q)')
+  .description('Label saved model outputs as pass/fail (p/f/s/q)')
   .action(async (name: string, version?: string) => {
     await cmdLabel(name, version);
   });
@@ -215,7 +198,7 @@ program
 program
   .command('judge-check')
   .argument('<name>', 'Prompt name')
-  .description('Check AI judge agreement (Cohen\'s Kappa) and flip rates against human labels')
+  .description('Check AI judge agreement (Cohen\'s Kappa) and order-swap flip rate against labelled outputs')
   .option('--provider <provider>', 'Fallback provider if --judge-provider is omitted')
   .option('--model <model>', 'Fallback model if --judge-model is omitted')
   .option('--api-key <key>', 'Fallback API key if --judge-api-key is omitted')
@@ -245,27 +228,6 @@ program
   .option('--concurrency <number>', 'Max concurrent test evaluations')
   .action(async (name: string, goodV: string, badV: string, options) => {
     await cmdBisect(name, goodV, badV, options);
-  });
-
-// ─── push / pull ─────────────────────────────────────────────────────────────
-
-program
-  .command('push')
-  .argument('<name>', 'Prompt name')
-  .description('Sync latest local bundle to cloud')
-  .option('--cloud-id <id>', 'Target a specific cloud prompt ID (bypasses name lookup)')
-  .option('-m, --message <msg>', 'Override commit message for this push')
-  .action(async (name: string, options) => {
-    await cmdPush(name, options);
-  });
-
-program
-  .command('pull')
-  .argument('<name>', 'Prompt name')
-  .description('Sync latest cloud version to local')
-  .option('--cloud-id <id>', 'Target a specific cloud prompt ID (bypasses name lookup)')
-  .action(async (name: string, options) => {
-    await cmdPull(name, options);
   });
 
 // ─── parse ───────────────────────────────────────────────────────────────────

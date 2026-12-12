@@ -36,11 +36,6 @@ gitforprompts compare system-prompt 1 2 -n 5 --split dev
 gitforprompts label system-prompt
 gitforprompts judge-check system-prompt
 gitforprompts bisect system-prompt 1 2 -n 5
-
-# Connect and sync with the Cloud Dashboard
-gitforprompts auth gfp_live_your_api_key
-gitforprompts push system-prompt
-gitforprompts pull system-prompt
 ```
 
 ---
@@ -57,7 +52,7 @@ Run, Compare, and Bisect print the execution and judge settings and estimate new
 
 Rerun the same command after quota resets. It reuses compatible successful attempts and fills failed or missing work. Use `--fresh` to intentionally start a new batch. Earlier attempts stay in history.
 
-Compare requires at least 10 paired cases and 90% coverage for a decisive verdict. Save held-out cases for the final check. Judge calibration uses labels you assign to saved outputs.
+Compare requires at least 10 paired cases and 90% coverage for a decisive verdict. Save held-out cases for the final check. Judge calibration uses labelled outputs you assign.
 
 ## Commands
 
@@ -73,12 +68,9 @@ Compare requires at least 10 paired cases and 90% coverage for a decisive verdic
 | `gitforprompts split <name>` | Split test cases 50/50 into `dev` and `held_out` |
 | `gitforprompts run <name>` | Run repeat-N evaluations against dev or held-out cases |
 | `gitforprompts compare <name> <vA> <vB>` | Compare two versions with a paired bootstrap and exit nonzero on `WORSE` or `UNRELIABLE` |
-| `gitforprompts label <name> [version]` | Interactive human pass/fail/skip labeling (`p/f/s/q`) |
-| `gitforprompts judge-check <name>` | Measure judge agreement (Cohen's Kappa) and flip rates |
+| `gitforprompts label <name> [version]` | Interactive pass/fail/skip output labelling (`p/f/s/q`) |
+| `gitforprompts judge-check <name>` | Measure judge agreement (Cohen's Kappa) and order-swap flip rate |
 | `gitforprompts bisect <name> <goodV> <badV>` | Binary-search prompt history to isolate regressions |
-| `gitforprompts auth <api-key>` | Save API key for cloud synchronization |
-| `gitforprompts push <name>` | Push local prompt bundle to the cloud platform |
-| `gitforprompts pull <name>` | Pull cloud prompt to local SQLite repository |
 
 ---
 

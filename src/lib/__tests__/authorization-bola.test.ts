@@ -3,9 +3,8 @@ import * as authModule from '@/lib/auth';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { updatePrompt, deletePrompt } from '@/lib/actions/prompts';
+import { deletePrompt } from '@/lib/actions/prompts';
 import { createVersion, restoreVersion } from '@/lib/actions/versions';
-import { deleteApiKey, generateApiKey } from '@/lib/actions/api-keys';
 
 // Only mock next/cache to prevent context errors during tests
 vi.mock('next/cache', () => ({
@@ -18,7 +17,6 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
 
   let promptBId: string;
   let versionBId: string;
-  let apiKeyBId: string;
 
   beforeAll(async () => {
     // 1. Seed User B real assets in PostgreSQL
@@ -47,18 +45,6 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
       .update(schema.prompts)
       .set({ currentVersionId: versionBId })
       .where(eq(schema.prompts.id, promptBId));
-
-    const [apiKeyB] = await db
-      .insert(schema.apiKeys)
-      .values({
-        name: 'Key B',
-        ownerId: USER_B,
-        keyPrefix: 'gfp_live_',
-        keyHash: `hash_b_${Date.now()}`,
-        keyLookupHash: `lookup_b_${Date.now()}`,
-      })
-      .returning();
-    apiKeyBId = apiKeyB.id;
   });
 
   afterAll(async () => {
@@ -66,9 +52,6 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
     if (promptBId) {
       await db.delete(schema.versions).where(eq(schema.versions.promptId, promptBId));
       await db.delete(schema.prompts).where(eq(schema.prompts.id, promptBId));
-    }
-    if (apiKeyBId) {
-      await db.delete(schema.apiKeys).where(eq(schema.apiKeys.id, apiKeyBId));
     }
   });
 
@@ -79,17 +62,9 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
   it('rejects unauthenticated attempts across all actions', async () => {
     vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(null);
 
-    await expect(updatePrompt(promptBId, { name: 'Hacked' })).rejects.toThrow('Unauthorized');
     await expect(deletePrompt({ promptId: promptBId })).rejects.toThrow('Unauthorized');
     await expect(createVersion({ promptId: promptBId, content: 'hacked' })).rejects.toThrow('Unauthorized');
     await expect(restoreVersion({ promptId: promptBId, versionId: versionBId })).rejects.toThrow('Unauthorized');
-    await expect(generateApiKey({ name: 'Blocked' })).rejects.toThrow('Unauthorized');
-    await expect(deleteApiKey({ id: apiKeyBId })).rejects.toThrow('Unauthorized');
-  });
-
-  it('rejects User A attempting to update User B prompt', async () => {
-    vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
-    await expect(updatePrompt(promptBId, { name: 'Renamed by A' })).rejects.toThrow();
   });
 
   it('rejects User A attempting to delete User B prompt', async () => {
@@ -105,10 +80,5 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
   it('rejects User A attempting to restore version for User B prompt', async () => {
     vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
     await expect(restoreVersion({ promptId: promptBId, versionId: versionBId })).rejects.toThrow();
-  });
-
-  it('rejects User A attempting to delete User B API key', async () => {
-    vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
-    await expect(deleteApiKey({ id: apiKeyBId })).rejects.toThrow();
   });
 });

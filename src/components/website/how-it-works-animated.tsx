@@ -28,9 +28,9 @@ const STEPS = [
   {
     step: '03',
     title: 'Calibrate the judge',
-    summary: 'Hand-label saved outputs, then measure judge agreement and flip rates.',
+    summary: 'Label saved outputs, then measure judge agreement and order-swap flips.',
     cmd: 'gitforprompts label grocer-router',
-    outcome: "Then run judge-check to measure Cohen's κ and check order-swap and repeat flips",
+    outcome: "Then run judge-check to measure Cohen's κ and check order-swap flips",
     dotClass: 'bg-orange-300',
     topBarActive: 'bg-orange-400/70',
     badgeActive: 'border-orange-400/40 bg-bg-card text-orange-200',

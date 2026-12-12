@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FolderGit2,
-  Key,
   LayoutDashboard,
   Lock,
   PlusCircle,
@@ -17,35 +16,35 @@ import { AttemptStackBar } from '@/components/domain/evals/eval-charts';
 const REPLICA_KPIS = [
   {
     label: 'Dev pass rate',
-    value: '50%',
+    value: '94.8%',
     tone: 'text-emerald-300',
     icon: CheckCircle2,
     iconTone: 'text-emerald-400',
-    sub: '59 / 118 valid dev attempts',
+    sub: '55 / 58 valid attempts',
   },
   {
     label: 'Judge Kappa',
-    value: '0.46',
-    tone: 'text-orange-300',
+    value: '1.00',
+    tone: 'text-emerald-300',
     icon: ShieldCheck,
     iconTone: 'text-orange-400',
-    sub: 'CFPB · 20 assistant labels',
+    sub: 'Grocer v9 · 20 labelled outputs',
   },
   {
     label: 'Held-out passes',
-    value: '31 / 59',
+    value: '56 / 56',
     tone: 'text-yellow-300',
     icon: Lock,
     iconTone: 'text-yellow-300',
-    sub: 'CFPB v4 rerun · reused cases',
+    sub: 'Grocer v8 · 4 provider errors',
   },
   {
     label: 'Dev attempts',
-    value: '120',
+    value: '60',
     tone: 'text-zinc-100',
     icon: Activity,
     iconTone: 'text-purple-300',
-    sub: '222,890 tokens',
+    sub: '123,796 tokens',
   },
 ] as const;
 
@@ -60,25 +59,15 @@ const REPLICA_PROMPTS = [
     verdict: "CAN'T TELL",
     verdictClass: 'bg-zinc-500/10 border-white/15 text-zinc-200',
   },
-  {
-    id: 'cfpb-triage',
-    description: 'Routes consumer finance complaints into product queues',
-    version: 'v4',
-    passed: 4,
-    failed: 56,
-    errors: 0,
-    verdict: "CAN'T TELL",
-    verdictClass: 'bg-zinc-500/10 border-white/15 text-zinc-200',
-  },
 ] as const;
 
 const STUDIO_TABS = [
-  { num: '1', name: 'Overview', detail: 'Versions & API snippet', tone: 'text-zinc-100' },
+  { num: '1', name: 'Overview', detail: 'Versions & diffs', tone: 'text-zinc-100' },
   { num: '2', name: 'Editor', detail: 'Prompt & model config', tone: 'text-blue-300' },
   { num: '3', name: 'Diff', detail: 'Version comparison', tone: 'text-purple-300' },
   { num: '4', name: 'Tests', detail: 'Import, split & repeat runs', tone: 'text-emerald-300' },
   { num: '5', name: 'Compare', detail: 'Score gap and 95% interval', tone: 'text-red-300' },
-  { num: '6', name: 'Judge Check', detail: 'Human labels & κ score', tone: 'text-orange-300' },
+  { num: '6', name: 'Judge Check', detail: 'Labelled outputs & κ score', tone: 'text-orange-300' },
   { num: '7', name: 'Bisect', detail: 'Search for the bad edit', tone: 'text-yellow-300' },
 ] as const;
 
@@ -92,7 +81,7 @@ export function HeroEvalPreview() {
       <div
         inert
         role="img"
-        aria-label="Dashboard preview with historical Grocer and CFPB study results"
+        aria-label="Dashboard preview with historical Grocer router study results"
         className="rounded-2xl border border-white/10 bg-bg-page overflow-hidden select-none shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)]"
       >
         {/* Browser Chrome */}
@@ -151,16 +140,12 @@ export function HeroEvalPreview() {
                   <PlusCircle className="w-4 h-4 text-emerald-300 shrink-0" strokeWidth={1.5} />
                   <span>Create prompt</span>
                 </div>
-                <div className="flex items-center gap-2.5 px-3 h-9 rounded-lg text-zinc-300">
-                  <Key className="w-4 h-4 text-yellow-300 shrink-0" strokeWidth={1.5} />
-                  <span>API keys</span>
-                </div>
               </div>
 
               <div className="pt-4 border-t border-white/10 space-y-1.5">
                 <div className="flex items-center justify-between px-2 type-label text-zinc-400">
                   <span>Saved prompts</span>
-                  <span className="type-number text-xs">2</span>
+                  <span className="type-number text-xs">1</span>
                 </div>
                 {REPLICA_PROMPTS.map((item, idx) => (
                   <div
@@ -232,7 +217,7 @@ export function HeroEvalPreview() {
                 <div>
                   <div className="type-page-title text-zinc-100">Prompts</div>
                   <div className="type-small text-zinc-400 mt-0.5">
-                    Historical results from the Grocer and CFPB studies.
+                    Historical results from the Grocer router study.
                   </div>
                 </div>
                 <span className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-primary border border-blue-400/35 text-white type-small font-semibold shrink-0 w-fit">

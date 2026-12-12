@@ -24,7 +24,7 @@ interface DashboardOverviewProps {
 
 function getKappaSubtitle(kappa: number | null): { text: string; tone: string } {
   if (kappa === null) {
-    return { text: 'Needs ~40 hand labels', tone: 'text-zinc-400' };
+    return { text: 'Needs ~40 labelled outputs', tone: 'text-zinc-400' };
   }
   const meta = getKappaDisplayMeta(kappa);
   return { text: meta.rangeLabel, tone: meta.textClass };

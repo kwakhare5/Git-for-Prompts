@@ -34,6 +34,6 @@ export async function saveHumanLabel(input: unknown) {
     revalidatePath(`/dashboard/prompts/${validated.promptId}/judge-check`);
     return saved;
   } catch (err) {
-    handleActionError(err, 'Failed to save human label');
+    handleActionError(err, 'Failed to save label');
   }
 }

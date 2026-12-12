@@ -1,6 +1,6 @@
 /**
  * gitforprompts judge-check — Measure AI judge agreement (Cohen's Kappa) and consistency
- * (order-swap & plain repeat flip rates) against human labels.
+ * (order-swap flip rate) against labelled outputs.
  */
 
 import {
@@ -81,7 +81,7 @@ export async function cmdJudgeCheck(
     const labels = await adapter.listHumanLabelsForPrompt(prompt.id);
     if (labels.length === 0) {
       console.error(
-        `\x1b[31mError:\x1b[0m No human labels found for "${name}". Run \`gitforprompts label ${name}\` first.`
+        `\x1b[31mError:\x1b[0m No labelled outputs found for "${name}". Run \`gitforprompts label ${name}\` first.`
       );
       process.exitCode = 1;
       return;
@@ -102,7 +102,6 @@ export async function cmdJudgeCheck(
 
     const agreementPairs: JudgeAgreementPair[] = [];
     const swapPairs: FlipRatePair[] = [];
-    const repeatPairs: FlipRatePair[] = [];
     const tokenIns: Array<number | null> = [];
     const tokenOuts: Array<number | null> = [];
     const durations: Array<number | null> = [];
@@ -113,7 +112,7 @@ export async function cmdJudgeCheck(
       const tc = testCaseMap.get(entry.attempt.testCaseId);
       if (!tc || entry.attempt.actualOutput === null) continue;
 
-      const { normal, orderSwap, repeat } = await evaluateJudgeCalibrationItem({
+      const { normal, orderSwap } = await evaluateJudgeCalibrationItem({
         inputText: tc.inputText,
         actualOutput: entry.attempt.actualOutput,
         expectedCriteria: tc.expectedCriteria,
@@ -123,7 +122,7 @@ export async function cmdJudgeCheck(
       });
 
       firstJudgeError ??= normal.errorMessage;
-      for (const res of [normal, orderSwap, repeat]) {
+      for (const res of [normal, orderSwap]) {
         tokenIns.push(res.tokensIn);
         tokenOuts.push(res.tokensOut);
         durations.push(res.durationMs);
@@ -131,7 +130,6 @@ export async function cmdJudgeCheck(
 
       agreementPairs.push({ human: entry.label, judge: normal.status });
       swapPairs.push({ baseline: normal.status, comparison: orderSwap.status });
-      repeatPairs.push({ baseline: normal.status, comparison: repeat.status });
     }
 
     if (agreementPairs.length === 0) {
@@ -151,7 +149,6 @@ export async function cmdJudgeCheck(
       return;
     }
     const swapFlip = computeFlipRate(swapPairs);
-    const repeatFlip = computeFlipRate(repeatPairs);
 
     const totalTokensIn = sumNullable(tokenIns);
     const totalTokensOut = sumNullable(tokenOuts);
@@ -164,7 +161,7 @@ export async function cmdJudgeCheck(
       rawAgreement: agreement.rawAgreement,
       cohensKappa: agreement.cohensKappa,
       orderSwapFlipRate: swapFlip.flipRate,
-      repeatFlipRate: repeatFlip.flipRate,
+      repeatFlipRate: 0,
       tokensIn: totalTokensIn,
       tokensOut: totalTokensOut,
       durationMs: totalDurationMs,
@@ -179,7 +176,6 @@ export async function cmdJudgeCheck(
       `Agreement sample:    ${agreement.sampleSize} valid pairs · ${agreement.errorCount} excluded for judge errors`
     );
     console.log(`Order-swap flip rate: ${formatFlipRate(swapFlip)}`);
-    console.log(`Repeat flip rate:     ${formatFlipRate(repeatFlip)}`);
 
     if (agreement.cohensKappa < 0.4) {
       console.log(

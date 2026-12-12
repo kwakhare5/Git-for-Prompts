@@ -1,17 +1,12 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { DEFAULT_GROQ_EXECUTION_MODEL, type PromptBundle } from '@gfp/core';
 import { PromptReadOnlyViewer } from './prompt-read-only-viewer';
 import { VersionHistory } from './version-history';
 import { DeletePromptButton } from './delete-prompt-button';
-import { Copy, Check, Code } from 'lucide-react';
 import type { InferSelectModel } from 'drizzle-orm';
 import type { versions } from '@/db/schema';
-
-const emptySubscribe = () => () => {};
-const getOrigin = () => window.location.origin;
-const getSSROrigin = () => '';
 
 type Version = InferSelectModel<typeof versions>;
 
@@ -29,25 +24,10 @@ export function PromptDetailClient({
   initialActiveVersionId,
 }: PromptDetailClientProps) {
   const [selectedId, setSelectedId] = useState(initialActiveVersionId);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [copiedCurl, setCopiedCurl] = useState(false);
-  const origin = useSyncExternalStore(emptySubscribe, getOrigin, getSSROrigin);
 
   const activeVersion = versions.find((v) => v.id === selectedId) ?? versions[0];
   const bundle = (activeVersion?.bundle as PromptBundle | null) ?? null;
   const modelConfig = bundle?.modelConfig;
-
-  const curlSnippet = `curl -X GET "${origin}/api/v1/prompts/${promptId}/latest" \\\n  -H "Authorization: Bearer gfp_live_YOUR_KEY"`;
-
-  async function handleCopyCurl() {
-    try {
-      await navigator.clipboard.writeText(curlSnippet);
-      setCopiedCurl(true);
-      setTimeout(() => setCopiedCurl(false), 2000);
-    } catch {
-      setActionError('Unable to copy cURL command');
-    }
-  }
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start font-sans">
@@ -63,11 +43,6 @@ export function PromptDetailClient({
       </div>
 
       <div className="flex flex-col gap-4 font-sans panel p-4 md:p-5 min-w-0">
-        {actionError && (
-          <p role="alert" className="type-small text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg p-3">
-            {actionError}
-          </p>
-        )}
 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 font-sans">
@@ -120,29 +95,6 @@ export function PromptDetailClient({
             </div>
           </div>
         )}
-
-        <div className="pt-3 border-t border-white/10 space-y-2 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="type-label text-zinc-400 flex items-center gap-1.5">
-              <Code className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.5} /> Fetch via API (cURL)
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyCurl}
-              className="type-small text-blue-300 hover:text-blue-200 font-semibold cursor-pointer inline-flex items-center gap-1 min-h-11 md:min-h-8 px-2"
-            >
-              {copiedCurl ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.5} />
-              ) : (
-                <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
-              )}
-              <span>{copiedCurl ? 'Copied' : 'Copy'}</span>
-            </button>
-          </div>
-          <pre className="bg-bg-panel p-3 border border-white/10 rounded-lg text-zinc-200 type-small leading-relaxed overflow-x-auto whitespace-pre-wrap break-all font-mono">
-            {curlSnippet}
-          </pre>
-        </div>
 
         <div className="pt-3 border-t border-white/10">
           <DeletePromptButton promptId={promptId} />

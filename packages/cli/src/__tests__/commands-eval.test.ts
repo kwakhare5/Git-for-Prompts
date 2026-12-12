@@ -905,7 +905,7 @@ describe('label and judge-check commands', () => {
     });
 
     expect(process.exitCode).toBeUndefined();
-    expect(fetchFake.calls).toHaveLength(12); // 4 labeled * 3 judge calls
+    expect(fetchFake.calls).toHaveLength(8); // 4 labeled * 2 judge calls
 
     const out = plainLogs(capture);
     expect(out).toContain('Only 4 labeled attempt(s)');
@@ -913,8 +913,8 @@ describe('label and judge-check commands', () => {
     expect(out).toContain("Cohen's Kappa:       1.000 (very good)");
     expect(out).toContain('Agreement sample:    3 valid pairs · 1 excluded for judge errors');
     expect(out).toContain('Order-swap flip rate: 50.0% (1/2) · 2 excluded for judge errors');
-    expect(out).toContain('Repeat flip rate:     0.0% (0/3) · 1 excluded for judge errors');
-    expect(out).toMatch(/tokens:.*120.*partial.*35.*partial/i);
+    expect(out).not.toContain('Repeat flip rate');
+    expect(out).toMatch(/tokens:.*75.*partial.*20.*partial/i);
 
     await withAdapter(project.gfpDir, async (adapter) => {
       const prompt = await adapter.getPromptByName('grocer');

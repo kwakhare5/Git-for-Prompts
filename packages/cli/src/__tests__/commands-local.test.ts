@@ -1,6 +1,6 @@
 /**
  * Command-level tests for the local (offline) gitforprompts commands:
- * init, add, list, history, diff, test-add, and auth/config behavior.
+ * init, add, list, history, diff, test-add, and config behavior.
  *
  * Uses temp project dirs, the real SQLite adapter, and no network.
  */
@@ -15,7 +15,6 @@ import { cmdList } from '../commands/list.js';
 import { cmdHistory } from '../commands/history.js';
 import { cmdDiff } from '../commands/diff.js';
 import { cmdTestAdd } from '../commands/test-add.js';
-import { cmdAuth } from '../commands/auth.js';
 import { initGfpDir, loadConfig, updateConfig } from '../config.js';
 import {
   captureConsole,
@@ -32,7 +31,6 @@ import {
   type TempProject,
 } from './cli-test-helpers.js';
 
-const DEFAULT_BASE_URL = 'https://gitforprompts.vercel.app';
 const tempDirs: string[] = [];
 let capture: ConsoleCapture;
 
@@ -75,7 +73,7 @@ describe('init command', () => {
     expect(out).toContain('gitforprompts add <name> [content]');
 
     expect(existsSync(join(project.gfpDir, 'bundles.db'))).toBe(true);
-    expect(readConfigFile(project.gfpDir)).toEqual({ baseUrl: DEFAULT_BASE_URL });
+    expect(readConfigFile(project.gfpDir)).toEqual({});
 
     await withAdapter(project.gfpDir, async (adapter) => {
       expect(await adapter.listPrompts()).toEqual([]);
@@ -103,15 +101,14 @@ describe('init command', () => {
     });
   });
 
-  it('is idempotent and preserves an existing api key', async () => {
+  it('is idempotent and preserves existing config settings', async () => {
     const project = setupInitializedProject();
-    updateConfig({ apiKey: 'gfp_live_keep' }, project.gfpDir);
+    updateConfig({ defaultProvider: 'groq' }, project.gfpDir);
 
     await cmdInit();
 
     expect(readConfigFile(project.gfpDir)).toMatchObject({
-      apiKey: 'gfp_live_keep',
-      baseUrl: DEFAULT_BASE_URL,
+      defaultProvider: 'groq',
     });
   });
 
@@ -139,80 +136,20 @@ describe('init command', () => {
   });
 });
 
-// ─── auth / config ──────────────────────────────────────────────────────────
+// ─── config ──────────────────────────────────────────────────────────────────
 
-describe('auth command and config', () => {
-  it('saves a gfp_live_ key with the default base URL', () => {
-    const project = setupInitializedProject();
-
-    cmdAuth('gfp_live_abc123', {});
-
-    const out = plainLogs(capture);
-    expect(out).toContain('API key saved');
-    expect(out).toContain(`Base URL: ${DEFAULT_BASE_URL}`);
-    expect(out).toContain('gitforprompts push <name>');
-    expect(readConfigFile(project.gfpDir)).toEqual({
-      baseUrl: DEFAULT_BASE_URL,
-      apiKey: 'gfp_live_abc123',
-    });
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  it('saves a custom base URL with --url', () => {
-    const project = setupInitializedProject();
-
-    cmdAuth('gfp_live_custom', { url: 'https://api.example.test' });
-
-    expect(plainLogs(capture)).toContain('Base URL: https://api.example.test');
-    expect(readConfigFile(project.gfpDir)).toEqual({
-      baseUrl: 'https://api.example.test',
-      apiKey: 'gfp_live_custom',
-    });
-  });
-
-  it('rejects keys without the gfp_live_ prefix without changing config', () => {
-    const project = setupInitializedProject();
-
-    cmdAuth('sk-live-123', {});
-
-    expect(process.exitCode).toBe(1);
-    expect(plainErrors(capture)).toContain('API key must start with gfp_live_');
-    expect(plainLogs(capture)).not.toContain('API key saved');
-    expect(readConfigFile(project.gfpDir)).toEqual({ baseUrl: DEFAULT_BASE_URL });
-  });
-
-  it('rejects an empty key before requiring a project', () => {
-    setupProject();
-
-    cmdAuth('', {});
-
-    expect(process.exitCode).toBe(1);
-    expect(plainErrors(capture)).toContain(
-      'API key is required. Usage: gitforprompts auth <api-key>'
-    );
-  });
-
-  it('exits with code 1 when no project has been initialized', () => {
-    setupProject();
-    stubProcessExit();
-
-    expect(() => cmdAuth('gfp_live_orphan', {})).toThrow(ProcessExitError);
-    expect(plainErrors(capture)).toContain(
-      'Not a gitforprompts project. Run: gitforprompts init'
-    );
-  });
-
-  it('recovers from a corrupt config file on the next auth', () => {
+describe('config', () => {
+  it('recovers from a corrupt config file and persists updates', () => {
     const project = setupInitializedProject();
     writeFileSync(join(project.gfpDir, 'config.json'), '{not valid json');
 
-    expect(loadConfig(project.gfpDir)).toEqual({ baseUrl: DEFAULT_BASE_URL });
+    expect(loadConfig(project.gfpDir)).toEqual({});
 
-    cmdAuth('gfp_live_recovered', {});
+    updateConfig({ defaultProvider: 'groq', defaultModel: 'llama-3.3-70b-versatile' }, project.gfpDir);
 
     expect(readConfigFile(project.gfpDir)).toEqual({
-      baseUrl: DEFAULT_BASE_URL,
-      apiKey: 'gfp_live_recovered',
+      defaultProvider: 'groq',
+      defaultModel: 'llama-3.3-70b-versatile',
     });
   });
 });
@@ -350,24 +287,17 @@ describe('list command', () => {
     );
   });
 
-  it('lists local-only and cloud-synced prompts', async () => {
-    const project = setupInitializedProject();
+  it('lists local prompts', async () => {
+    setupInitializedProject();
     await cmdAdd('alpha', { content: 'Alpha body' });
     await cmdAdd('beta', { content: 'Beta body' });
-    await withAdapter(project.gfpDir, async (adapter) => {
-      const beta = await adapter.getPromptByName('beta');
-      if (!beta) throw new Error('beta was not created');
-      adapter.setCloudPromptId(beta.id, 'cloud-beta-id');
-    });
 
     await cmdList();
 
     const out = plainLogs(capture);
     expect(out).toContain('2 prompt(s)');
     expect(out).toContain('alpha');
-    expect(out).toContain('local only');
     expect(out).toContain('beta');
-    expect(out).toContain('synced');
     expect(out).toContain('Updated:');
     expect(out).toContain('Run `gitforprompts history <name>`');
   });
@@ -463,8 +393,7 @@ describe('diff command', () => {
     const out = plainLogs(capture);
     expect(out).toContain('copy — v1 → v2');
     expect(out).toContain('[MODIFIED] content');
-    expect(out).toContain('- line one');
-    expect(out).toContain('+ line two');
+    expect(out).toContain('line [-one-]{+two+}');
     expect(process.exitCode).toBeUndefined();
   });
 

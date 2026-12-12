@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
+  Activity,
   ArrowRight,
   ChevronDown,
   Code2,
-  KeyRound,
   Keyboard,
   ShieldCheck,
   Terminal,
@@ -46,9 +46,9 @@ const STUDIO_SPECS = [
     iconClass: 'text-orange-300',
   },
   {
-    title: 'Scoped REST API',
-    body: 'Fetch the latest prompt version with GET /api/v1/prompts/:id/latest and an API key with the prompts:read scope.',
-    icon: KeyRound,
+    title: 'Cost & latency tracking',
+    body: 'Execution and judge tokens plus duration recorded per attempt and summed across runs, compares, bisect, and judge checks.',
+    icon: Activity,
     iconClass: 'text-purple-300',
   },
 ] as const;
@@ -76,7 +76,7 @@ const FAQS = [
   },
   {
     q: 'What works locally?',
-    a: 'The CLI stores prompt versions, test cases, attempts, and labels in SQLite. The local workflow needs no Git for Prompts account. Signing in is required for the hosted studio and cloud sync. Evaluations target single-turn prompts.',
+    a: 'The CLI stores prompt versions, test cases, attempts, and labelled outputs in local SQLite without a Git for Prompts account. The web studio stores workspaces in PostgreSQL behind Clerk sign-in. Evaluations target single-turn prompts.',
   },
 ] as const;
 
@@ -132,10 +132,12 @@ export default function Home() {
             <BentoGrid />
           </div>
           <p className="type-small text-zinc-400 mt-5">
-            The Grocer smoke check ran ten dev cases per version with no model judge calls. v8
-            passed nine valid attempts with one provider error. v9 passed nine of ten and routed a
-            reorder as chat. A separate assistant review of 20 saved dev answers found 19 passes and
-            the same routing error. Human calibration and a fresh held-out comparison remain open.{' '}
+            In the Grocer router study, v8 passed 60 of 60 dev attempts and v9 (planted regression)
+            passed 55 of 58 valid attempts with 2 errors (94.8%), yielding CAN&apos;T TELL (-5.0
+            pts, 95% CI -15.0 to 0.0). A separate 10-case dev smoke check with deterministic grading
+            passed 9 of 9 valid attempts on v8 (1 provider error) and 9 of 10 on v9, catching the
+            same reorder routing error. Full 10-version sweeps, a paired held-out comparison, and 40
+            self-labelled outputs remain for Phase 2.{' '}
             <a
               href="https://github.com/kwakhare5/Git-for-Prompts/blob/HEAD/docs/f8-study.md"
               className="inline-flex items-center min-h-11 text-zinc-200 underline underline-offset-4 hover:text-white"
@@ -163,7 +165,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. Terminal & REST API Showcase */}
+      {/* 4. CLI & Web Studio Showcase */}
       <section id="cli" className="landing-section border-b border-white/10">
         <div className="section-shell">
           <div className="max-w-2xl space-y-4">
@@ -207,7 +209,7 @@ export default function Home() {
             <div className="lg:col-span-5 min-w-0 space-y-4">
               <div className="flex items-center gap-2.5 pb-1">
                 <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" strokeWidth={1.5} />
-                <h3 className="type-h3 text-zinc-100 text-lg">Web Studio &amp; REST API</h3>
+                <h3 className="type-h3 text-zinc-100 text-lg">CLI &amp; Web Studio</h3>
               </div>
 
               <ul className="divide-y divide-white/10 border-t border-b border-white/10">

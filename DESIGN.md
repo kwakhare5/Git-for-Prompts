@@ -26,7 +26,7 @@
 
 ### Primary Interactive & Semantic Data Accents
 - **Primary Action** (`.btn-primary`): muted steel-blue `#284370` background, `#ffffff` ink, hover `#325287`, `36px` (`2.25rem`) desktop / `44px` (`2.75rem`) mobile. Also used for active navigation tabs and editor actions (`blue-300`).
-- **Diffs, Branches & API Delivery (Purple)**: `purple-300` on `bg-purple-500/10 border-purple-400/25` for snapshot diffs, saved version counts, variables (`{{input}}`), and REST API endpoints.
+- **Diffs, Branches & Variables (Purple)**: `purple-300` on `bg-purple-500/10 border-purple-400/25` for snapshot diffs, saved version counts, and variables (`{{input}}`).
 - **`BETTER` / Pass / Clean Held-Out / Added Diff (Green / Emerald)**: `#10b981` (`emerald-300` text on `bg-emerald-500/10 border-emerald-500/20`).
 - **Held-Out Caution / Split Guard / Bisect Tab (Yellow)**: `#fde047` (`yellow-300` text on `bg-yellow-500/10 border-yellow-500/20`).
 - **Errors (`UNRELIABLE`) / Judge Calibration / CLI Highlights (Orange)**: `#f97316` (`orange-300` text on `bg-orange-500/10 border-orange-500/20`).
@@ -38,7 +38,7 @@
 
 ## 3. Typography Hierarchy
 
-Three typefaces: `Instrument Serif` (single weight, true 400) for display and hero/section headings, `Plus Jakarta Sans` for UI copy and controls, and `JetBrains Mono` (`--font-jetbrains-mono`) for CLI commands, diffs, CI numbers, API keys, and the Monaco editor.
+Three typefaces: `Instrument Serif` (single weight, true 400) for display and hero/section headings, `Plus Jakarta Sans` for UI copy and controls, and `JetBrains Mono` (`--font-jetbrains-mono`) for CLI commands, diffs, CI numbers, and the Monaco editor.
 
 | Role | Font Family | Size / Leading | Weight | Usage |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ Three typefaces: `Instrument Serif` (single weight, true 400) for display and he
 | **Small** | `font-sans` | 14px, 1.5 | 400 | Card secondary text `.type-small` |
 | **Labels / Badges** | `font-sans` | 13px, 1.45 | 500 | Sentence case, no tracking `.type-label` |
 | **Numbers / Latency** | `font-sans` | 24–32px, `tabular-nums` | 600 | Pass rates, latencies, dates `.type-number` |
-| **Code / CLI / CI** | `font-mono` (`JetBrains Mono`) | 12–13px | 400/500 | Literal commands, diffs, CI intervals, keys, editor |
+| **Code / CLI / CI** | `font-mono` (`JetBrains Mono`) | 12–13px | 400/500 | Literal commands, diffs, CI intervals, editor |
 
 Minimum text size: `12px` (`0.75rem`). Zero `9px/10px/11px` micro-text. Zero uppercase tracked labels. Allowed weights: 400, 500, 600, 700.
 

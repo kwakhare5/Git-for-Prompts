@@ -53,7 +53,7 @@ async function prepareJudgeCheck(
 
   if (validItems.length === 0) {
     return NextResponse.json(
-      { error: 'No human-labeled model outputs found. Label some attempts first.' },
+      { error: 'No labelled outputs found. Label some attempts first.' },
       { status: 400, headers }
     );
   }
@@ -88,7 +88,6 @@ async function prepareJudgeCheck(
       humanLabel: HumanLabelValue;
       normalStatus: AttemptStatus;
       orderSwapStatus: AttemptStatus;
-      repeatStatus: AttemptStatus;
       normalReason: string | null;
       tokensIn: number | null;
       tokensOut: number | null;
@@ -104,7 +103,7 @@ async function prepareJudgeCheck(
 
     for (let i = 0; i < validItems.length; i += 1) {
       const { entry, testCase } = validItems[i];
-      const { normal, orderSwap, repeat } = await evaluateJudgeCalibrationItem({
+      const { normal, orderSwap } = await evaluateJudgeCalibrationItem({
         inputText: testCase.inputText,
         actualOutput: entry.attempt.actualOutput ?? '',
         expectedCriteria: testCase.expectedCriteria,
@@ -114,9 +113,9 @@ async function prepareJudgeCheck(
         signal,
       });
 
-      tokensInList.push(normal.tokensIn, orderSwap.tokensIn, repeat.tokensIn);
-      tokensOutList.push(normal.tokensOut, orderSwap.tokensOut, repeat.tokensOut);
-      durationList.push(normal.durationMs, orderSwap.durationMs, repeat.durationMs);
+      tokensInList.push(normal.tokensIn, orderSwap.tokensIn);
+      tokensOutList.push(normal.tokensOut, orderSwap.tokensOut);
+      durationList.push(normal.durationMs, orderSwap.durationMs);
 
       details.push({
         attemptId: entry.attemptId,
@@ -124,11 +123,10 @@ async function prepareJudgeCheck(
         humanLabel: entry.label,
         normalStatus: normal.status,
         orderSwapStatus: orderSwap.status,
-        repeatStatus: repeat.status,
         normalReason: normal.reason ?? normal.errorMessage,
-        tokensIn: sumNullable([normal.tokensIn, orderSwap.tokensIn, repeat.tokensIn]),
-        tokensOut: sumNullable([normal.tokensOut, orderSwap.tokensOut, repeat.tokensOut]),
-        durationMs: sumNullable([normal.durationMs, orderSwap.durationMs, repeat.durationMs]),
+        tokensIn: sumNullable([normal.tokensIn, orderSwap.tokensIn]),
+        tokensOut: sumNullable([normal.tokensOut, orderSwap.tokensOut]),
+        durationMs: sumNullable([normal.durationMs, orderSwap.durationMs]),
         judgeModel: normal.judgeModel,
       });
 
@@ -152,9 +150,6 @@ async function prepareJudgeCheck(
     const orderSwap = computeFlipRate(
       details.map((d) => ({ baseline: d.normalStatus, comparison: d.orderSwapStatus }))
     );
-    const repeat = computeFlipRate(
-      details.map((d) => ({ baseline: d.normalStatus, comparison: d.repeatStatus }))
-    );
 
     const tokensIn = sumNullable(tokensInList);
     const tokensOut = sumNullable(tokensOutList);
@@ -168,7 +163,7 @@ async function prepareJudgeCheck(
       rawAgreement: agreement.rawAgreement,
       cohensKappa: agreement.cohensKappa,
       orderSwapFlipRate: orderSwap.flipRate,
-      repeatFlipRate: repeat.flipRate,
+      repeatFlipRate: 0,
       tokensIn,
       tokensOut,
       durationMs,
@@ -180,7 +175,6 @@ async function prepareJudgeCheck(
       details: {
         agreement,
         orderSwap,
-        repeat,
         usage: {
           calls: tokensInList.length,
           tokensInKnown: tokensInList.filter((value) => value !== null).length,

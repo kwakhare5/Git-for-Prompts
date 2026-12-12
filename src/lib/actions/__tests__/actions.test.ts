@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 import { eq, and } from 'drizzle-orm';
 import type { db as dbInstance } from '@/db';
 import type * as schemaTypes from '@/db/schema';
-import type { createPrompt as createPromptFn, updatePrompt as updatePromptFn, deletePrompt as deletePromptFn } from '../prompts';
+import type { createPrompt as createPromptFn, deletePrompt as deletePromptFn } from '../prompts';
 import type { createVersion as createVersionFn, restoreVersion as restoreVersionFn } from '../versions';
 
 // 1. Mock Clerk authentication module
@@ -29,14 +29,12 @@ dotenv.config({ path: '.env.local' });
 let db: typeof dbInstance;
 let schema: typeof schemaTypes;
 let createPrompt: typeof createPromptFn;
-let updatePrompt: typeof updatePromptFn;
 let deletePrompt: typeof deletePromptFn;
 let createVersion: typeof createVersionFn;
 let restoreVersion: typeof restoreVersionFn;
 
 describe('Server Actions Integration Tests', () => {
   const TEST_USER_ID = `user_clerk_actions_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  const OTHER_USER_ID = `user_clerk_other_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
   const createdPromptIds: string[] = [];
   const createdVersionIds: string[] = [];
@@ -57,7 +55,6 @@ describe('Server Actions Integration Tests', () => {
     db = dbModule.db;
     schema = schemaModule;
     createPrompt = promptsModule.createPrompt;
-    updatePrompt = promptsModule.updatePrompt;
     deletePrompt = promptsModule.deletePrompt;
     createVersion = versionsModule.createVersion;
     restoreVersion = versionsModule.restoreVersion;
@@ -111,53 +108,6 @@ describe('Server Actions Integration Tests', () => {
     it('rejects malformed inputs based on Zod validations', async () => {
       const invalidPrompt = { name: '' }; // name must be min length 1
       await expect(createPrompt(invalidPrompt)).rejects.toThrow('Name is required');
-    });
-
-    it('updates prompt attributes and tracks update times', async () => {
-      // 1. Create a prompt to update
-      const [prompt] = await db
-        .insert(schema.prompts)
-        .values({
-          name: `Original Prompt ${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          description: 'To be updated',
-          ownerId: TEST_USER_ID,
-        })
-        .returning();
-      trackPrompt(prompt.id);
-
-      // 2. Call update action
-      const updated = await updatePrompt(prompt.id, {
-        name: 'Replaced Title',
-        description: 'New Description content',
-      });
-
-      expect(updated.name).toBe('Replaced Title');
-      expect(updated.description).toBe('New Description content');
-
-      // Verify db state
-      const [fromDb] = await db
-        .select()
-        .from(schema.prompts)
-        .where(eq(schema.prompts.id, prompt.id));
-      expect(fromDb.name).toBe('Replaced Title');
-    });
-
-    it('prevents users from updating other organizations prompts', async () => {
-      // 1. Create a prompt owned by OTHER_USER_ID
-      const [otherPrompt] = await db
-        .insert(schema.prompts)
-        .values({
-          name: `Foreign Prompt ${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          description: 'Top Secret prompt data',
-          ownerId: OTHER_USER_ID,
-        })
-        .returning();
-      trackPrompt(otherPrompt.id);
-
-      // 2. Attempt to update it (logged in as TEST_USER_ID)
-      await expect(
-        updatePrompt(otherPrompt.id, { name: 'Malicious Hack' })
-      ).rejects.toThrow('Prompt not found or access denied');
     });
 
     it('deletes prompts owned by the active user', async () => {

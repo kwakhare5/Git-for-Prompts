@@ -35,12 +35,6 @@ export function BundleVariablesTab({ detectedVariables, minHeight = '680px' }: B
               </span>
             ))}
           </div>
-          <div className="pt-3.5 border-t border-white/10 type-label text-zinc-400 space-y-1">
-            <span className="block">Interpolate via REST API:</span>
-            <code className="font-mono text-xs text-zinc-200 block break-all">
-              GET /api/v1/prompts/ID/latest?variables[user_name]=example
-            </code>
-          </div>
         </div>
       )}
     </div>
