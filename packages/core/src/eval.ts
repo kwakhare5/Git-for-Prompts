@@ -6,7 +6,8 @@
  */
 
 import { z } from 'zod/v4';
-import { DEFAULT_MAX_CONCURRENT_TESTS } from './ai-config.js';
+import { DEFAULT_MAX_CONCURRENT_TESTS, modelIdentity, type EvalModelConfig } from './ai-config.js';
+import { ProviderDailyQuotaError, type EvaluationQuota } from './provider-client.js';
 import type { PromptBundle } from './bundle.js';
 import type { AttemptStatus, NewAttemptInput, TestCase } from './storage.js';
 import { extractVariables, interpolateBundle, interpolateVariables } from './variables.js';
@@ -37,7 +38,7 @@ export type AIExecuteParams = {
 };
 
 export type AIProvider = {
-  generate(params: AIExecuteParams): Promise<AIResponse>;
+  generate(params: AIExecuteParams, quota?: EvaluationQuota): Promise<AIResponse>;
 };
 
 // ─── Prompt Rendering ────────────────────────────────────────────────────────
@@ -234,6 +235,7 @@ export type EvaluateWithJudgeParams = {
   expectedCriteria: string;
   judgeProvider: AIProvider;
   criteriaFirst?: boolean;
+  quota?: EvaluationQuota;
 };
 
 export type JudgeEvaluationResult = {
@@ -253,7 +255,7 @@ export type JudgeEvaluationResult = {
 export async function evaluateWithJudge(
   params: EvaluateWithJudgeParams
 ): Promise<JudgeEvaluationResult> {
-  const { inputText, actualOutput, expectedCriteria, judgeProvider, criteriaFirst = false } = params;
+  const { inputText, actualOutput, expectedCriteria, judgeProvider, criteriaFirst = false, quota } = params;
   const prompt = buildJudgePrompt({
     inputText,
     actualOutput,
@@ -265,12 +267,14 @@ export async function evaluateWithJudge(
   let response: AIResponse;
 
   try {
+    if (quota?.error) throw quota.error;
     response = await judgeProvider.generate({
       systemPrompt: prompt.systemPrompt,
       userPrompt: prompt.userPrompt,
       temperature: 0,
-    });
+    }, quota);
   } catch (err) {
+    if (quota && err instanceof ProviderDailyQuotaError) quota.error ??= err;
     return {
       status: 'error',
       reason: null,
@@ -320,6 +324,8 @@ export type RunEvaluationOptions = {
   concurrency?: number;
   execProvider: AIProvider;
   judgeProvider?: AIProvider;
+  models?: EvalModelConfig;
+  quota?: EvaluationQuota;
   onAttempt?: (attempt: NewAttemptInput, completed: number, total: number) => void | Promise<void>;
   signal?: AbortSignal;
 };
@@ -346,10 +352,18 @@ export type AttemptBackfillGroup<T extends EvalTestCase = EvalTestCase> = {
   testCases: T[];
 };
 
-export type AttemptBackfillPlan<T extends EvalTestCase = EvalTestCase> = {
+type ExistingAttempt = Pick<NewAttemptInput, 'testCaseId' | 'runNumber'> &
+  Partial<Pick<NewAttemptInput, 'status' | 'execModel' | 'judgeModel'>>;
+
+export type AttemptBackfillPlan<
+  T extends EvalTestCase = EvalTestCase,
+  A extends ExistingAttempt = ExistingAttempt,
+> = {
   groups: AttemptBackfillGroup<T>[];
   totalRuns: number;
   runNumberOffsets: Map<string, number>;
+  reusable: A[];
+  newCalls: { execution: number; judge: number };
 };
 
 export type CaseEvalSummary<T extends NewAttemptInput = NewAttemptInput> = {
@@ -489,44 +503,94 @@ export function summarizeAttemptCosts(
  * Plan backfill/fresh runs for a split and compute per-case `runNumber` offsets
  * so appending attempts never collides with existing `runNumber` values.
  */
-export function planAttemptBackfill<T extends EvalTestCase>(
-  existingAttempts: ReadonlyArray<Pick<NewAttemptInput, 'testCaseId' | 'runNumber'>>,
+export function planAttemptBackfill<T extends EvalTestCase, A extends ExistingAttempt>(
+  existingAttempts: ReadonlyArray<A>,
   splitCases: ReadonlyArray<T>,
   runsPerCase: number,
-  fresh = false
-): AttemptBackfillPlan<T> {
+  fresh = false,
+  models?: EvalModelConfig
+): AttemptBackfillPlan<T, A> {
   const splitCaseIds = new Set(splitCases.map((tc) => tc.id));
-  const countsByCase = new Map<string, number>();
+  const successesByCase = new Map<string, A[]>();
   const runNumberOffsets = new Map<string, number>();
+  const execModel = models && modelIdentity(models.exec);
+  const judgeModel = models && modelIdentity(models.judge);
 
   for (const attempt of existingAttempts) {
     if (!splitCaseIds.has(attempt.testCaseId)) continue;
-    countsByCase.set(attempt.testCaseId, (countsByCase.get(attempt.testCaseId) ?? 0) + 1);
     const prevMax = runNumberOffsets.get(attempt.testCaseId) ?? 0;
-    if (attempt.runNumber > prevMax) {
-      runNumberOffsets.set(attempt.testCaseId, attempt.runNumber);
-    }
+    runNumberOffsets.set(attempt.testCaseId, Math.max(prevMax, attempt.runNumber));
+
+    if (fresh || attempt.status === 'error') continue;
+    if (models && (
+      (attempt.status !== 'pass' && attempt.status !== 'fail') ||
+      attempt.execModel !== execModel ||
+      attempt.judgeModel !== judgeModel
+    )) continue;
+
+    const successes = successesByCase.get(attempt.testCaseId) ?? [];
+    successes.push(attempt);
+    successesByCase.set(attempt.testCaseId, successes);
   }
 
+  const reusable: A[] = [];
   const byNeededRuns = new Map<number, T[]>();
   let totalRuns = 0;
 
-  for (const tc of splitCases) {
-    const have = fresh ? 0 : (countsByCase.get(tc.id) ?? 0);
-    const needed = Math.max(0, runsPerCase - have);
+  for (const testCase of splitCases) {
+    const prior = successesByCase.get(testCase.id) ?? [];
+    const selected = prior.sort((a, b) => b.runNumber - a.runNumber).slice(0, runsPerCase);
+    reusable.push(...selected);
+    const needed = runsPerCase - selected.length;
     if (needed <= 0) continue;
 
     totalRuns += needed;
     const group = byNeededRuns.get(needed) ?? [];
-    group.push(tc);
+    group.push(testCase);
     byNeededRuns.set(needed, group);
   }
 
-  const groups: AttemptBackfillGroup<T>[] = Array.from(byNeededRuns.entries())
+  const groups = Array.from(byNeededRuns.entries())
     .sort((a, b) => a[0] - b[0])
     .map(([neededRuns, testCases]) => ({ neededRuns, testCases }));
 
-  return { groups, totalRuns, runNumberOffsets };
+  return {
+    groups,
+    totalRuns,
+    runNumberOffsets,
+    reusable,
+    newCalls: { execution: totalRuns, judge: totalRuns },
+  };
+}
+
+/** Run the same backfill policy with either storage adapter. */
+export async function executeAttemptBackfill<A extends NewAttemptInput>(
+  plan: AttemptBackfillPlan<EvalTestCase, A>,
+  options: Omit<RunEvaluationOptions, 'testCases' | 'runsPerCase' | 'runNumberOffsets' | 'onAttempt'>,
+  saveAttempt: (attempt: NewAttemptInput, completed: number) => Promise<A>
+): Promise<{ attempts: A[]; remainingRuns: number; quotaError?: string }> {
+  const quota = options.quota ?? {};
+  const attempts = [...plan.reusable];
+  let completed = 0;
+  let successful = 0;
+
+  for (const group of plan.groups) {
+    if (quota.error) break;
+    await runEvaluation({
+      ...options,
+      quota,
+      testCases: group.testCases,
+      runsPerCase: group.neededRuns,
+      runNumberOffsets: plan.runNumberOffsets,
+      onAttempt: async (attempt) => {
+        if (attempt.status !== 'error') successful += 1;
+        attempts.push(await saveAttempt(attempt, ++completed));
+      },
+    });
+  }
+
+  attempts.sort((a, b) => a.runNumber - b.runNumber);
+  return { attempts, remainingRuns: plan.totalRuns - successful, quotaError: quota.error?.message };
 }
 
 /**
@@ -615,6 +679,8 @@ export async function runEvaluation(
     concurrency = DEFAULT_MAX_CONCURRENT_TESTS,
     execProvider,
     judgeProvider = execProvider,
+    models,
+    quota = {},
     onAttempt,
     signal,
   } = options;
@@ -644,6 +710,7 @@ export async function runEvaluation(
   const attempts: NewAttemptInput[] = new Array(total);
   let nextIndex = 0;
   let completed = 0;
+  let storageFailed = false;
 
   async function executeTask(task: {
     testCase: EvalTestCase;
@@ -660,8 +727,9 @@ export async function runEvaluation(
     let execResponse: AIResponse;
 
     try {
-      execResponse = await execProvider.generate(rendered);
+      execResponse = await execProvider.generate(rendered, quota);
     } catch (err) {
+      if (err instanceof ProviderDailyQuotaError) quota.error ??= err;
       return {
         versionId,
         testCaseId: testCase.id,
@@ -670,8 +738,8 @@ export async function runEvaluation(
         actualOutput: null,
         judgeReason: null,
         errorMessage: err instanceof Error ? err.message : String(err),
-        execModel: null,
-        judgeModel: null,
+        execModel: models ? modelIdentity(models.exec) : null,
+        judgeModel: models ? modelIdentity(models.judge) : null,
         execTokensIn: null,
         execTokensOut: null,
         judgeTokensIn: null,
@@ -685,29 +753,41 @@ export async function runEvaluation(
       throw createAbortError(signal);
     }
 
-    const judged = await evaluateWithJudge({
+    const wrongExec = models && execResponse.model !== models.exec.model;
+    const judged = wrongExec ? null : await evaluateWithJudge({
       inputText: testCase.inputText,
       actualOutput: execResponse.text,
       expectedCriteria: testCase.expectedCriteria,
       judgeProvider,
+      quota,
     });
+    const wrongJudge = models && judged?.judgeModel && judged.judgeModel !== models.judge.model;
+    const mismatch = wrongExec
+      ? `Execution provider returned "${execResponse.model}" instead of "${models?.exec.model}".`
+      : wrongJudge
+        ? `Judge provider returned "${judged?.judgeModel}" instead of "${models?.judge.model}".`
+        : null;
 
     return {
       versionId,
       testCaseId: testCase.id,
       runNumber,
-      status: judged.status,
+      status: mismatch ? 'error' : judged?.status ?? 'error',
       actualOutput: execResponse.text,
-      judgeReason: judged.reason,
-      errorMessage: judged.errorMessage,
-      execModel: execResponse.model,
-      judgeModel: judged.judgeModel,
+      judgeReason: mismatch ? null : judged?.reason ?? null,
+      errorMessage: mismatch ?? judged?.errorMessage ?? null,
+      execModel: models
+        ? modelIdentity({ ...models.exec, model: execResponse.model }).slice(0, 255)
+        : execResponse.model,
+      judgeModel: models
+        ? modelIdentity({ ...models.judge, model: judged?.judgeModel ?? models.judge.model }).slice(0, 255)
+        : judged?.judgeModel ?? null,
       execTokensIn: execResponse.tokensIn,
       execTokensOut: execResponse.tokensOut,
-      judgeTokensIn: judged.tokensIn,
-      judgeTokensOut: judged.tokensOut,
+      judgeTokensIn: judged?.tokensIn ?? null,
+      judgeTokensOut: judged?.tokensOut ?? null,
       execDurationMs: execResponse.durationMs,
-      judgeDurationMs: judged.durationMs,
+      judgeDurationMs: judged?.durationMs ?? null,
     };
   }
 
@@ -718,7 +798,7 @@ export async function runEvaluation(
       }
 
       const taskIndex = nextIndex;
-      if (taskIndex >= total) {
+      if (taskIndex >= total || quota.error || storageFailed) {
         return;
       }
       nextIndex += 1;
@@ -727,13 +807,18 @@ export async function runEvaluation(
       attempts[taskIndex] = attempt;
       completed += 1;
 
-      if (onAttempt) {
-        await onAttempt(attempt, completed, total);
+      try {
+        await onAttempt?.(attempt, completed, total);
+      } catch (error) {
+        storageFailed = true;
+        throw error;
       }
     }
   }
 
-  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  const workers = await Promise.allSettled(Array.from({ length: workerCount }, () => worker()));
+  const failure = workers.find((worker) => worker.status === 'rejected');
+  if (failure?.status === 'rejected') throw failure.reason;
 
-  return summarizeAttempts(versionId, testCases, attempts, runsPerCase);
+  return summarizeAttempts(versionId, testCases, attempts.filter(Boolean), runsPerCase);
 }

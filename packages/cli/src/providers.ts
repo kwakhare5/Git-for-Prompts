@@ -9,18 +9,17 @@
 import {
   createOpenAICompatibleProvider,
   DEFAULT_AI_TIMEOUT_MS,
-  DEFAULT_GROQ_EVALUATION_MODEL,
-  DEFAULT_GROQ_EXECUTION_MODEL,
-  DEFAULT_OPENROUTER_EVALUATION_MODEL,
-  DEFAULT_OPENROUTER_EXECUTION_MODEL,
-  getOpenRouterCandidateModels,
   GROQ_URL,
   OPENROUTER_URL,
+  resolveEvalModels,
+  type EvalModelConfig,
+  type PromptBundle,
+  type SupportedProvider,
   type AIProvider,
 } from '@gfp/core';
 import type { GfpConfig } from './config.js';
 
-export type SupportedProvider = 'groq' | 'openrouter' | 'ollama';
+export type { SupportedProvider };
 
 export const DEFAULT_OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
 export const DEFAULT_OLLAMA_MODEL = 'llama3.2';
@@ -43,36 +42,11 @@ export interface ProviderSpec {
 }
 
 export interface ResolvedEvalProviders {
+  models: EvalModelConfig;
   execSpec: ProviderSpec;
   judgeSpec: ProviderSpec;
   execProvider: AIProvider;
   judgeProvider: AIProvider;
-}
-
-export function normalizeProviderName(raw: string): SupportedProvider {
-  const normalized = raw.trim().toLowerCase();
-  if (normalized === 'groq' || normalized === 'openrouter' || normalized === 'ollama') {
-    return normalized;
-  }
-  throw new Error(
-    `Unsupported provider "${raw}". Supported providers: groq, openrouter, ollama.`
-  );
-}
-
-export function getDefaultModelForProvider(
-  provider: SupportedProvider,
-  role: 'exec' | 'judge'
-): string {
-  switch (provider) {
-    case 'groq':
-      return role === 'judge' ? DEFAULT_GROQ_EVALUATION_MODEL : DEFAULT_GROQ_EXECUTION_MODEL;
-    case 'openrouter':
-      return role === 'judge'
-        ? DEFAULT_OPENROUTER_EVALUATION_MODEL
-        : DEFAULT_OPENROUTER_EXECUTION_MODEL;
-    case 'ollama':
-      return DEFAULT_OLLAMA_MODEL;
-  }
 }
 
 export function getEnvApiKeyForProvider(provider: SupportedProvider): string | undefined {
@@ -111,15 +85,6 @@ export function createFetchAIProvider(
   role: 'execution' | 'judge' = 'execution'
 ): AIProvider {
   const isOpenRouter = spec.providerName === 'openrouter';
-  const fallbackRole = role === 'judge' ? 'evaluation' : 'execution';
-  const envFallbackRaw =
-    role === 'judge'
-      ? process.env.OPENROUTER_FALLBACK_EVALUATION_MODELS
-      : process.env.OPENROUTER_FALLBACK_EXECUTION_MODELS;
-  const fallbackModels = isOpenRouter
-    ? getOpenRouterCandidateModels(spec.model, fallbackRole, undefined, envFallbackRaw)
-    : undefined;
-
   return createOpenAICompatibleProvider({
     providerName: spec.providerName,
     endpoint: spec.endpoint,
@@ -133,9 +98,7 @@ export function createFetchAIProvider(
         }
       : undefined,
     timeoutMs: DEFAULT_AI_TIMEOUT_MS,
-    fallbackModels,
-    retryOn429And5xx: isOpenRouter,
-    max429Retries: spec.providerName === 'groq' ? 3 : 0,
+    max429Retries: spec.providerName === 'ollama' ? 0 : 3,
     maxRetryDelayMs: 30_000,
     onBeforeRequest: () => assertProviderCredentials(spec, role),
   });
@@ -154,34 +117,19 @@ function nonEmpty(value: string | undefined): string | undefined {
  */
 export function resolveExecAndJudgeProviders(
   options: ProviderFlags = {},
-  config: Partial<GfpConfig> = {}
+  config: Partial<GfpConfig> = {},
+  bundle?: PromptBundle | null
 ): ResolvedEvalProviders {
-  const execProviderName = normalizeProviderName(
-    nonEmpty(options.provider) ?? nonEmpty(config.defaultProvider) ?? 'groq'
-  );
-  const execModel =
-    nonEmpty(options.model) ??
-    nonEmpty(process.env.EXECUTION_MODEL) ??
-    nonEmpty(config.defaultModel) ??
-    getDefaultModelForProvider(execProviderName, 'exec');
+  const models = resolveEvalModels({
+    exec: { provider: nonEmpty(options.provider), model: nonEmpty(options.model) },
+    judge: { provider: nonEmpty(options.judgeProvider), model: nonEmpty(options.judgeModel) },
+    saved: bundle?.modelConfig,
+    env: process.env,
+    defaultExec: { provider: config.defaultProvider, model: config.defaultModel },
+    defaultJudge: { provider: config.defaultJudgeProvider, model: config.defaultJudgeModel },
+  });
+  const { exec: { provider: execProviderName, model: execModel }, judge: { provider: judgeProviderName, model: judgeModel } } = models;
   const execApiKey = nonEmpty(options.apiKey) ?? getEnvApiKeyForProvider(execProviderName);
-
-  const explicitJudgeProvider =
-    nonEmpty(options.judgeProvider) ?? nonEmpty(config.defaultJudgeProvider);
-  const judgeProviderName = explicitJudgeProvider
-    ? normalizeProviderName(explicitJudgeProvider)
-    : execProviderName;
-
-  const explicitJudgeModel =
-    nonEmpty(options.judgeModel) ??
-    nonEmpty(process.env.EVALUATION_MODEL) ??
-    nonEmpty(config.defaultJudgeModel);
-
-  const judgeModel =
-    explicitJudgeModel ??
-    (judgeProviderName === execProviderName
-      ? execModel
-      : getDefaultModelForProvider(judgeProviderName, 'judge'));
 
   const judgeApiKey =
     nonEmpty(options.judgeApiKey) ??
@@ -205,6 +153,7 @@ export function resolveExecAndJudgeProviders(
   };
 
   return {
+    models,
     execSpec,
     judgeSpec,
     execProvider: createFetchAIProvider(execSpec, 'execution'),

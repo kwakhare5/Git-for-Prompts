@@ -46,7 +46,11 @@ gitforprompts pull system-prompt
 
 ## Evaluation evidence
 
-Configure the execution model and judge through the saved bundle, environment, or CLI overrides. Compare and Bisect reuse compatible successful attempts and retry failed or missing work. Pin the same models across the versions you compare. Compare needs at least 10 paired cases and 90% coverage to return a decisive verdict. Keep held-out runs for the final check. Judge calibration uses labels you assign to saved outputs.
+Run, Compare, and Bisect print the execution and judge settings and estimate new calls. Pass `--provider` and `--model` to override the saved execution settings. Set a separate judge with `--judge-provider` and `--judge-model`. Compare and Bisect require the same resolved models across versions.
+
+Rerun the same command after quota resets. It reuses compatible successful attempts and fills failed or missing work. Use `--fresh` to intentionally start a new batch. Earlier attempts stay in history.
+
+Compare requires at least 10 paired cases and 90% coverage for a decisive verdict. Save held-out cases for the final check. Judge calibration uses labels you assign to saved outputs.
 
 ## Commands
 

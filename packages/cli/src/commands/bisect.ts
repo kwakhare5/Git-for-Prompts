@@ -4,7 +4,10 @@
 
 import {
   DEFAULT_RUNS_PER_CASE,
+  assertSameEvalModels,
   bisectVersions,
+  planAttemptBackfill,
+  type EvaluationQuota,
   compareVersions,
   formatCostDuration,
   selectLatestAttempts,
@@ -15,13 +18,13 @@ import {
 import { getDbPath, loadConfig } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
 import {
-  assertProviderCredentials,
   resolveExecAndJudgeProviders,
   type ProviderFlags,
-  type ResolvedEvalProviders,
 } from '../providers.js';
 import {
-  ensureVersionAttempts,
+  runPlannedVersionAttempts,
+  printEvalPlan,
+  printRemainingRuns,
   formatSignedPoints,
   formatVerdictText,
   parsePositiveIntFlag,
@@ -93,24 +96,6 @@ export async function cmdBisect(
     concurrency = parsedConcurrency;
   }
 
-  let resolved: ResolvedEvalProviders;
-  try {
-    resolved = resolveExecAndJudgeProviders(options, loadConfig());
-  } catch (err) {
-    console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
-    process.exitCode = 1;
-    return;
-  }
-
-  const getProviders = () => {
-    assertProviderCredentials(resolved.execSpec, 'execution');
-    assertProviderCredentials(resolved.judgeSpec, 'judge');
-    return {
-      execProvider: resolved.execProvider,
-      judgeProvider: resolved.judgeProvider,
-    };
-  };
-
   const dbPath = getDbPath();
   const adapter = await createSqliteAdapter(dbPath);
 
@@ -146,22 +131,40 @@ export async function cmdBisect(
     const latestCheck = await adapter.getLatestJudgeCheck(prompt.id);
     const weakJudgeKappa = latestCheck?.cohensKappa ?? null;
 
+    const candidates = versions.filter((version) =>
+      version.versionNumber >= goodNum && version.versionNumber <= badNum
+    );
+    const config = loadConfig();
+    const allConfigs = candidates.map((version) => resolveExecAndJudgeProviders(options, config, version.bundle));
+    assertSameEvalModels(allConfigs.map(({ models }) => models),
+      'Pass --provider and --model to select the same execution settings across the version range.');
+    const [resolved] = allConfigs;
+    const plans = new Map(await Promise.all(candidates.map(async (version) => [
+      version.id,
+      planAttemptBackfill(await adapter.listAttempts(version.id), devCases, runsPerCase, options.fresh, resolved.models),
+    ] as const)));
+    let remaining = Array.from(plans.values()).reduce((sum, plan) => sum + plan.totalRuns, 0);
+    printEvalPlan(resolved, remaining, true);
+
     const attemptsCache = new Map<string, Attempt[]>();
-    const devCaseIds = new Set(devCases.map((tc) => tc.id));
+    const devCaseIds = new Set(devCases.map((c) => c.id));
+    const quota: EvaluationQuota = {};
 
     async function getAttemptsForVersion(version: (typeof versions)[number]): Promise<Attempt[]> {
       const cached = attemptsCache.get(version.id);
       if (cached) return cached;
 
-      const ensured = await ensureVersionAttempts({
-        adapter,
-        version,
-        splitCases: devCases,
-        runsPerCase,
-        concurrency,
-        fresh: Boolean(options.fresh),
-        getProviders,
+      const plan = plans.get(version.id);
+      if (!plan) throw new Error('Version is outside the planned bisect range.');
+      const ensured = await runPlannedVersionAttempts({
+        adapter, version, plan, resolved, concurrency, quota,
       });
+      remaining -= plan.totalRuns - ensured.remainingRuns;
+      if (quota.error) {
+        console.log('Remaining work is an upper bound across the version range.');
+        printRemainingRuns(remaining, quota.error.message);
+        throw new Error('Bisect paused until provider quota resets.');
+      }
       attemptsCache.set(version.id, ensured.attempts);
       return ensured.attempts;
     }
@@ -244,6 +247,9 @@ export async function cmdBisect(
 
     console.log('');
     console.log(formatCostDuration(costs));
+  } catch (err) {
+    console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
   } finally {
     adapter.close();
   }

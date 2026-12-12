@@ -8,9 +8,12 @@
 import {
   DEFAULT_RUNS_PER_CASE,
   formatCostDuration,
+  executeAttemptBackfill,
+  modelIdentity,
   planAttemptBackfill,
-  runEvaluation,
-  type AIProvider,
+  summarizeAttempts,
+  type AttemptBackfillPlan,
+  type EvaluationQuota,
   type Attempt,
   type CompareVerdict,
   type TestCase,
@@ -31,6 +34,7 @@ export interface RunOptions extends ProviderFlags {
   version?: string | number;
   split?: string;
   concurrency?: string | number;
+  fresh?: boolean;
 }
 
 export function parseSplitFlag(raw?: string): TestSplit | null {
@@ -78,50 +82,46 @@ export function printHeldOutWarning(promptName: string, totalRuns: number): void
   );
 }
 
-/**
- * Ensure `version` has at least `runsPerCase` attempts for every test case in
- * `splitCases`, or execute a full fresh `runsPerCase` batch when `fresh` is true.
- * Never overwrites existing attempts; offsets `runNumber` above existing max per case.
- */
-export async function ensureVersionAttempts(params: {
+export function printEvalPlan(resolved: ResolvedEvalProviders, newRuns: number, upperBound = false): void {
+  const { exec, judge } = resolved.models;
+  console.log(`Exec: ${modelIdentity(exec)} · Judge: ${modelIdentity(judge)}`);
+  const label = upperBound ? 'New model calls (upper bound)' : 'Estimated new model calls';
+  console.log(`${label}: ${newRuns} execution + ${newRuns} judge (before retries)`);
+}
+
+export function printRemainingRuns(remaining: number, quotaError?: string): void {
+  if (remaining === 0) return;
+  console.log(`${quotaError ? `${quotaError} · ` : ''}${remaining} attempt(s) remaining; estimated resume calls: ${remaining} execution + ${remaining} judge.`);
+  if (quotaError) process.exitCode = 1;
+}
+
+export async function runPlannedVersionAttempts(params: {
   adapter: SqliteStorageAdapter;
   version: Version;
-  splitCases: TestCase[];
-  runsPerCase: number;
+  plan: AttemptBackfillPlan<TestCase, Attempt>;
+  resolved: ResolvedEvalProviders;
   concurrency?: number;
-  fresh?: boolean;
-  getProviders: () => { execProvider: AIProvider; judgeProvider: AIProvider };
-}): Promise<{ attempts: Attempt[]; ranNew: boolean }> {
-  const { adapter, version, splitCases, runsPerCase, concurrency, fresh = false, getProviders } =
-    params;
-
-  const existingAll = await adapter.listAttempts(version.id);
-  const plan = planAttemptBackfill(existingAll, splitCases, runsPerCase, fresh);
-
-  if (plan.groups.length === 0) {
-    return { attempts: existingAll, ranNew: false };
+  quota?: EvaluationQuota;
+}) {
+  const { adapter, version, plan, resolved, concurrency, quota } = params;
+  if (plan.totalRuns > 0 && !quota?.error) {
+    assertProviderCredentials(resolved.execSpec, 'execution');
+    assertProviderCredentials(resolved.judgeSpec, 'judge');
   }
 
-  const { execProvider, judgeProvider } = getProviders();
-
-  for (const group of plan.groups) {
-    const summary = await runEvaluation({
-      versionId: version.id,
-      bundle: version.bundle,
-      content: version.content,
-      testCases: group.testCases,
-      runsPerCase: group.neededRuns,
-      runNumberOffsets: plan.runNumberOffsets,
-      concurrency,
-      execProvider,
-      judgeProvider,
-    });
-
-    await adapter.insertAttempts(summary.attempts);
-  }
-
-  const updatedAll = await adapter.listAttempts(version.id);
-  return { attempts: updatedAll, ranNew: true };
+  return executeAttemptBackfill(plan, {
+    versionId: version.id,
+    bundle: version.bundle,
+    content: version.content,
+    concurrency,
+    execProvider: resolved.execProvider,
+    judgeProvider: resolved.judgeProvider,
+    models: resolved.models,
+    quota,
+  }, async (attempt) => {
+    const [saved] = await adapter.insertAttempts([attempt]);
+    return saved;
+  });
 }
 
 export async function cmdRun(name: string, options: RunOptions = {}): Promise<void> {
@@ -167,17 +167,6 @@ export async function cmdRun(name: string, options: RunOptions = {}): Promise<vo
     targetVersionNum = parsedVer;
   }
 
-  let resolved: ResolvedEvalProviders;
-  try {
-    resolved = resolveExecAndJudgeProviders(options, loadConfig());
-    assertProviderCredentials(resolved.execSpec, 'execution');
-    assertProviderCredentials(resolved.judgeSpec, 'judge');
-  } catch (err) {
-    console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
-    process.exitCode = 1;
-    return;
-  }
-
   const dbPath = getDbPath();
   const adapter = await createSqliteAdapter(dbPath);
 
@@ -215,42 +204,30 @@ export async function cmdRun(name: string, options: RunOptions = {}): Promise<vo
       return;
     }
 
+    const resolved = resolveExecAndJudgeProviders(options, loadConfig(), version.bundle);
+    const existing = await adapter.listAttempts(version.id);
+    const plan = planAttemptBackfill(existing, testCases, runsPerCase, options.fresh, resolved.models);
+    console.log(
+      `\x1b[1m${name}\x1b[0m v${version.versionNumber} (${formatSplitLabel(split)}, ${runsPerCase} run(s)/case)`
+    );
+    printEvalPlan(resolved, plan.totalRuns);
+
+    const { attempts, remainingRuns, quotaError } = await runPlannedVersionAttempts({
+      adapter, version, plan, resolved, concurrency,
+    });
+    const summary = summarizeAttempts(version.id, testCases, attempts, runsPerCase);
+
     if (split === 'held_out') {
-      await adapter.listHeldOutRuns(prompt.id);
       await adapter.insertHeldOutRun({
         promptId: prompt.id,
         versionId: version.id,
         compareReportId: null,
       });
       const heldOutRuns = await adapter.listHeldOutRuns(prompt.id);
-      if (heldOutRuns.length > 1) {
-        printHeldOutWarning(name, heldOutRuns.length);
-      }
+      if (heldOutRuns.length > 1) printHeldOutWarning(name, heldOutRuns.length);
     }
 
-    const existingAll = await adapter.listAttempts(version.id);
-    const plan = planAttemptBackfill(existingAll, testCases, runsPerCase, true);
-
-    const summary = await runEvaluation({
-      versionId: version.id,
-      bundle: version.bundle,
-      content: version.content,
-      testCases,
-      runsPerCase,
-      runNumberOffsets: plan.runNumberOffsets,
-      concurrency,
-      execProvider: resolved.execProvider,
-      judgeProvider: resolved.judgeProvider,
-    });
-
-    await adapter.insertAttempts(summary.attempts);
-
-    console.log(
-      `\x1b[1m${name}\x1b[0m v${version.versionNumber} (${formatSplitLabel(split)}, ${runsPerCase} run(s)/case)`
-    );
-    console.log(
-      `  \x1b[90mExec: ${resolved.execSpec.providerName}/${resolved.execSpec.model} · Judge: ${resolved.judgeSpec.providerName}/${resolved.judgeSpec.model}\x1b[0m\n`
-    );
+    printRemainingRuns(remainingRuns, quotaError);
 
     for (const c of summary.cases) {
       const valid = c.passed + c.failed;
@@ -287,6 +264,9 @@ export async function cmdRun(name: string, options: RunOptions = {}): Promise<vo
         durationMs: summary.totalDurationMs,
       })
     );
+  } catch (err) {
+    console.error(`\x1b[31mError:\x1b[0m ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
   } finally {
     adapter.close();
   }

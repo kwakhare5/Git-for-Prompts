@@ -80,6 +80,14 @@ export {
   OPENROUTER_FALLBACK_EVALUATION_MODELS,
   DEFAULT_AI_TIMEOUT_MS,
   DEFAULT_MAX_CONCURRENT_TESTS,
+  SUPPORTED_PROVIDERS,
+  type SupportedProvider,
+  type ModelEndpoint,
+  type EvalModelConfig,
+  parseProviderName,
+  resolveEvalModels,
+  assertSameEvalModels,
+  modelIdentity,
 } from './ai-config.js';
 
 // Eval: provider contract, prompt rendering, judge evaluation, repeat runner
@@ -113,12 +121,15 @@ export {
   summarizeStatusCounts,
   summarizeAttemptCosts,
   planAttemptBackfill,
+  executeAttemptBackfill,
   formatCostDuration,
   summarizeAttempts,
   runEvaluation,
 } from './eval.js';
 
 export {
+  ProviderDailyQuotaError,
+  type EvaluationQuota,
   type OpenAICompatibleRole,
   type OpenAICompatibleProviderOptions,
   parseModelFallbackList,

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, type InferSelectModel } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, max, sql, type InferSelectModel } from 'drizzle-orm';
 import type {
   Attempt,
   CompareReport,
@@ -462,7 +462,16 @@ export class PostgresStorageAdapter implements StorageAdapter {
     return rows.map((row) => mapAttempt(row.attempt));
   }
 
+  async appendEvaluationAttempt(item: NewAttemptInput): Promise<Attempt> {
+    const [saved] = await this.writeAttempts([item], true);
+    return saved;
+  }
+
   async insertAttempts(items: NewAttemptInput[]): Promise<Attempt[]> {
+    return this.writeAttempts(items, false);
+  }
+
+  private async writeAttempts(items: NewAttemptInput[], append: boolean): Promise<Attempt[]> {
     if (items.length === 0) return [];
 
     return this.database.transaction(async (tx) => {
@@ -496,10 +505,21 @@ export class PostgresStorageAdapter implements StorageAdapter {
         }
       }
 
+      let rows = items;
+      if (append) {
+        const [item] = items;
+        const scope = `eval-attempt:${item.versionId}:${item.testCaseId}`;
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${scope}))`);
+        const [latest] = await tx.select({ runNumber: max(attempts.runNumber) })
+          .from(attempts)
+          .where(and(eq(attempts.versionId, item.versionId), eq(attempts.testCaseId, item.testCaseId)));
+        rows = [{ ...item, runNumber: Math.max(item.runNumber, (latest?.runNumber ?? 0) + 1) }];
+      }
+
       const inserted = await tx
         .insert(attempts)
         .values(
-          items.map((item) => ({
+          rows.map((item) => ({
             versionId: item.versionId,
             testCaseId: item.testCaseId,
             runNumber: item.runNumber,

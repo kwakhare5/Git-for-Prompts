@@ -229,7 +229,7 @@ describe('add command', () => {
     expect(out).toContain('Created prompt: greeting');
     expect(out).toContain('Saved as v1');
     expect(out).toContain('Variables: {{name}}, {{place}}');
-    expect(out).toContain('Model: groq/llama-3.3-70b-versatile');
+    expect(out).toContain('Model: groq/openai/gpt-oss-20b');
 
     await withAdapter(project.gfpDir, async (adapter) => {
       const prompt = await adapter.getPromptByName('greeting');

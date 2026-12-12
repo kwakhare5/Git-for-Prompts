@@ -2,28 +2,23 @@ import { z } from 'zod';
 import {
   createOpenAICompatibleProvider,
   DEFAULT_AI_TIMEOUT_MS,
-  DEFAULT_GROQ_EVALUATION_MODEL,
-  DEFAULT_GROQ_EXECUTION_MODEL,
-  DEFAULT_OPENROUTER_EVALUATION_MODEL,
-  DEFAULT_OPENROUTER_EXECUTION_MODEL,
   getOpenRouterCandidateModels,
   GROQ_URL,
   OPENROUTER_URL,
+  resolveEvalModels,
+  SUPPORTED_PROVIDERS,
+  type EvalModelConfig,
+  type ModelEndpoint,
+  type PromptBundle,
+  type SupportedProvider,
   type AIProvider,
 } from '@gfp/core';
 
-export type SupportedProvider = 'groq' | 'openrouter' | 'ollama';
+export type { SupportedProvider };
 export type ProviderRole = 'execution' | 'evaluation';
 
-export interface ProviderEndpointConfig {
-  provider: SupportedProvider;
-  model: string;
-}
-
-export interface EvalProviderConfig {
-  exec: ProviderEndpointConfig;
-  judge: ProviderEndpointConfig;
-}
+export type ProviderEndpointConfig = ModelEndpoint;
+export type EvalProviderConfig = EvalModelConfig;
 
 export interface ProviderOverrides {
   execProvider?: SupportedProvider;
@@ -32,7 +27,7 @@ export interface ProviderOverrides {
   judgeModel?: string;
 }
 
-export const supportedProviderSchema = z.enum(['groq', 'openrouter', 'ollama']);
+export const supportedProviderSchema = z.enum(SUPPORTED_PROVIDERS);
 
 export const providerOverrideSchema = z.object({
   execProvider: supportedProviderSchema.optional(),
@@ -42,78 +37,27 @@ export const providerOverrideSchema = z.object({
 });
 
 const DEFAULT_OLLAMA_BASE_URL = 'http://localhost:11434';
-const DEFAULT_OLLAMA_MODEL = 'llama3.2';
-
-function parseProviderEnv(raw: string | undefined): SupportedProvider | undefined {
-  if (!raw) return undefined;
-  const normalized = raw.trim().toLowerCase();
-  const parsed = supportedProviderSchema.safeParse(normalized);
-  if (!parsed.success) {
-    throw new Error(
-      `Unsupported AI provider "${raw}". Expected one of: groq, openrouter, ollama.`
-    );
-  }
-  return parsed.data;
-}
-
-function getDefaultModel(provider: SupportedProvider, role: ProviderRole): string {
-  switch (provider) {
-    case 'groq':
-      return role === 'execution'
-        ? DEFAULT_GROQ_EXECUTION_MODEL
-        : DEFAULT_GROQ_EVALUATION_MODEL;
-    case 'openrouter':
-      return role === 'execution'
-        ? DEFAULT_OPENROUTER_EXECUTION_MODEL
-        : DEFAULT_OPENROUTER_EVALUATION_MODEL;
-    case 'ollama':
-      return process.env.OLLAMA_MODEL?.trim() || DEFAULT_OLLAMA_MODEL;
-  }
-}
-
-/**
- * Resolve execution and judge (evaluation) provider/model configuration from
- * environment variables and optional per-request overrides.
- *
- * Defaults the judge to the execution provider/model ONLY when no separate
- * evaluation provider or evaluation model is configured.
- */
 export function resolveEvalProviderConfig(
-  overrides?: ProviderOverrides
+  overrides?: ProviderOverrides,
+  bundle?: PromptBundle | null
 ): EvalProviderConfig {
-  const envExecProvider = parseProviderEnv(process.env.EXECUTION_PROVIDER);
-  const envExecModel = process.env.EXECUTION_MODEL?.trim() || undefined;
-  const envJudgeProvider = parseProviderEnv(process.env.EVALUATION_PROVIDER);
-  const envJudgeModel = process.env.EVALUATION_MODEL?.trim() || undefined;
+  return resolveEvalModels({
+    exec: { provider: overrides?.execProvider, model: overrides?.execModel },
+    judge: { provider: overrides?.judgeProvider, model: overrides?.judgeModel },
+    saved: bundle?.modelConfig,
+    env: process.env,
+  });
+}
 
-  const execProvider: SupportedProvider =
-    overrides?.execProvider ?? envExecProvider ?? 'groq';
-  const execModel =
-    overrides?.execModel?.trim() ||
-    envExecModel ||
-    getDefaultModel(execProvider, 'execution');
-
-  const hasExplicitJudgeProvider = Boolean(overrides?.judgeProvider || envJudgeProvider);
-  const hasExplicitJudgeModel = Boolean(overrides?.judgeModel?.trim() || envJudgeModel);
-
-  let judgeProvider: SupportedProvider;
-  let judgeModel: string;
-
-  if (!hasExplicitJudgeProvider && !hasExplicitJudgeModel) {
-    judgeProvider = execProvider;
-    judgeModel = execModel;
-  } else {
-    judgeProvider = overrides?.judgeProvider ?? envJudgeProvider ?? execProvider;
-    judgeModel =
-      overrides?.judgeModel?.trim() ||
-      envJudgeModel ||
-      getDefaultModel(judgeProvider, 'evaluation');
+export function assertEvalCredentials(config: EvalProviderConfig): void {
+  for (const { provider } of [config.exec, config.judge]) {
+    if (provider === 'groq' && !process.env.GROQ_API_KEY?.trim()) {
+      throw new Error('GROQ_API_KEY is not configured');
+    }
+    if (provider === 'openrouter' && !process.env.OPENROUTER_API_KEY?.trim()) {
+      throw new Error('OPENROUTER_API_KEY is not configured');
+    }
   }
-
-  return {
-    exec: { provider: execProvider, model: execModel },
-    judge: { provider: judgeProvider, model: judgeModel },
-  };
 }
 
 function resolveOllamaChatCompletionsUrl(): string {
@@ -131,6 +75,7 @@ export interface CreateAIProviderOptions {
   role?: ProviderRole;
   timeoutMs?: number;
   fallbackModels?: string[];
+  pinned?: boolean;
 }
 
 /**
@@ -143,6 +88,7 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
     role = 'execution',
     timeoutMs = DEFAULT_AI_TIMEOUT_MS,
     fallbackModels,
+    pinned = false,
   } = options;
 
   if (provider === 'groq') {
@@ -154,6 +100,7 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
       requiresApiKey: true,
       missingApiKeyMessage: 'GROQ_API_KEY is not configured',
       timeoutMs,
+      max429Retries: pinned ? 3 : 0,
     });
   }
 
@@ -180,8 +127,9 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
         'X-Title': 'Git for Prompts',
       },
       timeoutMs,
-      fallbackModels: candidates,
-      retryOn429And5xx: true,
+      fallbackModels: pinned ? undefined : candidates,
+      retryOn429And5xx: !pinned,
+      max429Retries: pinned ? 3 : 0,
     });
   }
 
@@ -197,21 +145,23 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
 /**
  * Create separate execution and evaluation (judge) providers from env + optional overrides.
  */
-export function createEvalProviders(overrides?: ProviderOverrides): {
+export function createEvalProviders(overrides?: ProviderOverrides, bundle?: PromptBundle | null): {
   execProvider: AIProvider;
   judgeProvider: AIProvider;
   config: EvalProviderConfig;
 } {
-  const config = resolveEvalProviderConfig(overrides);
+  const config = resolveEvalProviderConfig(overrides, bundle);
   const execProvider = createAIProvider({
     provider: config.exec.provider,
     model: config.exec.model,
     role: 'execution',
+    pinned: true,
   });
   const judgeProvider = createAIProvider({
     provider: config.judge.provider,
     model: config.judge.model,
     role: 'evaluation',
+    pinned: true,
   });
 
   return { execProvider, judgeProvider, config };

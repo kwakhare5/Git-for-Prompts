@@ -97,8 +97,8 @@ export function createEmptyBundle(): PromptBundle {
     systemPrompt: null,
     userTemplate: '',
     modelConfig: {
-      provider: 'openai',
-      model: 'gpt-4o',
+      provider: 'groq',
+      model: DEFAULT_GROQ_EXECUTION_MODEL,
       temperature: 0.7,
     },
     tools: undefined,

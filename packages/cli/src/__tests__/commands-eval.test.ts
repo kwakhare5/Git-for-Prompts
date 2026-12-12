@@ -6,7 +6,7 @@
  * against Groq / OpenRouter / Ollama URLs (zero real network calls).
  */
 
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
 import {
@@ -85,8 +85,8 @@ function makeAttemptInput(
     actualOutput: status === 'error' ? null : `output-${status}-${runNumber}`,
     judgeReason: status === 'error' ? null : `reason-${status}`,
     errorMessage: status === 'error' ? 'boom' : null,
-    execModel: DEFAULT_GROQ_EXECUTION_MODEL,
-    judgeModel: DEFAULT_OPENROUTER_EVALUATION_MODEL,
+    execModel: `groq/${DEFAULT_GROQ_EXECUTION_MODEL}`,
+    judgeModel: `groq/${DEFAULT_GROQ_EXECUTION_MODEL}`,
     execTokensIn: 10,
     execTokensOut: 5,
     judgeTokensIn: 20,
@@ -96,6 +96,12 @@ function makeAttemptInput(
     ...overrides,
   };
 }
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => {
+    throw new Error('Unexpected provider request in CLI test');
+  }));
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -372,8 +378,8 @@ describe('run command', () => {
       const versions = await adapter.listVersions(prompt!.id);
       const attempts = await adapter.listAttempts(versions[0].id);
       expect(attempts).toHaveLength(6);
-      expect(attempts.every((a) => a.execModel === DEFAULT_GROQ_EXECUTION_MODEL)).toBe(true);
-      expect(attempts.every((a) => a.judgeModel === DEFAULT_OPENROUTER_EVALUATION_MODEL)).toBe(true);
+      expect(attempts.every((a) => a.execModel === `groq/${DEFAULT_GROQ_EXECUTION_MODEL}`)).toBe(true);
+      expect(attempts.every((a) => a.judgeModel === `openrouter/${DEFAULT_OPENROUTER_EVALUATION_MODEL}`)).toBe(true);
     });
   });
 
@@ -433,6 +439,49 @@ describe('run command', () => {
       const attempts = await adapter.listAttempts(versions[0].id);
       expect(attempts.filter((a) => a.status === 'error')).toHaveLength(1);
       expect(attempts.filter((a) => a.status === 'pass')).toHaveLength(1);
+    });
+  });
+
+  it('stops at a daily quota response and resumes only the remaining attempts', async () => {
+    const project = setupProject();
+    await cmdAdd('grocer', { content: 'v1 prompt' });
+    const casesPath = join(project.dir, 'cases.json');
+    writeFileSync(casesPath, JSON.stringify([{ name: 'c1', inputText: 'in', expectedCriteria: 'crit' }]));
+    await cmdTestImport('grocer', casesPath);
+
+    let exhausted = false;
+    let execCalls = 0;
+    let judgeCalls = 0;
+    installFetchFake((call) => {
+      const { model } = parseRequestBody(call);
+      if (model === 'test-judge') {
+        judgeCalls += 1;
+        return jsonResponse(200, makeChatCompletion('{"passed":true,"reason":"ok"}', 'test-judge'));
+      }
+      execCalls += 1;
+      if (execCalls === 2) exhausted = true;
+      if (exhausted) return jsonResponse(429, { error: { message: 'tokens per day (TPD) exceeded' } });
+      return jsonResponse(200, makeChatCompletion('answer', 'test-exec'));
+    }, [GROQ_URL]);
+
+    const options = { runs: 3, concurrency: 1, provider: 'groq', model: 'test-exec', judgeModel: 'test-judge' };
+    await cmdRun('grocer', options);
+    expect([execCalls, judgeCalls]).toEqual([2, 1]);
+    expect(plainLogs(capture)).toContain('2 attempt(s) remaining');
+    expect(process.exitCode).toBe(1);
+
+    exhausted = false;
+    process.exitCode = undefined;
+    await cmdRun('grocer', options);
+    expect([execCalls, judgeCalls]).toEqual([4, 3]);
+    expect(process.exitCode).toBeUndefined();
+
+    await withAdapter(project.gfpDir, async (adapter) => {
+      const prompt = (await adapter.getPromptByName('grocer'))!;
+      const version = (await adapter.getVersionByNumber(prompt.id, 1))!;
+      const attempts = await adapter.listAttempts(version.id);
+      expect(attempts.sort((a, b) => a.runNumber - b.runNumber).map((a) => a.status))
+        .toEqual(['pass', 'error', 'pass', 'pass']);
     });
   });
 
@@ -571,6 +620,50 @@ describe('compare command', () => {
       const reports = await adapter.listCompareReports(prompt!.id);
       expect(reports).toHaveLength(3);
       expect(reports.every((r) => r.weakJudgeWarning)).toBe(true);
+    });
+  });
+
+  it('backfills cached errors and incompatible models while preserving attempt history', async () => {
+    const project = setupProject();
+    await cmdAdd('grocer', { content: 'v1 prompt' });
+    const casesPath = join(project.dir, 'cases.json');
+    writeFileSync(casesPath, JSON.stringify([{ name: 'c1', inputText: 'in', expectedCriteria: 'crit' }]));
+    await cmdTestImport('grocer', casesPath);
+
+    const config = { execModel: 'groq/test-exec', judgeModel: 'groq/test-judge' };
+    await withAdapter(project.gfpDir, async (adapter) => {
+      const prompt = (await adapter.getPromptByName('grocer'))!;
+      const version = (await adapter.getVersionByNumber(prompt.id, 1))!;
+      const [testCase] = await adapter.listTestCases(prompt.id, 'dev');
+      await adapter.insertAttempts([
+        makeAttemptInput(version.id, testCase.id, 1, 'fail', config),
+        makeAttemptInput(version.id, testCase.id, 2, 'error', config),
+        makeAttemptInput(version.id, testCase.id, 3, 'pass', { ...config, execModel: 'ollama/test-exec' }),
+        makeAttemptInput(version.id, testCase.id, 4, 'pass', { ...config, judgeModel: null }),
+      ]);
+    });
+
+    const models: unknown[] = [];
+    installFetchFake((call) => {
+      const { model } = parseRequestBody(call);
+      models.push(model);
+      return model === 'test-judge'
+        ? jsonResponse(200, makeChatCompletion('{"passed":true,"reason":"ok"}', 'test-judge'))
+        : jsonResponse(200, makeChatCompletion('answer', 'test-exec'));
+    }, [GROQ_URL]);
+
+    await cmdCompare('grocer', '1', '1', {
+      runs: 2, provider: 'groq', model: 'test-exec', judgeModel: 'test-judge',
+    });
+    expect(models).toEqual(['test-exec', 'test-judge']);
+    expect(plainLogs(capture)).toContain('50.0%');
+    await withAdapter(project.gfpDir, async (adapter) => {
+      const prompt = (await adapter.getPromptByName('grocer'))!;
+      const version = (await adapter.getVersionByNumber(prompt.id, 1))!;
+      const attempts = await adapter.listAttempts(version.id);
+      expect(attempts.map((a) => a.runNumber).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+      expect(attempts.find((a) => a.runNumber === 2)?.status).toBe('error');
+      expect(attempts.find((a) => a.runNumber === 5)).toMatchObject({ ...config, status: 'pass' });
     });
   });
 
@@ -1016,20 +1109,19 @@ describe('bisect command', () => {
     await cmdBisect('gradual', '1', '3', { runs: '1' });
     expect(plainLogs(capture)).toContain('no single bad edit found');
 
-    // Now test stopped_unreliable when >10% error on v2
+    // Add another repeat and make the candidate's new calls fail.
     capture.logs.length = 0;
-    await withAdapter(project.gfpDir, async (adapter) => {
-      const prompt = await adapter.getPromptByName('gradual');
-      const v3 = await adapter.getVersionByNumber(prompt!.id, 3);
-      const cases = await adapter.listTestCases(prompt!.id, 'dev');
-      await adapter.insertAttempts([
-        makeAttemptInput(v3!.id, cases[0].id, 2, 'error'),
-        makeAttemptInput(v3!.id, cases[1].id, 2, 'error'),
-        ...cases.slice(2).map((tc) => makeAttemptInput(v3!.id, tc.id, 2, 'fail')),
-      ]);
-    });
+    installFetchFake((call) => {
+      const body = parseRequestBody(call);
+      const messages = JSON.stringify(body.messages);
+      if (messages.includes('v3')) return jsonResponse(400, { error: { message: 'bad request' } });
+      const content = messages.includes('impartial prompt evaluation judge')
+        ? '{"passed":true,"reason":"ok"}'
+        : 'answer';
+      return jsonResponse(200, makeChatCompletion(content, DEFAULT_GROQ_EXECUTION_MODEL));
+    }, [GROQ_URL]);
 
-    await cmdBisect('gradual', '1', '3', { runs: '1' });
+    await cmdBisect('gradual', '1', '3', { runs: '2' });
     expect(plainLogs(capture)).toContain('UNRELIABLE');
   });
 });
