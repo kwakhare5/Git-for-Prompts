@@ -82,3 +82,21 @@ test('a provider quota error stops the smoke run before any remaining calls', ()
   assert.match(result.stderr, /02-item_info-milk-ka-price-kya-hai EXECUTION ERROR.*19 calls remaining/);
   assert.doesNotMatch(result.stderr, /AssertionError/);
 });
+
+test('a resumed plan starts after the consumed calls and keeps the remaining budget', () => {
+  const result = runSmoke(`
+    import assert from 'node:assert/strict';
+    let calls = 0;
+    globalThis.fetch = async (_url, request) => {
+      calls += 1;
+      const prompt = JSON.parse(request.body).messages.at(-1).content;
+      assert.match(prompt, /place the order/);
+      return Response.json({ choices: [{ message: { content: '{"capability":"checkout"}' } }] });
+    };
+    process.on('exit', () => assert.equal(calls, 1));
+  `, '--run', '--skip-calls', '19', v8, v9);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /1 execution calls, 0 judge calls/);
+  assert.doesNotMatch(result.stdout, /v08-/);
+  assert.match(result.stdout, /39-checkout-place-the-order.*PASS/);
+});
