@@ -90,7 +90,7 @@ The reported model availability is historical. The Grocer smoke check is a cheap
 | `grocer-router` | `compare v1 -> v8` | Not run (`200k` TPD exhausted) | **`BETTER` (`+20.0`, CI `+6.7..+36.7`)** | The recorded dev comparison favored v8 |
 | `grocer-router` | `compare v8 -> v9` | `CAN'T TELL` (`-5.0`, CI `-15.0..0.0`) | `CAN'T TELL` (`-5.0`, CI `-15.0..0.0`) | Honest `CAN'T TELL` for 1-of-20 case shift |
 | `grocer-router` | `bisect v1..v9` | `v8 -> v9` stopped | `CAN'T TELL` at `v1 -> v9` (`+15.0`, CI `-3.3..+35.0`) | Stopped honestly before wasting mid-point runs |
-| `grocer-router` | `v8` (`held-out`) | Not run (`200k` TPD exhausted) | **`56 / 56` (`100.0%`, `4/60` err)** | First held-out confirmation (`100.0%` valid) |
+| `grocer-router` | `v8` (`held-out`) | Not run (`200k` TPD exhausted) | **`56 / 56` (`100.0%`, `4/60` err)** | Single-version check, with four error attempts |
 
 > Note: An initial attempt to run `grocer-router` on `openai/gpt-oss-20b` immediately after `cfpb-triage` exhausted `20b`'s remaining `200,000` TPD quota (`20/60` errors on `v1`, `60/60` on `v8`/`v9`) and was cleanly isolated as `UNRELIABLE`; re-running on Grocer's native `openai/gpt-oss-120b` model completed all checks with `0` `dev` errors and `4/60` (`6.7%`) `held-out` errors.
 
@@ -105,4 +105,4 @@ Ran the ten saved dev cases against v8 and v9 on Groq `openai/gpt-oss-120b` with
 
 After the first rate limit, resumed the remaining 16 requests with a 25-second delay between requests. v9 sent case `32-reorder-same-as-last-time` to `chat` instead of `reorder`. This is a one-repeat dev smoke result. The earlier formal study and held-out results are recorded above.
 
-An assistant also reviewed 20 saved Grocer dev answers against JSON and routing criteria. It marked 19 pass and one fail, the same reorder routing error. This review is assistant evidence. Human calibration remains open, and these criteria do not check store availability, prices, or completed cart and address actions.
+An assistant also reviewed 20 saved Grocer dev answers against JSON and routing criteria. It marked 19 pass and one fail, the same reorder routing error. Store availability, prices, and completed cart or address actions were outside the rubric. Human calibration and a paired comparison on fresh held-out cases remain open.

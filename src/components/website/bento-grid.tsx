@@ -93,7 +93,7 @@ export function BentoGrid() {
           <pre className="bg-bg-panel border border-white/10 rounded-xl p-4 font-mono text-xs leading-relaxed text-zinc-300 overflow-x-auto">
             <code>
               <span className="block text-zinc-400 mb-1.5">
-                grocer-router · system prompt (v3 → v4)
+                grocer-router · system prompt (v8 → v9)
               </span>
               <span
                 className={`block px-2 py-1 rounded transition-colors duration-500 ${
@@ -102,16 +102,16 @@ export function BentoGrid() {
                     : 'bg-rose-500/10 text-rose-200/80'
                 }`}
               >
-                - Keep fractional weights like 1/2 kg and 250 ml as written.
+                - Repeating a past order or the customer&apos;s usual list (&apos;same as last time&apos;, &apos;my regular items&apos;) is reorder, never add_items.
               </span>
               <span
                 className={`block px-2 py-1 rounded mt-1 transition-colors duration-500 ${
                   pulseTick === 1
-                    ? 'bg-emerald-500/20 text-emerald-100'
-                    : 'bg-emerald-500/10 text-emerald-200/80'
+                    ? 'bg-rose-500/20 text-rose-100'
+                    : 'bg-rose-500/10 text-rose-200/80'
                 }`}
               >
-                + Round every item quantity up to whole integer units.
+                - {'Customer: same as last time -> {"capability":"reorder","confidence":0.95,"items":[],"order_ref":"last"}'}
               </span>
             </code>
           </pre>
@@ -124,7 +124,7 @@ export function BentoGrid() {
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
               <div className="type-label text-zinc-400">Model</div>
               <div className="type-small font-semibold text-zinc-100 mt-0.5 truncate">
-                llama-3.3-70b
+                openai/gpt-oss-120b
               </div>
             </div>
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
@@ -172,24 +172,9 @@ export function BentoGrid() {
             </div>
           </div>
 
-          <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-bg-panel">
-            {[
-              { name: 'Milk price query', score: '3/3 passed', err: 0 },
-              { name: 'Reorder last basket', score: '0/3 passed', err: 0 },
-              { name: 'Checkout order', score: '1/1 passed', err: 2 },
-            ].map((item) => (
-              <div key={item.name} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <span className="type-small text-zinc-200 truncate">{item.name}</span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="type-number text-xs text-zinc-300">{item.score}</span>
-                  {item.err > 0 && (
-                    <span className="type-number text-xs px-1.5 py-0.5 rounded bg-orange-500/10 border border-orange-500/20 text-orange-300 animate-pulse-soft">
-                      {item.err} err
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
+          <div className="rounded-xl border border-white/10 bg-bg-panel px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <span className="type-small text-zinc-200">Reorder last basket</span>
+            <span className="type-number text-xs text-zinc-300 shrink-0">0/3 passed</span>
           </div>
         </div>
       </article>
@@ -201,7 +186,7 @@ export function BentoGrid() {
             <h3 className="type-h3 text-zinc-100 text-lg">Statistical A/B comparisons</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
               Compares two versions with 2,000 paired bootstrap resamples. If the 95% confidence
-              interval crosses zero, it reports CAN&apos;T TELL instead of guessing.
+              interval includes zero, it reports CAN&apos;T TELL.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-md border border-white/15 bg-zinc-500/10 text-zinc-200 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
@@ -236,7 +221,7 @@ export function BentoGrid() {
 
         <div className="space-y-3">
           <div className="bg-bg-panel border border-white/10 rounded-xl p-4">
-            <p className="type-label text-zinc-400 mb-2">CFPB study using assistant labels</p>
+            <p className="type-label text-zinc-400 mb-2">CFPB study using 20 assistant labels</p>
             <KappaGauge kappa={0.46} band="fair" />
           </div>
           <div className="grid grid-cols-3 gap-2.5">
@@ -262,8 +247,8 @@ export function BentoGrid() {
           <div className="space-y-2 max-w-xl">
             <h3 className="type-h3 text-zinc-100 text-lg">Regression bisect</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Binary-search saved versions to pinpoint the edit that dropped quality. Stops cleanly
-              if a midpoint is inconclusive or exceeds 10% errors.
+              Search saved versions for the edit that dropped quality. Bisect stops at an
+              inconclusive or unreliable comparison.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-md border border-red-500/25 bg-red-500/10 text-red-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
@@ -285,8 +270,8 @@ export function BentoGrid() {
             </span>
           </div>
           <p className="type-small text-zinc-400 leading-relaxed">
-            Split test cases 50/50 once so tuning only touches dev. Held-out evaluations are logged,
-            and repeated runs trigger a caution banner.
+            Split cases 50/50 and reserve held-out cases for a final check. Repeated held-out
+            evaluations trigger a caution banner.
           </p>
         </div>
 
@@ -300,7 +285,7 @@ export function BentoGrid() {
             <div className="bg-yellow-400/75 rounded-r-md animate-split-shimmer" />
           </div>
           <div className="rounded-lg border border-yellow-500/25 bg-yellow-500/10 px-3 py-2 text-xs text-yellow-200">
-            Every held-out check is logged permanently.
+            Previous held-out checks appear in the run log.
           </div>
         </div>
       </article>

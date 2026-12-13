@@ -449,3 +449,11 @@ At the end of a session with meaningful changes:
 - **Change / decision** — Claim a prompt-scoped lease before planning Run, Compare, Bisect, and Judge Check. Reject overlapping requests and preserve saved attempts for retries.
 - **Proof** — Disposable PostgreSQL route tests cover overlap, separate prompts, expiry, cancellation, and resume.
 - **Still broken / unproven** — A navigation stream-close warning appeared intermittently during cleanup without evaluation requests. Its canceled request remains unidentified.
+
+### [Git for Prompts - Evaluation evidence review] 2026-12-13
+
+#### Work card: Clarify study evidence and recovery
+- **Problem / tension** — Landing previews and documentation needed clearer evidence limits, and a reused process ID could leave a CLI writer lock blocking work.
+- **Change / decision** — Align the landing and study descriptions with recorded results, show the lock marker in the CLI error, and document safe manual recovery.
+- **Proof** — A disposable CLI test exercises a reused process ID. A PostgreSQL test reproduces the deletion deadlock when the lock-order fix is removed and passes with the fix restored.
+- **Still broken / unproven** — Automatic recovery cannot distinguish a reused process ID, and the intermittent navigation warning remains unidentified.

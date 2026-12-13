@@ -46,7 +46,9 @@ gitforprompts pull system-prompt
 
 ## Local database
 
-Read commands can open and close an existing local database without rewriting it. Run one command that changes the database at a time per project.
+Read commands can use the last saved SQLite snapshot while a write is in progress. The CLI admits one writer per project and clears abandoned locks when their recorded process IDs are no longer active.
+
+If the operating system has reused a writer's process ID, its abandoned lock can still report the project as busy. Pause any jobs that could start CLI commands, and confirm that all gitforprompts writers for the project have exited. Then rename only the exact `bundles.db.writer-<pid>-<uuid>.lock` file printed in the error by appending `.abandoned`, and retry. Moving a live writer's lock can cause data loss.
 
 ## Evaluation evidence
 

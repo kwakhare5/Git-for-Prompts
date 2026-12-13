@@ -56,8 +56,8 @@ F2. Honest verdict between two versions (`compare`)
 - Output verdict:
   - `BETTER`: entire 95% range is strictly above `0`.
   - `WORSE`: entire 95% range is strictly below `0`.
-  - `CAN'T TELL`: 95% range crosses `0`, or zero-variance tie (e.g., identical scores on every case -> `+0 points, range 0 to 0`).
-  - `UNRELIABLE`: more than 10% of attempts errored on either version.
+  - `CAN'T TELL`: 95% range includes `0`.
+  - `UNRELIABLE`: more than 10% of attempts errored on either version, or there are no usable pairs.
 - Reports score gap and 95% range (e.g. `"+8 points, range -2 to +17"`), error counts, and total tokens/time.
 - A decisive verdict requires at least 10 paired cases and at least 90% coverage of selected cases. Below that floor, return `CAN'T TELL` unless the error or no-evidence rule requires `UNRELIABLE`.
 - CLI `compare` exits non-zero on `WORSE` (for future CI gating; no GitHub Action built in v1).
@@ -103,6 +103,7 @@ F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
   2. **Second real-world internet case study**: a messy, real-world extraction/classification prompt dataset from an open-source repo or real-world corpus (not a famous memorized benchmark like MMLU/GSM8K) to test generalization beyond a single app.
 - Run both studies on free-tier models (Groq, OpenRouter free models, or local Ollama).
 - Publish a short write-up in the repo with real numbers across both apps: how many apparent wins were `CAN'T TELL`, judge Kappa + flip rates, whether `bisect` caught the bad edit, held-out confirmation, and explicit limits (~40 cases per app, one judge model).
+- The study report records repeat runs, historical held-out results, and assistant-labeled checks. A human reviewer and unused held-out cases are still needed for human calibration and a fresh comparison. [F8 study report](docs/f8-study.md)
 
 ------------------------------------------------------------
 5. ARCHITECTURE & STORAGE (BOTH CLI + WEB)
@@ -151,7 +152,7 @@ F8. Dual real-world study: Grocer + second open-world dataset (the write-up)
   - **Compare** (updated): Version A vs B, honest verdict badge (`BETTER` / `WORSE` / `CAN'T TELL` / `UNRELIABLE`), bootstrap range, weak-judge warning if Kappa < 0.4, error counts, total cost/time, and saved compare history.
   - **Judge Check** (new tab): card-by-card human labeling UI, agreement/Kappa/flip-rate report runner, and `held-out` run log.
   - **Bisect** (new tab): pick good & bad versions, run bisect, view step-by-step trace + word diff of culprit edit.
-- Long-running execution: Web runs (`run`, `compare`, `judge-check`, `bisect`) execute via streaming/incremental routes so attempts save as they finish, live progress updates in the UI, and free-tier latency does not hit server-action timeouts or rate-limit walls.
+- Web Run, Compare, Judge Check, and Bisect stream progress and allow one active evaluation per prompt. A concurrent request for that prompt gets HTTP 409 before any provider call. Run, Compare, and Bisect save attempts as they finish and reuse compatible attempts on retry.
 
 ------------------------------------------------------------
 6. ORDER OF WORK
