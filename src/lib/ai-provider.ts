@@ -80,6 +80,8 @@ export interface CreateAIProviderOptions {
   timeoutMs?: number;
   fallbackModels?: string[];
   pinned?: boolean;
+  beforeFetch?: () => Promise<void>;
+  signal?: AbortSignal;
 }
 
 /**
@@ -93,6 +95,8 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
     timeoutMs = DEFAULT_AI_TIMEOUT_MS,
     fallbackModels,
     pinned = false,
+    beforeFetch,
+    signal,
   } = options;
 
   if (provider === 'groq') {
@@ -105,6 +109,8 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
       missingApiKeyMessage: 'GROQ_API_KEY is not configured',
       timeoutMs,
       max429Retries: pinned ? 3 : 0,
+      beforeFetch,
+      signal,
     });
   }
 
@@ -134,6 +140,8 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
       fallbackModels: pinned ? undefined : candidates,
       retryOn429And5xx: !pinned,
       max429Retries: pinned ? 3 : 0,
+      beforeFetch,
+      signal,
     });
   }
 
@@ -143,13 +151,19 @@ export function createAIProvider(options: CreateAIProviderOptions): AIProvider {
     model,
     requiresApiKey: false,
     timeoutMs,
+    beforeFetch,
+    signal,
   });
 }
 
 /**
  * Create separate execution and evaluation (judge) providers from env + optional overrides.
  */
-export function createEvalProviders(overrides?: ProviderOverrides, bundle?: PromptBundle | null): {
+export function createEvalProviders(
+  overrides?: ProviderOverrides,
+  bundle?: PromptBundle | null,
+  request?: Pick<CreateAIProviderOptions, 'beforeFetch' | 'signal'>,
+): {
   execProvider: AIProvider;
   judgeProvider: AIProvider;
   config: EvalProviderConfig;
@@ -160,12 +174,14 @@ export function createEvalProviders(overrides?: ProviderOverrides, bundle?: Prom
     model: config.exec.model,
     role: 'execution',
     pinned: true,
+    ...request,
   });
   const judgeProvider = createAIProvider({
     provider: config.judge.provider,
     model: config.judge.model,
     role: 'evaluation',
     pinned: true,
+    ...request,
   });
 
   return { execProvider, judgeProvider, config };

@@ -8,8 +8,8 @@ import {
 import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
-  createNdjsonStreamResponse,
   runPlannedVersionAttempts,
+  withEvaluationLease,
 } from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
@@ -46,8 +46,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return createNdjsonStreamResponse(async (emit) => {
-    const providers = createEvalProviders(data, version.bundle);
+  return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {
+    const providers = createEvalProviders(data, version.bundle, lease.providerRequest(signal));
     const existing = await storage.listAttempts(version.id);
     const plan = planAttemptBackfill(existing, splitCases, data.runsPerCase, data.fresh, providers.config);
     emit({
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 
     let heldOutLogged = false;
     const { attempts, remainingRuns, quotaError } = await runPlannedVersionAttempts({
-      storage, version, plan, providers, signal: req.signal,
+      storage, version, plan, providers, lease, signal,
       onAttemptSaved: async (attempt, completed) => {
         if (data.split === 'held_out' && !heldOutLogged) {
           heldOutLogged = true;
@@ -70,12 +70,13 @@ export async function POST(req: NextRequest) {
             promptId: data.promptId,
             versionId: version.id,
             compareReportId: null,
-          });
+          }, lease);
         }
         emit({ type: 'attempt', completed, total: plan.totalRuns, attempt });
       },
     });
 
+    signal.throwIfAborted();
     const summary = summarizeAttempts(version.id, splitCases, attempts, data.runsPerCase);
 
     let heldOutWarning = false;
@@ -87,7 +88,7 @@ export async function POST(req: NextRequest) {
           promptId: data.promptId,
           versionId: version.id,
           compareReportId: null,
-        });
+        }, lease);
       }
       const heldOutRuns = await storage.listHeldOutRuns(data.promptId);
       heldOutRunCount = heldOutRuns.length;
@@ -102,5 +103,5 @@ export async function POST(req: NextRequest) {
       heldOutWarning,
       heldOutRunCount,
     });
-  }, headers);
+  });
 }

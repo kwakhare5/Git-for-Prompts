@@ -12,6 +12,7 @@ import {
 import { assertEvalCredentials, createEvalProviders } from '@/lib/ai-provider';
 import { getAuthUserId } from '@/lib/auth';
 import { createPostgresStorage, type PostgresStorageAdapter } from '@/lib/db-storage';
+import { claimEvaluationLease, EVAL_LEASE_HEARTBEAT_MS, type EvaluationLease } from '@/lib/eval-lease';
 import { checkRateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 
 export type AuthorizedEvalContext<T> =
@@ -95,14 +96,56 @@ export async function authorizeEvalRequest<T extends { promptId: string }>(
   };
 }
 
-export function createNdjsonStreamResponse(
-  handler: (emit: (event: unknown) => void) => Promise<void>,
-  extraHeaders: Record<string, string> = {}
+export type EvalStreamHandler = (emit: (event: unknown) => void, signal: AbortSignal) => Promise<void>;
+
+export async function withEvaluationLease(
+  req: NextRequest,
+  promptId: string,
+  headers: Record<string, string>,
+  prepare: (lease: EvaluationLease) => EvalStreamHandler | Response | Promise<EvalStreamHandler | Response>,
+): Promise<Response> {
+  const lease = await claimEvaluationLease(promptId);
+  if (!lease) {
+    return NextResponse.json({ error: 'An evaluation is already running for this prompt.' }, { status: 409, headers });
+  }
+
+  let handler: EvalStreamHandler | Response;
+  try {
+    req.signal.throwIfAborted();
+    handler = await prepare(lease);
+  } catch (error) {
+    await releaseEvaluationLease(lease);
+    throw error;
+  }
+  if (typeof handler !== 'function') {
+    await releaseEvaluationLease(lease);
+    return handler;
+  }
+  return createNdjsonStreamResponse(handler, headers, req.signal, lease);
+}
+
+async function releaseEvaluationLease(lease: EvaluationLease): Promise<void> {
+  try {
+    await lease.release();
+  } catch (error) {
+    // Expiration still allows recovery if the database is unavailable.
+    console.error('Could not release the evaluation lease.', error);
+  }
+}
+
+function createNdjsonStreamResponse(
+  handler: EvalStreamHandler,
+  extraHeaders: Record<string, string>,
+  requestSignal: AbortSignal,
+  lease: EvaluationLease,
 ): Response {
   const encoder = new TextEncoder();
+  const stop = new AbortController();
+  const signal = AbortSignal.any([requestSignal, stop.signal]);
+  let completion: Promise<void>;
 
   const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
+    start(controller) {
       let closed = false;
 
       const emit = (event: unknown) => {
@@ -114,21 +157,38 @@ export function createNdjsonStreamResponse(
         }
       };
 
-      try {
-        await handler(emit);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Evaluation stream failed';
-        emit({ type: 'error', error: message });
-      } finally {
-        if (!closed) {
-          closed = true;
-          try {
-            controller.close();
-          } catch {
-            // Stream already closed by client abort
+      completion = (async () => {
+        let renewing = false;
+        const heartbeat = setInterval(() => {
+          if (signal.aborted || renewing) return;
+          renewing = true;
+          void lease.renew()
+            .catch((error: unknown) => stop.abort(error))
+            .finally(() => { renewing = false; });
+        }, EVAL_LEASE_HEARTBEAT_MS);
+        try {
+          signal.throwIfAborted();
+          await handler(emit, signal);
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Evaluation stream failed';
+          emit({ type: 'error', error: message });
+        } finally {
+          clearInterval(heartbeat);
+          await releaseEvaluationLease(lease);
+          if (!closed) {
+            closed = true;
+            try {
+              controller.close();
+            } catch {
+              // Stream already closed by client abort
+            }
           }
         }
-      }
+      })();
+    },
+    cancel(reason) {
+      stop.abort(reason);
+      return completion;
     },
   });
 
@@ -148,11 +208,12 @@ export async function runPlannedVersionAttempts(params: {
   version: Version;
   plan: AttemptBackfillPlan<TestCase, Attempt>;
   providers: ReturnType<typeof createEvalProviders>;
+  lease: EvaluationLease;
   quota?: EvaluationQuota;
   signal?: AbortSignal;
   onAttemptSaved?: (attempt: Attempt, completed: number) => void | Promise<void>;
 }) {
-  const { storage, version, plan, providers, quota, signal, onAttemptSaved } = params;
+  const { storage, version, plan, providers, lease, quota, signal, onAttemptSaved } = params;
   if (plan.totalRuns > 0 && !quota?.error) assertEvalCredentials(providers.config);
 
   return executeAttemptBackfill(plan, {
@@ -165,7 +226,8 @@ export async function runPlannedVersionAttempts(params: {
     quota,
     signal,
   }, async (attempt, completed) => {
-    const saved = await storage.appendEvaluationAttempt(attempt);
+    signal?.throwIfAborted();
+    const saved = await storage.appendEvaluationAttempt(attempt, lease);
     await onAttemptSaved?.(saved, completed);
     return saved;
   });

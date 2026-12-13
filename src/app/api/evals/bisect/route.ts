@@ -18,8 +18,8 @@ import {
 import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
-  createNdjsonStreamResponse,
   runPlannedVersionAttempts,
+  withEvaluationLease,
 } from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
@@ -69,11 +69,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return createNdjsonStreamResponse(async (emit) => {
+  return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {
     const candidates = allVersions.filter((version) =>
       version.versionNumber >= data.goodVersionNumber && version.versionNumber <= data.badVersionNumber
     );
-    const allConfigs = candidates.map((version) => createEvalProviders(data, version.bundle));
+    const allConfigs = candidates.map((version) => createEvalProviders(data, version.bundle, lease.providerRequest(signal)));
     assertSameEvalModels(allConfigs.map(({ config }) => config),
       'Choose the same execution provider and model for the version range under Advanced settings.');
     const [providers] = allConfigs;
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       const plan = plans.get(version.id);
       if (!plan) throw new Error('Version is outside the planned bisect range.');
       const backfill = await runPlannedVersionAttempts({
-        storage, version, plan, providers, quota, signal: req.signal,
+        storage, version, plan, providers, lease, quota, signal,
         onAttemptSaved: () => emit({ type: 'attempt', versionNumber: version.versionNumber }),
       });
       remainingRuns -= plan.totalRuns - backfill.remainingRuns;
@@ -167,5 +167,5 @@ export async function POST(req: NextRequest) {
       result,
       costs,
     });
-  }, headers);
+  });
 }

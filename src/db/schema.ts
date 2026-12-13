@@ -46,6 +46,12 @@ export const prompts = pgTable(
 // ─────────────────────────────────────────────────────────────────────────────
 // versions — immutable. Every save = new row. Never edit an existing version.
 // ─────────────────────────────────────────────────────────────────────────────
+export const evaluationLeases = pgTable('evaluation_leases', {
+  promptId: uuid('prompt_id').primaryKey().references(() => prompts.id, { onDelete: 'cascade' }),
+  token: uuid('token').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
 export const versions = pgTable(
   'versions',
   {

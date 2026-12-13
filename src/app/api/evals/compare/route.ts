@@ -11,8 +11,8 @@ import {
 import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
-  createNdjsonStreamResponse,
   runPlannedVersionAttempts,
+  withEvaluationLease,
 } from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
@@ -60,8 +60,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return createNdjsonStreamResponse(async (emit) => {
-    const providers = createEvalProviders(data, versionA.bundle);
+  return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {
+    const providers = createEvalProviders(data, versionA.bundle, lease.providerRequest(signal));
     const sameVersion = versionA.id === versionB.id;
     if (!sameVersion) {
       const other = createEvalProviders(data, versionB.bundle);
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
           promptId: data.promptId,
           versionId: data.versionBId,
           compareReportId: null,
-        });
+        }, lease);
       }
     }
 
@@ -105,14 +105,14 @@ export async function POST(req: NextRequest) {
     });
 
     const backfillA = await runPlannedVersionAttempts({
-      storage, version: versionA, plan: planA, providers, quota, signal: req.signal,
+      storage, version: versionA, plan: planA, providers, lease, quota, signal,
       onAttemptSaved: async (attempt) => {
         await recordHeldOutOnAttempt();
         emit({ type: 'progress', phase: 'versionA', completed: ++completed, total, attempt });
       },
     });
     const backfillB = planB && await runPlannedVersionAttempts({
-      storage, version: versionB, plan: planB, providers, quota, signal: req.signal,
+      storage, version: versionB, plan: planB, providers, lease, quota, signal,
       onAttemptSaved: async (attempt) => {
         await recordHeldOutOnAttempt();
         emit({ type: 'progress', phase: 'versionB', completed: ++completed, total, attempt });
@@ -132,6 +132,7 @@ export async function POST(req: NextRequest) {
       weakJudgeKappa: latestJudgeCheck?.cohensKappa ?? null,
     });
 
+    signal.throwIfAborted();
     const report = await storage.insertCompareReport({
       promptId: data.promptId,
       versionAId: versionA.id,
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest) {
       totalTokensOut: result.totalTokensOut,
       totalDurationMs: result.totalDurationMs,
       weakJudgeWarning: result.weakJudgeWarning,
-    });
+    }, lease);
 
     let heldOutWarning = false;
     let heldOutRunCount = 0;
@@ -159,7 +160,7 @@ export async function POST(req: NextRequest) {
           promptId: data.promptId,
           versionId: data.versionBId,
           compareReportId: report.id,
-        });
+        }, lease);
       }
       const heldOutRuns = await storage.listHeldOutRuns(data.promptId);
       heldOutRunCount = heldOutRuns.length;
@@ -175,5 +176,5 @@ export async function POST(req: NextRequest) {
       heldOutWarning,
       heldOutRunCount,
     });
-  }, headers);
+  });
 }

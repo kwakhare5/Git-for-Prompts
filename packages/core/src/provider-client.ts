@@ -44,6 +44,8 @@ export interface OpenAICompatibleProviderOptions {
   max429Retries?: number;
   maxRetryDelayMs?: number;
   onBeforeRequest?: () => void;
+  beforeFetch?: () => Promise<void>;
+  signal?: AbortSignal;
 }
 
 interface ChatCompletionPayload {
@@ -186,8 +188,19 @@ function parseRetryAfterMs(response: Response, detail: string, maxDelayMs: numbe
   return Math.min(maxDelayMs, 5_000);
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    function abort() {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', abort, { once: true });
+  });
 }
 
 /**
@@ -210,6 +223,8 @@ export function createOpenAICompatibleProvider(
     max429Retries = 0,
     maxRetryDelayMs = 30_000,
     onBeforeRequest,
+    beforeFetch,
+    signal,
   } = options;
 
   return {
@@ -243,6 +258,9 @@ export function createOpenAICompatibleProvider(
 
         while (true) {
           if (quota?.error) throw quota.error;
+          signal?.throwIfAborted();
+          if (beforeFetch) await beforeFetch();
+          signal?.throwIfAborted();
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), timeoutMs);
           const startedAt = Date.now();
@@ -252,7 +270,7 @@ export function createOpenAICompatibleProvider(
               method: 'POST',
               headers,
               body: JSON.stringify(buildRequestBody(candidateModel, params)),
-              signal: controller.signal,
+              signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
             });
 
             if (!response.ok) {
@@ -270,7 +288,7 @@ export function createOpenAICompatibleProvider(
                 rateLimitAttempt += 1;
                 const delayMs = parseRetryAfterMs(response, detail, maxRetryDelayMs);
                 clearTimeout(timer);
-                await sleep(delayMs);
+                await sleep(delayMs, signal);
                 continue;
               }
 
@@ -315,6 +333,7 @@ export function createOpenAICompatibleProvider(
               durationMs,
             };
           } catch (err) {
+            signal?.throwIfAborted();
             if (err instanceof Error && err.name === 'AbortError') {
               throw new Error(
                 `${providerName} request timed out after ${timeoutMs}ms for model "${candidateModel}".`
