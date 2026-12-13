@@ -463,3 +463,9 @@ At the end of a session with meaningful changes:
 - **Change / decision** — Replace the landing's pink accents with red. Trace interrupted page responses during repeated dashboard navigation.
 - **Proof** — All 306 tests, lint, typecheck and the production build passed. Desktop and mobile landing checks found no pink classes or horizontal overflow. Repeated dashboard tests reproduced the warning and recorded canceled speculative page requests.
 - **Still broken / unproven** — The warning could not be tied to a specific request. Authenticated browser tests skipped in the final session because test credentials were unavailable.
+
+#### Work card: Allow deletion before the first version
+- **Problem / tension** — A newly created prompt had no delete control until its first version was saved.
+- **Change / decision** — Share the existing confirmed delete action between empty prompts and the version timeline.
+- **Proof** — The new browser regression failed before the fix. All nine production-build browser tests, 306 unit and integration tests, lint, typecheck and build passed afterward.
+- **Still broken / unproven** — The intermittent stream-close warning remains unidentified.

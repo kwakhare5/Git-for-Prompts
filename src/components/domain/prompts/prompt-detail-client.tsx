@@ -1,20 +1,17 @@
 'use client';
 
-import { useState, useSyncExternalStore, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useSyncExternalStore } from 'react';
 import { DEFAULT_GROQ_EXECUTION_MODEL, type PromptBundle } from '@gfp/core';
 import { PromptReadOnlyViewer } from './prompt-read-only-viewer';
 import { VersionHistory } from './version-history';
-import { deletePrompt } from '@/lib/actions/prompts';
-import { Copy, Check, Trash2, Code } from 'lucide-react';
+import { DeletePromptButton } from './delete-prompt-button';
+import { Copy, Check, Code } from 'lucide-react';
 import type { InferSelectModel } from 'drizzle-orm';
 import type { versions } from '@/db/schema';
 
 const emptySubscribe = () => () => {};
 const getOrigin = () => window.location.origin;
 const getSSROrigin = () => '';
-const getHydrated = () => true;
-const getSSRHydrated = () => false;
 
 type Version = InferSelectModel<typeof versions>;
 
@@ -31,32 +28,16 @@ export function PromptDetailClient({
   totalVersionCount,
   initialActiveVersionId,
 }: PromptDetailClientProps) {
-  const router = useRouter();
   const [selectedId, setSelectedId] = useState(initialActiveVersionId);
-  const [deleting, startDelete] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
   const [copiedCurl, setCopiedCurl] = useState(false);
   const origin = useSyncExternalStore(emptySubscribe, getOrigin, getSSROrigin);
-  const hydrated = useSyncExternalStore(emptySubscribe, getHydrated, getSSRHydrated);
 
   const activeVersion = versions.find((v) => v.id === selectedId) ?? versions[0];
   const bundle = (activeVersion?.bundle as PromptBundle | null) ?? null;
   const modelConfig = bundle?.modelConfig;
 
   const curlSnippet = `curl -X GET "${origin}/api/v1/prompts/${promptId}/latest" \\\n  -H "Authorization: Bearer gfp_live_YOUR_KEY"`;
-
-  function handleDelete() {
-    if (!confirm('Delete this prompt and all of its versions? This cannot be undone.')) return;
-    setActionError(null);
-    startDelete(async () => {
-      try {
-        await deletePrompt({ promptId });
-        router.push('/dashboard');
-      } catch (err) {
-        setActionError(err instanceof Error ? err.message : 'Failed to delete prompt');
-      }
-    });
-  }
 
   async function handleCopyCurl() {
     try {
@@ -164,15 +145,7 @@ export function PromptDetailClient({
         </div>
 
         <div className="pt-3 border-t border-white/10">
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={!hydrated || deleting}
-            className="w-full btn-danger btn-interactive"
-          >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>{deleting ? 'Deleting…' : 'Delete prompt'}</span>
-          </button>
+          <DeletePromptButton promptId={promptId} />
         </div>
       </div>
     </div>
