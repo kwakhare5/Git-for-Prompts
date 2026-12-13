@@ -170,12 +170,13 @@ export interface KappaGaugeProps {
   kappa: number;
   band: KappaBand;
   className?: string;
+  weakColor?: string;
 }
 
 /**
  * Horizontal segmented Cohen's kappa calibration gauge (0.0 to 1.0).
  */
-export function KappaGauge({ kappa, band, className }: KappaGaugeProps) {
+export function KappaGauge({ kappa, band, className, weakColor = '#ec4899' }: KappaGaugeProps) {
   const clipId = useId();
   const safeKappa = safeFinite(kappa);
   const clampedForPin = Math.max(0, Math.min(1, safeKappa));
@@ -190,7 +191,7 @@ export function KappaGauge({ kappa, band, className }: KappaGaugeProps) {
   const pinX = padX + clampedForPin * barWidth;
 
   const segments = [
-    { start: 0, end: 0.4, color: '#ec4899', opacity: 0.65 },
+    { start: 0, end: 0.4, color: weakColor, opacity: 0.65 },
     { start: 0.4, end: 0.6, color: '#f97316', opacity: 0.65 },
     { start: 0.6, end: 0.8, color: '#284370', opacity: 0.9 },
     { start: 0.8, end: 1.0, color: '#10b981', opacity: 0.85 },

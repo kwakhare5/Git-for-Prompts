@@ -42,10 +42,10 @@ const STEPS = [
     summary: 'Use confidence intervals to see which changes have clear evidence.',
     cmd: 'gitforprompts bisect grocer-router 8 9',
     outcome: 'Bisect shows the edit when the comparisons are decisive and stops when the result is uncertain',
-    dotClass: 'bg-pink-300',
-    topBarActive: 'bg-pink-400/70',
-    badgeActive: 'border-pink-400/40 bg-bg-card text-pink-200',
-    cmdActive: 'text-pink-200',
+    dotClass: 'bg-red-300',
+    topBarActive: 'bg-red-400/70',
+    badgeActive: 'border-red-400/40 bg-bg-card text-red-200',
+    cmdActive: 'text-red-200',
   },
 ] as const;
 

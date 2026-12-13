@@ -77,7 +77,7 @@ const STUDIO_TABS = [
   { num: '2', name: 'Editor', detail: 'Prompt & model config', tone: 'text-blue-300' },
   { num: '3', name: 'Diff', detail: 'Version comparison', tone: 'text-purple-300' },
   { num: '4', name: 'Tests', detail: 'Import, split & repeat runs', tone: 'text-emerald-300' },
-  { num: '5', name: 'Compare', detail: '95% confidence verdict', tone: 'text-pink-300' },
+  { num: '5', name: 'Compare', detail: '95% confidence verdict', tone: 'text-red-300' },
   { num: '6', name: 'Judge Check', detail: 'Human labels & κ score', tone: 'text-orange-300' },
   { num: '7', name: 'Bisect', detail: 'Search for the bad edit', tone: 'text-yellow-300' },
 ] as const;
