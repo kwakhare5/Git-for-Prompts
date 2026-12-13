@@ -443,3 +443,9 @@ At the end of a session with meaningful changes:
 - **Change / decision** — Mutating commands claim the project before opening SQLite. Each save replaces the previous snapshot atomically. A later writer can clear a dead process's lock.
 - **Proof** — Disposable CLI subprocesses exercised a competing add during push, concurrent history reads, recovery after a killed writer, and retry and pull with the original attempt intact. SQLite tests verified that replacement preserves the previous file and that a blocked Windows replacement leaves it intact.
 - **Still broken / unproven** — Web evaluation overlap and the navigation warning remain separate tickets.
+
+#### Work card: Prevent overlapping web evaluations
+- **Problem / tension** — Simultaneous requests for one prompt could schedule the same evaluation work.
+- **Change / decision** — Claim a prompt-scoped lease before planning Run, Compare, Bisect, and Judge Check. Reject overlapping requests and preserve saved attempts for retries.
+- **Proof** — Disposable PostgreSQL route tests cover overlap, separate prompts, expiry, cancellation, and resume.
+- **Still broken / unproven** — A navigation stream-close warning appeared intermittently during cleanup without evaluation requests. Its canceled request remains unidentified.
