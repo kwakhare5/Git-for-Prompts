@@ -47,12 +47,16 @@ export class EvaluationLease {
     return {
       signal,
       beforeFetch: async () => {
-        const started = performance.now();
+        const monotonicDeadline = performance.now() + EVAL_LEASE_TTL_MS;
+        const wallDeadline = Date.now() + EVAL_LEASE_TTL_MS;
         await this.renew();
-        // A suspended process may resume after even a successful renewal has expired.
-        if (performance.now() - started >= EVAL_LEASE_TTL_MS) {
-          throw new Error('Evaluation lease expired. Retry the evaluation to resume saved work.');
-        }
+        // Both deadlines start before PostgreSQL renews the lease. The wall clock
+        // also covers host suspension on systems whose monotonic clock pauses.
+        return () => {
+          if (performance.now() >= monotonicDeadline || Date.now() >= wallDeadline) {
+            throw new Error('Evaluation lease expired. Retry the evaluation to resume saved work.');
+          }
+        };
       },
     };
   }

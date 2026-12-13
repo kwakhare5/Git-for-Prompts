@@ -80,7 +80,7 @@ export interface CreateAIProviderOptions {
   timeoutMs?: number;
   fallbackModels?: string[];
   pinned?: boolean;
-  beforeFetch?: () => Promise<void>;
+  beforeFetch?: () => Promise<(() => void) | void>;
   signal?: AbortSignal;
 }
 
