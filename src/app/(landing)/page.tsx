@@ -1,9 +1,9 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
   ChevronDown,
   Code2,
-  HelpCircle,
   KeyRound,
   Keyboard,
   ShieldCheck,
@@ -15,27 +15,16 @@ import { HeroEvalPreview } from '@/components/website/hero-eval-preview';
 import { HeroLensWave } from '@/components/website/hero-lens-wave';
 import { HowItWorksAnimated } from '@/components/website/how-it-works-animated';
 import { CliCopyButton, GithubIcon } from '@/components/website/ui-tokens';
+import { CLI_QUICKSTART_URL } from '@/lib/project-info';
 
 export const dynamic = 'force-static';
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
-const CLI_SESSION = `$ npx gitforprompts init
-Initialized .gitforprompts/bundles.db
-
-$ gitforprompts test-import grocer-router studies/grocer/cases.json
-Imported 40 test cases into dev
-
-$ gitforprompts split grocer-router
-Locked split: 20 dev · 20 held-out
-
-$ gitforprompts run grocer-router -v 9 -n 3
-Pass rate: 94.8% (55/58), 2 errors · 123,796 tokens
+const CLI_SESSION = `$ gitforprompts run grocer-router -v 9 -n 3
+55 of 58 valid attempts passed (94.8%). 2 errors.
 
 $ gitforprompts compare grocer-router 8 9 -n 3
-CAN'T TELL (-5.0 points · 95% CI -15.0 to 0.0)
-
-$ gitforprompts judge-check cfpb-triage
-Historical CFPB check using assistant labels
-Raw agreement: 90.0% · Cohen's Kappa: 0.459 (fair)`;
+CAN'T TELL · −5.0 points · 95% CI −15.0 to 0.0`;
 
 const STUDIO_SPECS = [
   {
@@ -45,20 +34,20 @@ const STUDIO_SPECS = [
     iconClass: 'text-blue-300',
   },
   {
-    title: 'Incremental evaluation streams',
-    body: 'Attempts save as they finish. Resume reuses compatible completed attempts after a quota limit or interruption. Each prompt runs one evaluation at a time.',
+    title: 'Live progress and saved attempts',
+    body: 'Run, Compare, and Bisect save attempts as they finish. Retry after a quota reset or interruption to reuse compatible attempts. Each prompt can run one evaluation at a time.',
     icon: Zap,
     iconClass: 'text-emerald-300',
   },
   {
-    title: 'Keyboard human labeling',
-    body: 'Review saved outputs with P, F, and S shortcuts before running judge agreement checks.',
+    title: 'Keyboard shortcuts for labels',
+    body: 'Review saved outputs with P to pass, F to fail, or S to skip before checking judge agreement.',
     icon: Keyboard,
     iconClass: 'text-orange-300',
   },
   {
     title: 'Scoped REST API',
-    body: 'Fetch the latest prompt version at runtime using Bearer keys via GET /api/v1/prompts/:id/latest.',
+    body: 'Fetch the latest prompt version with GET /api/v1/prompts/:id/latest and an API key with the prompts:read scope.',
     icon: KeyRound,
     iconClass: 'text-purple-300',
   },
@@ -71,23 +60,23 @@ const FAQS = [
   },
   {
     q: "Why does compare sometimes return CAN'T TELL?",
-    a: 'Small test sets and noisy outputs often overlap by chance. A decisive verdict requires at least 10 paired cases, 90% case coverage, and a 95% confidence interval that clears zero.',
+    a: 'Small test sets and noisy outputs can leave a result uncertain. A decisive verdict requires usable pairs for at least 10 cases and 90% of the selected cases, plus a 95% confidence interval that excludes zero.',
   },
   {
     q: 'How are timeouts or invalid judge replies handled?',
-    a: 'Failed calls and malformed judge JSON are recorded as errors, excluded from pass rates, and shown explicitly. Any run above 10% errors is marked UNRELIABLE.',
+    a: 'Failed calls and malformed judge replies count as errors. Pass rates use valid attempts. A run with more than 10% errors is marked UNRELIABLE.',
   },
   {
-    q: 'Do I need paid API keys?',
-    a: 'You can use Groq or OpenRouter models available on your free tier. The CLI can run with Ollama on your machine. The web studio can use Ollama when its server can reach an Ollama instance.',
+    q: 'Which model providers can I use?',
+    a: 'Use Groq or OpenRouter with a provider key and an available model. Free-tier access depends on your provider. For local model calls, use the CLI with Ollama on your machine. A self-hosted studio can use Ollama when its server can reach it.',
   },
   {
     q: 'How does the 50/50 split help limit overfitting?',
     a: 'Use dev cases while tuning and reserve held-out cases for a final check. New cases start in dev. Running held-out more than once triggers a caution banner.',
   },
   {
-    q: 'Can I run everything locally, and what is out of scope?',
-    a: 'Yes. npx gitforprompts init stores versions, test cases, attempts, and labels locally with no account required. It targets single-turn prompts only (no multi-step agent trajectories) as an open-source portfolio tool.',
+    q: 'What works locally?',
+    a: 'The CLI stores prompt versions, test cases, attempts, and labels in SQLite. The local workflow needs no Git for Prompts account. Signing in is required for the hosted studio and cloud sync. Evaluations target single-turn prompts.',
   },
 ] as const;
 
@@ -105,8 +94,8 @@ export default function Home() {
             </h1>
 
             <p className="type-landing-lead text-zinc-400 max-w-2xl mx-auto animate-rise-in-delay-1">
-              AI outputs vary between runs. Version every edit, test each case multiple times,
-              verify your judge, and pinpoint regressions.
+              AI outputs vary between runs. Save prompt versions, repeat test cases, check judge
+              agreement, and investigate regressions.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-3 animate-rise-in-delay-2">
@@ -114,7 +103,9 @@ export default function Home() {
                 <span>Open studio</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
-              <CliCopyButton command="npx gitforprompts init" />
+              <a href={CLI_QUICKSTART_URL} className="btn-secondary tab-interactive !min-h-11 !px-5">
+                CLI setup
+              </a>
             </div>
           </div>
 
@@ -132,8 +123,8 @@ export default function Home() {
               Version control and statistical evals in one workflow
             </h2>
             <p className="type-landing-lead text-zinc-400">
-              Lock every prompt edit, measure consistency across repeats, and verify changes before
-              shipping.
+              Save prompt and model settings together, measure consistency across runs, and compare
+              the results before shipping.
             </p>
           </div>
 
@@ -141,10 +132,10 @@ export default function Home() {
             <BentoGrid />
           </div>
           <p className="type-small text-zinc-400 mt-5">
-            The Grocer smoke check caught v9 routing a reorder as chat. One v8 request hit a
-            rate limit. A separate assistant review of 20 saved dev answers marked 19 pass and one
-            fail for the same routing error. Human calibration and a fresh held-out comparison
-            remain open.{' '}
+            The Grocer smoke check ran ten dev cases per version with no model judge calls. v8
+            passed nine valid attempts with one provider error. v9 passed nine of ten and routed a
+            reorder as chat. A separate assistant review of 20 saved dev answers found 19 passes and
+            the same routing error. Human calibration and a fresh held-out comparison remain open.{' '}
             <a
               href="https://github.com/kwakhare5/Git-for-Prompts/blob/HEAD/docs/f8-study.md"
               className="inline-flex items-center min-h-11 text-zinc-200 underline underline-offset-4 hover:text-white"
@@ -161,7 +152,8 @@ export default function Home() {
           <div className="max-w-2xl space-y-4">
             <h2 className="font-serif type-landing-h2 text-zinc-100">How it works in four steps</h2>
             <p className="type-landing-lead text-zinc-400">
-              Every run tracks tokens, latency, and errors explicitly.
+              Track errors and elapsed time for each attempt, plus token counts when the provider
+              reports them.
             </p>
           </div>
 
@@ -179,9 +171,10 @@ export default function Home() {
               Use in your terminal or web studio
             </h2>
             <p className="type-landing-lead text-zinc-400">
-              Work locally in your terminal, or open the web studio for Monaco diffs, live
-              evaluation streams, and charts.
+              Build the current CLI from the repository, then run this command from the repository
+              root to start a local project.
             </p>
+            <CliCopyButton command="node packages/cli/dist/index.js init" />
           </div>
 
           <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -195,10 +188,9 @@ export default function Home() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Terminal className="w-4 h-4 text-orange-300 shrink-0" strokeWidth={1.5} />
-                    <span className="type-small font-semibold text-zinc-100">Study excerpt</span>
+                    <span className="type-small font-semibold text-zinc-100">Initial Grocer study</span>
                   </div>
                 </div>
-                <code className="font-mono text-xs text-emerald-300/90">npx gitforprompts</code>
               </div>
 
               <pre className="p-6 lg:p-7 font-mono text-xs sm:text-[13px] leading-relaxed text-zinc-200 overflow-x-auto">
@@ -242,14 +234,7 @@ export default function Home() {
         <div className="section-shell">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-10 lg:gap-14 items-start">
             <div className="lg:sticky lg:top-24 space-y-4">
-              <div className="inline-flex items-center gap-2 type-label text-yellow-300">
-                <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
-                <span>Answers</span>
-              </div>
               <h2 className="font-serif type-landing-h2 text-zinc-100">Questions</h2>
-              <p className="type-landing-lead text-zinc-400 max-w-sm">
-                Single-turn scope, statistical checks, free-tier models, and held-out protection.
-              </p>
             </div>
 
             <div className="divide-y divide-white/10 border-t border-b border-white/10">

@@ -2,7 +2,6 @@
 
 The framework-agnostic core domain engine for **Git for Prompts**. Pure TypeScript, zero framework dependencies, with Zod runtime validation.
 
-[![npm version](https://img.shields.io/badge/package-@gfp%2Fcore-blue.svg)](https://github.com/kwakhare5/git-for-prompts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
 ---
@@ -19,10 +18,11 @@ The framework-agnostic core domain engine for **Git for Prompts**. Pure TypeScri
 
 ---
 
-## Installation
+## Workspace setup
 
 ```bash
-pnpm add @gfp/core
+pnpm install
+pnpm --filter @gfp/core build
 ```
 
 ---
@@ -39,7 +39,7 @@ const rawInput = {
   userTemplate: "Review this diff: {{diff}}",
   modelConfig: {
     provider: "groq",
-    model: "llama-3.3-70b-versatile",
+    model: "openai/gpt-oss-20b",
     temperature: 0.2,
     maxTokens: 2048,
   },
@@ -68,35 +68,30 @@ console.log(rendered.userTemplate);
 ```typescript
 import { diffBundles } from '@gfp/core';
 
-const diff = diffBundles(bundleV1, bundleV2);
+const bundleV2 = { ...bundle, userTemplate: "Review this change: {{diff}}" };
+const diff = diffBundles(bundle, bundleV2);
 console.log(diff.hasChanges);
-console.log(diff.modelConfigDiff);
-console.log(diff.systemPromptDiff);
+console.log(diff.fields);
+console.log(diff.summary);
 ```
 
 ### 4. Running Repeat Evaluations & Statistics
 
 ```typescript
-import { runEvaluation, type AIProvider } from '@gfp/core';
+import { runEvaluation, type AIProvider, type EvalTestCase } from '@gfp/core';
 
-const provider: AIProvider = {
-  async generate(params) {
-    return {
-      text: "Output response",
-      model: "llama-3.3-70b-versatile",
-      tokensIn: 10,
-      tokensOut: 4,
-      durationMs: 120,
-    };
-  },
-};
+// Supply providers and saved cases from your application.
+declare const execProvider: AIProvider;
+declare const judgeProvider: AIProvider;
+declare const testCases: EvalTestCase[];
+declare const versionId: string;
 
 const summary = await runEvaluation({
   bundle,
-  version,
+  versionId,
   testCases,
-  execProvider: provider,
-  judgeProvider: provider,
+  execProvider,
+  judgeProvider,
   runsPerCase: 5,
 });
 ```

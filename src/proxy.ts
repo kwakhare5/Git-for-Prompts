@@ -3,6 +3,7 @@ import { NextFetchEvent, NextRequest, NextResponse } from 'next/server';
 
 const isProtectedRoute = createRouteMatcher(['/dashboard(.*)']);
 const isAuthRoute = createRouteMatcher(['/sign-in(.*)', '/sign-up(.*)', '/sso-callback(.*)']);
+const isEvaluationRoute = createRouteMatcher(['/api/evals(.*)']);
 
 const hasClerkKeys = Boolean(
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
@@ -39,7 +40,7 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
     return res;
   }
 
-  if (isProtectedRoute(req) || isAuthRoute(req)) {
+  if (isProtectedRoute(req) || isAuthRoute(req) || isEvaluationRoute(req)) {
     if (clerkHandler) {
       return clerkHandler(req, event);
     }

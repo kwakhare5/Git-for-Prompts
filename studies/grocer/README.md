@@ -20,7 +20,7 @@ node studies/grocer/smoke.mjs --run studies/grocer/versions/v08-2baa506.bundle.j
 
 On a narrow per-minute quota, space requests with `--interval-ms 25000`. If a batch stops, pass `--skip-calls N` with the number of calls already attempted, including the error that stopped it. Keep the same bundle order. The preview shows the remaining budget for that suffix.
 
-Each case passes when the response is a JSON object whose `capability` matches the saved expected capability. The script reports malformed JSON, missing or invalid capability fields, and wrong routes by case. Any failure gives the command a nonzero exit status. On a provider error, the command stops and reports how many requests remain.
+Each case passes when the response is a JSON object whose `capability` matches the saved expected capability. The check covers JSON parsing and routing. It reports malformed JSON, missing or invalid capability fields, and wrong routes by case. Any failure gives the command a nonzero exit status. On a provider error, the command stops and reports how many requests remain.
 
 Smoke results stay in the terminal. For formal repeat-N comparisons and held-out results, see the [F8 study report](../../docs/f8-study.md).
 

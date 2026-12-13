@@ -16,6 +16,7 @@ import {
   type DashboardStats,
 } from '@/components/domain/dashboard/dashboard-overview';
 import type { PromptWithStats } from '@/components/domain/dashboard/prompt-repositories-list';
+import { CLI_QUICKSTART_URL } from '@/lib/project-info';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Dashboard' };
@@ -228,7 +229,7 @@ export default async function DashboardPage() {
             <div className="space-y-1">
               <h2 className="type-h3 text-zinc-100">No prompts yet</h2>
               <p className="type-small text-zinc-400 max-w-md">
-                Create a prompt in the studio or initialize one locally in your terminal.
+                Create your first prompt in the studio or start a local project with the CLI.
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0 flex-wrap">
@@ -238,30 +239,10 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="border-t border-white/10 pt-5 space-y-3">
-            <div className="type-label text-zinc-400">CLI quickstart</div>
-            <div className="space-y-2 text-xs font-mono bg-bg-panel border border-white/10 rounded-lg p-4">
-              <div>
-                <span className="text-zinc-500 select-none">$ </span>
-                <span className="text-zinc-100">npx gitforprompts init</span>
-              </div>
-              <div>
-                <span className="text-zinc-500 select-none">$ </span>
-                <span className="text-zinc-100">
-                  npx gitforprompts add system &quot;You are a concise assistant&quot;
-                </span>
-              </div>
-              <div>
-                <span className="text-zinc-500 select-none">$ </span>
-                <span className="text-zinc-100">
-                  npx gitforprompts test-import system cases.json
-                </span>
-              </div>
-              <div>
-                <span className="text-zinc-500 select-none">$ </span>
-                <span className="text-zinc-100">npx gitforprompts run system -n 5</span>
-              </div>
-            </div>
+          <div className="border-t border-white/10 pt-5">
+            <a href={CLI_QUICKSTART_URL} className="btn-secondary tab-interactive min-h-11">
+              CLI setup
+            </a>
           </div>
         </div>
       }

@@ -13,6 +13,22 @@ import { MISSING_CREDENTIALS_REASON, hasE2ECredentials, signInWithClerk as signI
 
 test.skip(!hasE2ECredentials(), MISSING_CREDENTIALS_REASON);
 
+test('authorizes the evaluation request before validating its payload', async ({ page }) => {
+  const anonymous = await page.request.post('/api/evals/run', { data: {} });
+  expect(anonymous.status()).toBe(401);
+
+  await signIn(page);
+  const signedInStatus = await page.evaluate(async () => {
+    const response = await fetch('/api/evals/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    return response.status;
+  });
+  expect(signedInStatus).toBe(400);
+});
+
 test.describe('Eval Studio — Tests, Compare, Judge Check, Bisect', () => {
   test.describe.configure({ mode: 'serial' });
 

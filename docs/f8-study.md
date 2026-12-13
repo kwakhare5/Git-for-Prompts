@@ -50,12 +50,12 @@ Real-world evaluation runs executed locally with `gitforprompts` CLI (`SQLite`, 
 ## 3. Held-Out Check & Error Isolation (`F0`, `F5`)
 - **`cfpb-triage v4` (`held-out`, `N=3`):** `0 / 21` valid (`0.0%`), **`39 / 60` errored (`UNRELIABLE >10% errors`)** — `38` Groq `429` TPD exhaustion responses on `qwen/qwen3.8-27b` and `1` `400` malformed JSON error on `openai/gpt-oss-20b` (`66,031` in / `16,288` out · `60.23s`).
 - Errors were excluded from pass rate (`0/21`, not `0/60`), flagged `UNRELIABLE`, and logged in `held_out_runs`.
-- `grocer-router` `v1`–`v7`, `v10`, and `held-out` were not executed after exhausting `openai/gpt-oss-120b`'s `200,000` daily token cap.
+- The initial Grocer run ended at the daily token cap with versions `v1`–`v7`, `v10`, and the held-out check still unrun. The December 11 rerun covered `v1` on dev and `v8` on held-out.
 
 ---
 
 ## 4. Explicit Limits & Prior Art
-- **Limits:** `20 dev` / `20 held-out` cases per app (`N=3` repeats), single judge model (`qwen/qwen3.8-27b`), `20` blind audit labels per app rather than `~40` human labels, and incomplete Grocer baseline sweep (`v1`–`v7`, `v10`, `held-out`) due to free-tier `200k` TPD quota.
+- Each app used 20 dev and 20 held-out cases, three repeats per case and one judge model. The calibration tables use 20 blind assistant labels per app. The Grocer version sweep remains incomplete.
 - **Prior Art:**
   - `promptbisect` / `prompt-bisect` (prompt history bisecting; Git for Prompts pairs bisect steps with bootstrap verdicts and word diffs).
   - `Opik Agent Optimizer` (Comet) & `GEPA` (Agrawal et al. 2025, arXiv `2507.19457`).
@@ -75,11 +75,11 @@ The reported model availability is historical. The Grocer smoke check is a cheap
 
 ### Before vs. After Metrics (`dev` & `held-out`, `N=3`, judge `groq/qwen/qwen3.8-27b`)
 
-| Study | Check / Pair | Baseline (`main`) | Post-Fix (`audit-fixes`) | Change |
+| Study | Check / Pair | Initial study | December 11 rerun | Observation |
 |---|---|---:|---:|---|
 | `cfpb-triage` *(exec: `openai/gpt-oss-20b`)* | `v1` (`dev`) | `0 / 60` (`0.0%`) | `4 / 60` (`6.7%`) | Baseline prompt remains near floor |
-| `cfpb-triage` | `v4` (`dev`) | `4 / 60` (`6.7%`) | **`44 / 60` (`73.3%`)** | **`+66.6` pts** (`0` errors) |
-| `cfpb-triage` | `v5` (`dev`, regression) | `0 / 60` (`0.0%`) | `1 / 58` (`2.5%` paired, `2/60` err) | Confirms planted regression collapses pass rate |
+| `cfpb-triage` | `v4` (`dev`) | `4 / 60` (`6.7%`) | **`44 / 60` (`73.3%`)** | Zero errors in the revised benchmark |
+| `cfpb-triage` | `v5` (`dev`, regression) | `0 / 60` (`0.0%`) | `1 / 58` valid (`1.7%`), `2/60` errors | Paired score in the `v4 → v5` comparison was `2.5%` |
 | `cfpb-triage` | `compare v1 -> v4` | `CAN'T TELL` (`+6.7`, CI `0.0..+16.7`) | **`BETTER` (`+66.7`, CI `+48.3..+85.0`)** | Now separates `v4` cleanly from `v1` |
 | `cfpb-triage` | `compare v4 -> v5` | `CAN'T TELL` (`-6.7`, CI `-16.7..0.0`) | **`WORSE` (`-70.8`, CI `-87.5..-51.7`)** | Planted regression now statistically caught |
 | `cfpb-triage` | `bisect v1..v5` | Not run *(v4->v5 stopped)* | `CAN'T TELL` at `v1 -> v5` (`-4.2`, CI `-16.7..+5.0`) | Honest stop (`v1` & `v5` both near floor) |

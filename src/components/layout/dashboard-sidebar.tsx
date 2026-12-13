@@ -6,6 +6,7 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { CLI_QUICKSTART_URL } from '@/lib/project-info';
 import {
   Command,
   CommandDialog,
@@ -255,17 +256,13 @@ export function DashboardSidebar({
 
       <div className={`${isCollapsed ? 'p-2.5' : 'p-3.5'} border-t border-white/10 space-y-2`}>
         {!isCollapsed && (
-          <div className="p-2.5 rounded-xl bg-bg-panel border border-white/10 text-zinc-400 space-y-1 type-label">
-            <div className="flex items-center justify-between gap-2 text-zinc-200 type-label">
-              <span className="flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5 text-orange-400" strokeWidth={1.5} />
-                <span>CLI tool</span>
-              </span>
-            </div>
-            <code className="text-zinc-200 block truncate font-mono text-xs">
-              $ npx gitforprompts init
-            </code>
-          </div>
+          <a
+            href={CLI_QUICKSTART_URL}
+            className="flex items-center gap-2 p-2.5 min-h-11 rounded-xl bg-bg-panel border border-white/10 type-label text-zinc-200 hover:border-white/20 hover:text-white"
+          >
+            <Terminal className="w-3.5 h-3.5 text-orange-400" strokeWidth={1.5} />
+            CLI setup
+          </a>
         )}
 
         <div

@@ -7,6 +7,7 @@ import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/g
 import { Navbar } from "@/components/website/Navbar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { clerkAppearance } from "@/lib/clerk-appearance";
+import { PROJECT_DESCRIPTION, PROJECT_TITLE, PROJECT_URL } from "@/lib/project-info";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -40,12 +41,12 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://gitforprompts.vercel.app"),
+  metadataBase: new URL(PROJECT_URL),
   title: {
-    default: "Git for Prompts · Prompt Version Control & Honest Evals",
+    default: PROJECT_TITLE,
     template: "%s · Git for Prompts",
   },
-  description: "Version AI prompts, run repeat evaluations, verify AI judge agreement, and bisect regressions across CLI and web.",
+  description: PROJECT_DESCRIPTION,
   keywords: [
     "Git for Prompts",
     "Prompt Engineering",
@@ -64,29 +65,26 @@ export const metadata: Metadata = {
     shortcut: ["/icon.svg"],
     apple: [{ url: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   },
-  alternates: {
-    canonical: "https://gitforprompts.vercel.app",
-  },
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://gitforprompts.vercel.app",
+    url: PROJECT_URL,
     siteName: "Git for Prompts",
-    title: "Git for Prompts · Prompt Version Control & Honest Evals",
-    description: "Version AI prompts, run repeat evaluations, verify AI judge agreement, and bisect regressions across CLI and web.",
+    title: PROJECT_TITLE,
+    description: PROJECT_DESCRIPTION,
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Git for Prompts · Prompt Version Control & Honest Evals",
+        alt: PROJECT_TITLE,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Git for Prompts · Prompt Version Control & Honest Evals",
-    description: "Version AI prompts, run repeat evaluations, verify AI judge agreement, and bisect regressions across CLI and web.",
+    title: PROJECT_TITLE,
+    description: PROJECT_DESCRIPTION,
     images: ["/opengraph-image"],
     creator: "@kwakhare5",
   },
