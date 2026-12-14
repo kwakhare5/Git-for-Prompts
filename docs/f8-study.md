@@ -57,7 +57,12 @@ Ran 10 saved dev cases against `v8` and `v9` on Groq `openai/gpt-oss-120b` using
 
 After the first rate limit, the remaining 16 requests finished with a 25-second delay between calls. `v9` routed case `32-reorder-same-as-last-time` to `chat` instead of `reorder`. This smoke check verifies routing only and does not replace bootstrap or held-out comparisons.
 
-## 6. Phase 2 work and prior art
-- Remaining for Phase 2: evaluate `v1` through `v10` on the expanded 100-case dataset ([studies/grocer/cases.json](../studies/grocer/cases.json)), run a paired comparison on `held_out`, and calibrate against 40 self-labelled outputs.
+## 6. Phase 2 plan and prior art
+- **Progress (`2026-12-17`):** Initialized fresh `.gitforprompts/bundles.db` with `v1`–`v10` and `100` cases split `--seed 42` (`50 dev`, `50 held_out`). `v1` completed `100/150` dev attempts (`80` pass, `20` fail, `1` error — `80.0%` valid pass rate) on `groq/openai/gpt-oss-120b` + `groq/qwen/qwen3.8-27b` before hitting Groq's `100` RPD limit.
+- **Continuation plan (Groq `N=3`, `--concurrency 1`, paced across daily resets):**
+  1. Resume `v1` (remaining `50` dev attempts), then run `v8`, `v9`, `v10`, and `bisect grocer-router 1 10` on `dev`.
+  2. Draw a shuffled, blind 40-output stratified sample across `v1`/`v8`/`v9` (balanced pass/fail), collect 40 human labels, and run `judge-check` (`groq/qwen/qwen3.8-27b`).
+  3. Run paired `held_out` `compare` on `v1 -> v8` and `v8 -> v9`.
+  4. Update `docs/f8-study.md`, `README.md`, `PRD.md`, and the landing-page study metrics (`src/app/(landing)/page.tsx`, `hero-eval-preview.tsx`, `bento-grid.tsx`, `how-it-works-animated.tsx`) with the recorded Phase 2 results, then run `full-verify` and `visual-verify`.
 - Limits: Phase 1 uses 20 `dev` and 20 `held_out` cases, `N=3` repeats per case, one judge model (`groq/qwen/qwen3.8-27b`), and 20 blind-labelled outputs.
 - Prior art includes `promptbisect` / `prompt-bisect`, `Opik Agent Optimizer` (Comet), `GEPA` (Agrawal et al. 2025, arXiv `2507.19457`), `evalproof`, `flowprompt`, `promptfoo`, `Inspect`, and `Langfuse`.

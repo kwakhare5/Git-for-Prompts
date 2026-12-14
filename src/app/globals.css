@@ -172,27 +172,12 @@
   font-weight: 400;
 }
 
-.type-display {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
-  line-height: 1.08;
-  letter-spacing: -0.015em;
-}
-
 .type-h1 {
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: 2.25rem;
   line-height: 1.1;
   letter-spacing: -0.01em;
-}
-
-.type-h2 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 1.75rem;
-  line-height: 1.15;
 }
 
 .type-h3 {
@@ -207,13 +192,6 @@
   font-weight: 600;
   font-size: 1.25rem;
   line-height: 1.25;
-}
-
-.type-body {
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: 1rem;
-  line-height: 1.6;
 }
 
 .type-small {
@@ -373,10 +351,6 @@
   padding-inline: 2rem;
 }
 
-.section-block {
-  padding-block: 3.5rem;
-}
-
 .landing-section {
   padding-block: 6rem;
 }
@@ -406,14 +380,6 @@
   letter-spacing: -0.015em;
 }
 
-.type-landing-statement {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 2.125rem;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-}
-
 .type-landing-lead {
   font-family: var(--font-sans);
   font-weight: 400;
@@ -441,10 +407,6 @@
     padding-inline: 1rem;
   }
 
-  .section-block {
-    padding-block: 2.5rem;
-  }
-
   .landing-section {
     padding-block: 3.5rem;
   }
@@ -466,24 +428,12 @@
     font-size: 1.875rem;
   }
 
-  .type-landing-statement {
-    font-size: 1.5rem;
-  }
-
   .type-landing-lead {
     font-size: 1rem;
   }
 
-  .type-display {
-    font-size: 2.25rem;
-  }
-
   .type-h1 {
     font-size: 1.75rem;
-  }
-
-  .type-h2 {
-    font-size: 1.375rem;
   }
 
   .type-h3 {

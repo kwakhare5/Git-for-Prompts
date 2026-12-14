@@ -24,6 +24,4 @@ Each case passes when the response is a JSON object whose `capability` matches t
 
 Smoke results stay in the terminal. For formal repeat-N comparisons and held-out results, see the [F8 study report](../../docs/f8-study.md).
 
-The [archived review sheet](archive/review_sheet.json) is a historical unlabeled export. It is not a human calibration sample.
-
 Run the offline tests with `node --test studies/grocer/smoke.test.mjs` after building the shared core.

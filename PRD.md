@@ -38,7 +38,7 @@ One end-to-end case study on a grocery capability router prompt with 100 cases (
 ## Study status and phases
 
 - Phase 1 (complete): Core versioning, repeat-N runs, bootstrap compare, judge calibration on labelled outputs, regression bisect, cost and latency tracking, and initial recorded Grocer runs (`v1`, `v8`, `v9`, `bisect v1..v9`, `v8` held-out, 20 blind-labelled outputs, and 10-case smoke check in [docs/f8-study.md](docs/f8-study.md)).
-- Phase 2 (next): Evaluate `v1` through `v10` on the expanded 100-case dataset, run a paired `held_out` comparison, and collect 40 self-labelled outputs for judge calibration.
+- Phase 2 (in progress): Run `v1`, `v8`, `v9`, `v10`, and `bisect 1 10` on the expanded 100-case dataset (`50 dev` / `50 held_out`), calibrate against 40 blind self-labelled outputs, run paired `held_out` comparisons (`v1->v8`, `v8->v9`), and sync landing-page metrics ([docs/f8-study.md](docs/f8-study.md)).
 
 ## Excluded scope
 
