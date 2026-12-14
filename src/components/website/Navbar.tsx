@@ -2,10 +2,10 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth, UserButton } from '@clerk/nextjs';
 import { Menu, X } from 'lucide-react';
+import { BrandLogo } from '@/components/layout/brand-logo';
 import { GithubIcon } from './ui-tokens';
 
 const NAV_LINKS = [
@@ -14,8 +14,6 @@ const NAV_LINKS = [
   { label: 'CLI', href: '/#cli' },
   { label: 'FAQ', href: '/#faq' },
 ] as const;
-
-const HAS_CLERK = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
 function subscribeScroll(onStoreChange: () => void) {
   window.addEventListener('scroll', onStoreChange, { passive: true });
@@ -44,23 +42,13 @@ function NavbarShell({ showSignIn, showUserAvatar }: { showSignIn: boolean; show
       <div className="section-shell">
         <div className="h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6 min-w-0">
-            <Link
+            <BrandLogo
               href="/"
               onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center gap-2.5 min-h-11 md:min-h-9 min-w-0 pr-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
-            >
-              <Image
-                src="/icon.svg"
-                alt=""
-                width={28}
-                height={28}
-                unoptimized
-                className="w-7 h-7 rounded-md shrink-0"
-              />
-              <span className="type-small font-semibold text-zinc-100 truncate">
-                Git for Prompts
-              </span>
-            </Link>
+              subtitle={null}
+              className="min-h-11 md:min-h-9 min-w-0 pr-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+              textClassName="type-small font-semibold text-zinc-100 truncate"
+            />
 
             <nav aria-label="Page sections" className="hidden md:flex items-center gap-1">
               {NAV_LINKS.map((item) => (
@@ -134,7 +122,7 @@ function NavbarShell({ showSignIn, showUserAvatar }: { showSignIn: boolean; show
                 {item.label}
               </Link>
             ))}
-            <div className="pt-2 mt-2 border-t border-white/10 flex items-center gap-2">
+            <div className="sm:hidden pt-2 mt-2 border-t border-white/10 flex items-center gap-2">
               {showSignIn && (
                 <Link
                   href="/sign-in"
@@ -174,7 +162,7 @@ function ClerkNavbar() {
   return <NavbarShell showSignIn={showSignIn} showUserAvatar={showUserAvatar} />;
 }
 
-export function Navbar() {
+export function Navbar({ clerkConfigured = false }: { clerkConfigured?: boolean }) {
   const pathname = usePathname();
 
   if (
@@ -185,7 +173,7 @@ export function Navbar() {
     return null;
   }
 
-  if (HAS_CLERK) {
+  if (clerkConfigured) {
     return <ClerkNavbar />;
   }
 

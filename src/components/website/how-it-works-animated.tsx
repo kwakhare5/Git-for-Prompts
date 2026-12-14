@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 const STEPS = [
   {
     step: '01',
-    title: 'Save & split 50/50',
-    summary: 'Import cases, split them, and reserve the held-out set for your final check.',
+    title: 'Save and split 50/50',
+    summary: 'Import cases, split them evenly, and keep the held-out set for your final check.',
     cmd: 'gitforprompts split grocer-router --seed 42',
     outcome: 'The Grocer example has 20 dev cases and 20 held-out cases.',
     dotClass: 'bg-blue-300',
@@ -17,9 +17,9 @@ const STEPS = [
   {
     step: '02',
     title: 'Repeat each dev case',
-    summary: 'Run each dev case multiple times to see how results vary.',
+    summary: 'Run each dev case multiple times to see how outputs vary.',
     cmd: 'gitforprompts run grocer-router -n 3',
-    outcome: 'Each attempt is saved separately. Pass rates use valid attempts.',
+    outcome: 'Each attempt is saved separately. Pass rates use valid attempts only.',
     dotClass: 'bg-emerald-300',
     topBarActive: 'bg-emerald-400/70',
     badgeActive: 'border-emerald-400/40 bg-bg-card text-emerald-200',
@@ -30,7 +30,7 @@ const STEPS = [
     title: 'Calibrate the judge',
     summary: 'Label saved outputs, then measure judge agreement and order-swap flips.',
     cmd: 'gitforprompts label grocer-router',
-    outcome: "Then run judge-check to measure Cohen's κ and check order-swap flips",
+    outcome: "Run judge-check to measure Cohen's kappa and check order-swap flips.",
     dotClass: 'bg-orange-300',
     topBarActive: 'bg-orange-400/70',
     badgeActive: 'border-orange-400/40 bg-bg-card text-orange-200',
@@ -38,10 +38,10 @@ const STEPS = [
   },
   {
     step: '04',
-    title: 'Compare & investigate regressions',
-    summary: 'Use confidence intervals to see which changes have clear evidence.',
+    title: 'Compare and bisect regressions',
+    summary: 'Use confidence intervals to see which edits have clear evidence.',
     cmd: 'gitforprompts bisect grocer-router 8 9',
-    outcome: 'Bisect shows the edit when the comparisons are decisive and stops when the result is uncertain',
+    outcome: 'Bisect finds the bad edit when comparisons are decisive and stops when uncertain.',
     dotClass: 'bg-red-300',
     topBarActive: 'bg-red-400/70',
     badgeActive: 'border-red-400/40 bg-bg-card text-red-200',
@@ -77,7 +77,6 @@ export function HowItWorksAnimated() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* 4 Clean Columns with Top Hairline Indicator Above Each Step */}
       <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-6">
         {STEPS.map((item, idx) => {
           const isActive = idx === activeIndex;
@@ -94,7 +93,6 @@ export function HowItWorksAnimated() {
                 aria-current={isActive ? 'step' : undefined}
                 className="group w-full text-left cursor-pointer min-h-11 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
               >
-                {/* Top 2px Hairline Segment (sits cleanly above, never through numbers) */}
                 <div
                   className={`h-0.5 w-full rounded-full transition-colors duration-500 ${
                     isActive
@@ -151,7 +149,6 @@ export function HowItWorksAnimated() {
         })}
       </ol>
 
-      {/* Subtle Single-Line Readout Bar */}
       <div className="pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span

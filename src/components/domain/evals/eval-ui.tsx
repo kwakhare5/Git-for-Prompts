@@ -141,6 +141,45 @@ export function SplitToggle({
   );
 }
 
+export function FreshRunToggle({
+  value,
+  disabled,
+  onChange,
+  reuseLabel = 'Reuse saved runs',
+  freshLabel = 'Re-run from scratch',
+}: {
+  value: boolean;
+  disabled?: boolean;
+  onChange: (next: boolean) => void;
+  reuseLabel?: string;
+  freshLabel?: string;
+}) {
+  return (
+    <div className="flex items-center bg-bg-panel p-1 rounded-lg border border-white/10 w-fit type-label">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange(false)}
+        className={`min-h-11 md:min-h-7 px-3 rounded-md font-semibold tab-interactive ${
+          !value ? 'bg-primary text-primary-foreground' : 'text-zinc-400 hover:text-zinc-100'
+        }`}
+      >
+        {reuseLabel}
+      </button>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange(true)}
+        className={`min-h-11 md:min-h-7 px-3 rounded-md font-semibold tab-interactive ${
+          value ? 'bg-yellow-500/20 text-yellow-200' : 'text-zinc-400 hover:text-zinc-100'
+        }`}
+      >
+        {freshLabel}
+      </button>
+    </div>
+  );
+}
+
 export function RunsPerCaseInput({
   value,
   disabled,
@@ -299,10 +338,10 @@ export function ProviderOverridesControl({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-2 min-h-11 md:min-h-8 px-2.5 -ml-1 rounded-lg type-label text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel border border-transparent hover:border-white/10 tab-interactive"
+        className="inline-flex items-center gap-2 max-w-full overflow-hidden min-h-11 md:min-h-8 px-2.5 -ml-1 rounded-lg type-label text-zinc-400 hover:text-zinc-100 hover:bg-bg-panel border border-transparent hover:border-white/10 tab-interactive"
       >
         <SlidersHorizontal className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-        <span className="type-label text-zinc-300 truncate">
+        <span className="type-label text-zinc-300 truncate min-w-0">
           {judgeOnly ? (
             <>
               Judge: <code className="font-mono text-xs">{judgeLabel}</code>

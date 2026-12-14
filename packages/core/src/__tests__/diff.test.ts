@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { diffBundles, diffVersions } from '../diff';
+import { diffBundles } from '../diff';
 import type { PromptBundle } from '../bundle';
 
 describe('@gfp/core Diff Engine', () => {
@@ -12,7 +12,6 @@ describe('@gfp/core Diff Engine', () => {
       temperature: 0.7,
       maxTokens: 1024,
     },
-    tools: [],
     responseFormat: { type: 'text' },
   };
 
@@ -20,6 +19,12 @@ describe('@gfp/core Diff Engine', () => {
     const diff = diffBundles(baseBundle, { ...baseBundle });
     expect(diff.hasChanges).toBe(false);
     expect(diff.summary).toBe('No changes');
+    expect(diff.fields.map((f) => f.field)).toEqual([
+      'systemPrompt',
+      'userTemplate',
+      'modelConfig',
+      'responseFormat',
+    ]);
     expect(diff.fields.every((f) => f.type === 'unchanged')).toBe(true);
   });
 
@@ -47,20 +52,9 @@ describe('@gfp/core Diff Engine', () => {
     expect(modelConfigDiff?.type).toBe('modified');
   });
 
-  it('detects added responseFormat schema and tools', () => {
+  it('detects added responseFormat schema', () => {
     const updatedBundle: PromptBundle = {
       ...baseBundle,
-      tools: [
-        {
-          name: 'lookupOrder',
-          description: 'Lookup order details by order ID',
-          parameters: {
-            type: 'object',
-            properties: { orderId: { type: 'string' } },
-            required: ['orderId'],
-          },
-        },
-      ],
       responseFormat: {
         type: 'json_schema',
         schema: {
@@ -73,22 +67,7 @@ describe('@gfp/core Diff Engine', () => {
     const diff = diffBundles(baseBundle, updatedBundle);
     expect(diff.hasChanges).toBe(true);
 
-    const toolsDiff = diff.fields.find((f) => f.field === 'tools');
-    expect(toolsDiff?.type).toBe('modified');
-
     const responseFormatDiff = diff.fields.find((f) => f.field === 'responseFormat');
     expect(responseFormatDiff?.type).toBe('modified');
-  });
-
-  it('falls back to content text diff when comparing versions without bundle JSON', () => {
-    const diff = diffVersions(
-      { content: 'Original prompt text', bundle: null },
-      { content: 'Modified prompt text', bundle: null }
-    );
-
-    expect(diff.hasChanges).toBe(true);
-    expect(diff.fields).toHaveLength(1);
-    expect(diff.fields[0].field).toBe('content');
-    expect(diff.fields[0].type).toBe('modified');
   });
 });

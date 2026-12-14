@@ -1,37 +1,42 @@
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest';
 import dotenv from 'dotenv';
 import { eq, and } from 'drizzle-orm';
+import type { PromptBundle } from '@gfp/core';
 import type { db as dbInstance } from '@/db';
 import type * as schemaTypes from '@/db/schema';
 import type { createPrompt as createPromptFn, deletePrompt as deletePromptFn } from '../prompts';
 import type { createVersion as createVersionFn, restoreVersion as restoreVersionFn } from '../versions';
 
-// 1. Mock Clerk authentication module
-vi.mock('@clerk/nextjs/server', () => {
-  return {
-    auth: vi.fn(),
-  };
-});
+vi.mock('@clerk/nextjs/server', () => ({
+  auth: vi.fn(),
+}));
 
-// 2. Mock next/cache to prevent revalidatePath from throwing context errors in Vitest
-vi.mock('next/cache', () => {
-  return {
-    revalidatePath: vi.fn(),
-  };
-});
+vi.mock('next/cache', () => ({
+  revalidatePath: vi.fn(),
+}));
 
 import { auth } from '@clerk/nextjs/server';
 
-// 3. Load environment variables
 dotenv.config({ path: '.env.local' });
 
-// We define references for modules loaded dynamically
 let db: typeof dbInstance;
 let schema: typeof schemaTypes;
 let createPrompt: typeof createPromptFn;
 let deletePrompt: typeof deletePromptFn;
 let createVersion: typeof createVersionFn;
 let restoreVersion: typeof restoreVersionFn;
+
+function makeBundle(userTemplate: string): PromptBundle {
+  return {
+    systemPrompt: null,
+    userTemplate,
+    modelConfig: {
+      provider: 'groq',
+      model: 'openai/gpt-oss-20b',
+      temperature: 0.7,
+    },
+  };
+}
 
 describe('Server Actions Integration Tests', () => {
   const TEST_USER_ID = `user_clerk_actions_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -43,10 +48,6 @@ describe('Server Actions Integration Tests', () => {
   const trackVersion = (id: string) => createdVersionIds.push(id);
 
   beforeAll(async () => {
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
-
-    // 4. Dynamically import modules to guarantee env variables are set
     const dbModule = await import('@/db');
     const schemaModule = await import('@/db/schema');
     const promptsModule = await import('../prompts');
@@ -59,14 +60,12 @@ describe('Server Actions Integration Tests', () => {
     createVersion = versionsModule.createVersion;
     restoreVersion = versionsModule.restoreVersion;
 
-    // Default auth mock behaviour: logged in as TEST_USER_ID
     vi.mocked(auth).mockImplementation(async () => ({
       userId: TEST_USER_ID,
     } as unknown as Awaited<ReturnType<typeof auth>>));
   });
 
   afterAll(async () => {
-    // Clean up all dynamically created prompts and versions
     if (db && schema) {
       for (const id of createdVersionIds) {
         await db.delete(schema.versions).where(eq(schema.versions.id, id));
@@ -79,7 +78,6 @@ describe('Server Actions Integration Tests', () => {
 
   describe('Authentication Gate', () => {
     it('rejects unauthenticated users with Unauthorized exception', async () => {
-      // Temporarily mock user session as null
       vi.mocked(auth).mockImplementationOnce(async () => ({
         userId: null,
       } as unknown as Awaited<ReturnType<typeof auth>>));
@@ -87,7 +85,6 @@ describe('Server Actions Integration Tests', () => {
       await expect(createPrompt({ name: 'Blocked prompt' })).rejects.toThrow('Unauthorized');
     });
   });
-
 
   describe('Prompt Actions', () => {
     it('successfully creates a prompt and saves to database', async () => {
@@ -100,13 +97,17 @@ describe('Server Actions Integration Tests', () => {
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
       expect(result.name).toBe(validPrompt.name);
-      expect(result.ownerId).toBe(TEST_USER_ID);
-
       trackPrompt(result.id);
+
+      const [row] = await db
+        .select()
+        .from(schema.prompts)
+        .where(eq(schema.prompts.id, result.id));
+      expect(row?.ownerId).toBe(TEST_USER_ID);
     });
 
     it('rejects malformed inputs based on Zod validations', async () => {
-      const invalidPrompt = { name: '' }; // name must be min length 1
+      const invalidPrompt = { name: '' };
       await expect(createPrompt(invalidPrompt)).rejects.toThrow('Name is required');
     });
 
@@ -124,7 +125,6 @@ describe('Server Actions Integration Tests', () => {
       const response = await deletePrompt({ promptId: promptToDelete.id });
       expect(response.success).toBe(true);
 
-      // Verify it is gone
       const [deletedCheck] = await db
         .select()
         .from(schema.prompts)
@@ -137,7 +137,6 @@ describe('Server Actions Integration Tests', () => {
     let activePromptId: string;
 
     beforeAll(async () => {
-      // Create a prompt we can attach versions to with guaranteed unique name
       const [prompt] = await db
         .insert(schema.prompts)
         .values({
@@ -151,18 +150,18 @@ describe('Server Actions Integration Tests', () => {
     });
 
     it('creates version 1, auto-increments version number, and updates prompt parent link', async () => {
+      const bundle = makeBundle('System: You are v1.');
       const v1Result = await createVersion({
         promptId: activePromptId,
-        content: 'System: You are v1.',
+        bundle,
         commitMessage: 'First save',
       });
 
       expect(v1Result.id).toBeDefined();
       expect(v1Result.versionNumber).toBe(1);
-      expect(v1Result.content).toBe('System: You are v1.');
+      expect(v1Result.bundle).toEqual(bundle);
       trackVersion(v1Result.id);
 
-      // Verify that parent prompt currentVersionId was updated to version 1
       const [parentPrompt] = await db
         .select()
         .from(schema.prompts)
@@ -171,17 +170,17 @@ describe('Server Actions Integration Tests', () => {
     });
 
     it('creates version 2 and increments version number correctly', async () => {
+      const bundle = makeBundle('System: You are v2.');
       const v2Result = await createVersion({
         promptId: activePromptId,
-        content: 'System: You are v2.',
+        bundle,
         commitMessage: 'Second save',
       });
 
       expect(v2Result.versionNumber).toBe(2);
-      expect(v2Result.content).toBe('System: You are v2.');
+      expect(v2Result.bundle).toEqual(bundle);
       trackVersion(v2Result.id);
 
-      // Verify parent prompt currentVersionId is updated to version 2
       const [parentPrompt] = await db
         .select()
         .from(schema.prompts)
@@ -189,36 +188,39 @@ describe('Server Actions Integration Tests', () => {
       expect(parentPrompt.currentVersionId).toBe(v2Result.id);
     });
 
-    it('restores v1 by inserting it as v3 with historical content', async () => {
-      // Get the v1 version record we created earlier
+    it('restores v1 by inserting it as v3 with historical bundle', async () => {
       const [v1Record] = await db
         .select()
         .from(schema.versions)
         .where(and(eq(schema.versions.promptId, activePromptId), eq(schema.versions.versionNumber, 1)));
 
-      // Call restore action
       const restored = await restoreVersion({
         promptId: activePromptId,
         versionId: v1Record.id,
       });
 
       expect(restored.versionNumber).toBe(3);
-      expect(restored.content).toBe('System: You are v1.');
+      expect(restored.bundle).toEqual(makeBundle('System: You are v1.'));
       expect(restored.commitMessage).toBe('Restored from v1');
       trackVersion(restored.id);
 
-      // Verify parent currentVersionId is now version 3
       const [parentPrompt] = await db
         .select()
         .from(schema.prompts)
         .where(eq(schema.prompts.id, activePromptId));
       expect(parentPrompt.currentVersionId).toBe(restored.id);
+
+      const rows = await db
+        .select()
+        .from(schema.versions)
+        .where(eq(schema.versions.promptId, activePromptId));
+      expect(rows).toHaveLength(3);
+      expect(rows.find((row) => row.id === v1Record.id)?.bundle).toEqual(
+        makeBundle('System: You are v1.')
+      );
     });
 
-
-
     it('rejects version restoration if the version ID belongs to a different prompt', async () => {
-      // 1. Create a foreign prompt with its own version
       const [otherPrompt] = await db
         .insert(schema.prompts)
         .values({
@@ -233,13 +235,12 @@ describe('Server Actions Integration Tests', () => {
         .values({
           promptId: otherPrompt.id,
           versionNumber: 1,
-          content: 'Secret text',
+          bundle: makeBundle('Secret text'),
           createdBy: TEST_USER_ID,
         })
         .returning();
       trackVersion(otherVersion.id);
 
-      // 2. Try to restore otherVersion.id into activePromptId
       await expect(
         restoreVersion({
           promptId: activePromptId,

@@ -1,10 +1,3 @@
-/**
- * Eval — provider contract, prompt rendering, F0 error-isolated judge,
- * F1 repeat evaluation runner, F3 order-swap judge prompt, and F6 cost/duration summaries.
- *
- * Pure TypeScript engine with zero framework or DB dependencies.
- */
-
 import { z } from 'zod/v4';
 import {
   DEFAULT_MAX_CONCURRENT_TESTS,
@@ -15,14 +8,10 @@ import {
 import { ProviderDailyQuotaError, type EvaluationQuota } from './provider-client.js';
 import type { PromptBundle } from './bundle.js';
 import type { AttemptStatus, NewAttemptInput, TestCase } from './storage.js';
-import { extractVariables, interpolateBundle, interpolateVariables } from './variables.js';
-
-// ─── Constants ───────────────────────────────────────────────────────────────
+import { extractVariables, interpolateBundle } from './variables.js';
 
 export const DEFAULT_RUNS_PER_CASE = 5;
-export const UNRELIABLE_ERROR_RATE_THRESHOLD = 0.1;
-
-// ─── Provider Contract (F1, F6, 5a) ──────────────────────────────────────────
+const UNRELIABLE_ERROR_RATE_THRESHOLD = 0.1;
 
 export type AIResponse = {
   text: string;
@@ -39,18 +28,14 @@ export type AIExecuteParams = {
   maxTokens?: number;
   topP?: number;
   responseFormat?: PromptBundle['responseFormat'];
-  tools?: PromptBundle['tools'];
 };
 
 export type AIProvider = {
   generate(params: AIExecuteParams, quota?: EvaluationQuota): Promise<AIResponse>;
 };
 
-// ─── Prompt Rendering ────────────────────────────────────────────────────────
-
 export type RenderPromptInput = {
-  bundle?: PromptBundle | null;
-  content?: string | null;
+  bundle: PromptBundle;
   inputText: string;
 };
 
@@ -74,7 +59,6 @@ function buildInterpolationValues(inputText: string): Record<string, string> {
         }
       }
     } catch {
-      // Non-JSON inputText falls back to raw {{input}} / {{inputText}} only.
     }
   }
 
@@ -82,7 +66,7 @@ function buildInterpolationValues(inputText: string): Record<string, string> {
 }
 
 /**
- * Render a PromptBundle or plain content string for a test case input.
+ * Render a PromptBundle for a test case input.
  *
  * Interpolates {{input}}, {{inputText}}, and any top-level string keys when
  * inputText is a JSON object. If userPrompt had no {{...}} placeholders
@@ -90,25 +74,16 @@ function buildInterpolationValues(inputText: string): Record<string, string> {
  * directly when empty) so the test input always reaches the model.
  */
 export function renderPromptForCase(input: RenderPromptInput): RenderedPrompt {
-  const { bundle, content, inputText } = input;
+  const { bundle, inputText } = input;
   const values = buildInterpolationValues(inputText);
 
-  const rawUserTemplate = bundle ? bundle.userTemplate : (content ?? '');
-  const hadInputPlaceholder = extractVariables(rawUserTemplate).some((name) =>
+  const hadInputPlaceholder = extractVariables(bundle.userTemplate).some((name) =>
     Object.hasOwn(values, name)
   );
 
-  let systemPrompt: string | null;
-  let userPrompt: string;
-
-  if (bundle) {
-    const interpolated = interpolateBundle(bundle, values);
-    systemPrompt = interpolated.systemPrompt ?? null;
-    userPrompt = interpolated.userTemplate;
-  } else {
-    systemPrompt = null;
-    userPrompt = interpolateVariables(rawUserTemplate, values);
-  }
+  const interpolated = interpolateBundle(bundle, values);
+  const systemPrompt = interpolated.systemPrompt ?? null;
+  let userPrompt = interpolated.userTemplate;
 
   if (!hadInputPlaceholder) {
     if (userPrompt.length === 0) {
@@ -118,27 +93,17 @@ export function renderPromptForCase(input: RenderPromptInput): RenderedPrompt {
     }
   }
 
-  if (bundle) {
-    return {
-      systemPrompt,
-      userPrompt,
-      temperature: bundle.modelConfig.temperature,
-      maxTokens: bundle.modelConfig.maxTokens,
-      topP: bundle.modelConfig.topP,
-      responseFormat: bundle.responseFormat,
-      tools: bundle.tools,
-    };
-  }
-
   return {
     systemPrompt,
     userPrompt,
+    temperature: bundle.modelConfig.temperature,
+    maxTokens: bundle.modelConfig.maxTokens,
+    topP: bundle.modelConfig.topP,
+    responseFormat: bundle.responseFormat,
   };
 }
 
-// ─── Judge Prompt, Verdict Parsing & F0 Error Isolation ──────────────────────
-
-export const judgeVerdictSchema = z.object({
+const judgeVerdictSchema = z.object({
   passed: z.boolean(),
   reason: z.string(),
 });
@@ -344,14 +309,11 @@ export async function evaluateJudgeCalibrationItem(
   return { normal, orderSwap };
 }
 
-// ─── Repeat Eval Runner & Summary (F0, F1, F6) ──────────────────────────────
-
 export type EvalTestCase = Pick<TestCase, 'id' | 'name' | 'inputText' | 'expectedCriteria'>;
 
 export type RunEvaluationOptions = {
   versionId: string;
-  bundle?: PromptBundle | null;
-  content?: string | null;
+  bundle: PromptBundle;
   testCases: EvalTestCase[];
   runsPerCase?: number;
   runNumberOffsets?: ReadonlyMap<string, number>;
@@ -478,9 +440,6 @@ export function formatCostDuration(stats: {
   return `${tokensPart} · ${durationPart}`;
 }
 
-/**
- * Count pass, fail, and error attempts while computing non-error pass rate.
- */
 export function summarizeStatusCounts(
   attempts: ReadonlyArray<Pick<NewAttemptInput, 'status'>>
 ): StatusCounts {
@@ -696,17 +655,12 @@ function createAbortError(signal: AbortSignal): Error {
   return err;
 }
 
-/**
- * Run every test case `runsPerCase` times (default 5) with bounded concurrency,
- * separate execution and judge providers, progress callbacks, and AbortSignal support.
- */
 export async function runEvaluation(
   options: RunEvaluationOptions
 ): Promise<EvaluationSummary<NewAttemptInput>> {
   const {
     versionId,
     bundle,
-    content,
     testCases,
     runsPerCase = DEFAULT_RUNS_PER_CASE,
     runNumberOffsets,
@@ -753,7 +707,6 @@ export async function runEvaluation(
     const { testCase, runNumber } = task;
     const rendered = renderPromptForCase({
       bundle,
-      content,
       inputText: testCase.inputText,
     });
 

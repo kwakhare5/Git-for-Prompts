@@ -5,9 +5,16 @@ import {
   planAttemptBackfill,
   summarizeAttempts,
 } from '@gfp/core';
-import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
+import { getVersion, listAttempts, listTestCases } from '@/db/queries';
+import {
+  assertEvalCredentials,
+  createEvalProviders,
+  providerOverrideSchema,
+  resolveEvalProviderConfig,
+} from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
+  logHeldOutRun,
   runPlannedVersionAttempts,
   withEvaluationLease,
 } from '@/lib/eval-server';
@@ -28,8 +35,8 @@ export async function POST(req: NextRequest) {
   const auth = await authorizeEvalRequest(req, runRequestSchema);
   if (!auth.ok) return auth.response;
 
-  const { storage, data, headers } = auth;
-  const version = await storage.getVersion(data.versionId);
+  const { userId, data, headers } = auth;
+  const version = await getVersion(userId, data.versionId);
   if (!version || version.promptId !== data.promptId) {
     return NextResponse.json(
       { error: 'Version not found for this prompt.' },
@@ -37,7 +44,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const splitCases = await storage.listTestCases(data.promptId, data.split);
+  const splitCases = await listTestCases(userId, data.promptId, data.split);
   if (splitCases.length === 0) {
     const label = data.split === 'held_out' ? 'held-out' : 'dev';
     return NextResponse.json(
@@ -46,10 +53,21 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  try {
+    const config = resolveEvalProviderConfig(data, version.bundle);
+    assertEvalCredentials(config);
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Model configuration is invalid.' },
+      { status: 400, headers }
+    );
+  }
+
   return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {
     const providers = createEvalProviders(data, version.bundle, lease.providerRequest(signal));
-    const existing = await storage.listAttempts(version.id);
+    const existing = await listAttempts(userId, version.id);
     const plan = planAttemptBackfill(existing, splitCases, data.runsPerCase, data.fresh, providers.config);
+
     emit({
       type: 'start',
       total: plan.totalRuns,
@@ -60,18 +78,14 @@ export async function POST(req: NextRequest) {
       newCalls: plan.newCalls,
     });
 
-    let heldOutLogged = false;
     const { attempts, remainingRuns, quotaError } = await runPlannedVersionAttempts({
-      storage, version, plan, providers, lease, signal,
+      userId,
+      version,
+      plan,
+      providers,
+      lease,
+      signal,
       onAttemptSaved: async (attempt, completed) => {
-        if (data.split === 'held_out' && !heldOutLogged) {
-          heldOutLogged = true;
-          await storage.insertHeldOutRun({
-            promptId: data.promptId,
-            versionId: version.id,
-            compareReportId: null,
-          }, lease);
-        }
         emit({ type: 'attempt', completed, total: plan.totalRuns, attempt });
       },
     });
@@ -79,21 +93,15 @@ export async function POST(req: NextRequest) {
     signal.throwIfAborted();
     const summary = summarizeAttempts(version.id, splitCases, attempts, data.runsPerCase);
 
-    let heldOutWarning = false;
-    let heldOutRunCount = 0;
-
-    if (data.split === 'held_out') {
-      if (!heldOutLogged) {
-        await storage.insertHeldOutRun({
-          promptId: data.promptId,
-          versionId: version.id,
-          compareReportId: null,
-        }, lease);
-      }
-      const heldOutRuns = await storage.listHeldOutRuns(data.promptId);
-      heldOutRunCount = heldOutRuns.length;
-      heldOutWarning = heldOutRunCount > 1;
-    }
+    const { heldOutRunCount, heldOutWarning } =
+      data.split === 'held_out'
+        ? await logHeldOutRun({
+            userId,
+            promptId: data.promptId,
+            versionId: version.id,
+            lease,
+          })
+        : { heldOutRunCount: 0, heldOutWarning: false };
 
     emit({
       type: 'done',

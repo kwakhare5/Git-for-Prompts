@@ -1,9 +1,10 @@
+import initSqlJs from 'sql.js';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createSqliteAdapter } from '../db/sqlite';
-import { closeSync, existsSync, linkSync, openSync, readFileSync, unlinkSync, mkdirSync } from 'fs';
+import { closeSync, existsSync, linkSync, openSync, readFileSync, unlinkSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import type { PromptBundle } from '@gfp/core';
+import { wrapTextAsBundle, type PromptBundle } from '@gfp/core';
 
 describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
   let testDbPath: string;
@@ -22,7 +23,6 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
       try {
         unlinkSync(testDbPath);
       } catch {
-        // Ignore cleanup error on windows file lock
       }
     }
   });
@@ -111,16 +111,14 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
 
     const v1 = await adapter.insertVersion({
       promptId: prompt.id,
-      content: bundleV1.userTemplate,
       bundle: bundleV1,
       commitMessage: 'Initial prompt commit',
-      variables: ['code'],
       createdBy: 'local-user',
     });
 
     expect(v1.versionNumber).toBe(1);
     expect(v1.commitMessage).toBe('Initial prompt commit');
-    expect(v1.bundle?.modelConfig.temperature).toBe(0.7);
+    expect(v1.bundle.modelConfig.temperature).toBe(0.7);
 
     const bundleV2: PromptBundle = {
       ...bundleV1,
@@ -132,19 +130,17 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
 
     const v2 = await adapter.insertVersion({
       promptId: prompt.id,
-      content: bundleV2.userTemplate,
       bundle: bundleV2,
       commitMessage: 'Lowered temperature for deterministic output',
-      variables: ['code'],
       createdBy: 'local-user',
     });
 
     expect(v2.versionNumber).toBe(2);
-    expect(v2.bundle?.modelConfig.temperature).toBe(0.2);
+    expect(v2.bundle.modelConfig.temperature).toBe(0.2);
 
     const versions = await adapter.listVersions(prompt.id);
     expect(versions).toHaveLength(2);
-    expect(versions[0].versionNumber).toBe(2); // ordered descending
+    expect(versions[0].versionNumber).toBe(2);
     expect(versions[1].versionNumber).toBe(1);
 
     const latest = await adapter.getLatestVersion(prompt.id);
@@ -172,12 +168,12 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
 
     const v1 = await adapter.insertVersion({
       promptId: prompt.id,
-      content: 'System prompt content v1',
+      bundle: wrapTextAsBundle('System prompt content v1'),
       createdBy: 'local-user',
     });
     const v2 = await adapter.insertVersion({
       promptId: prompt.id,
-      content: 'System prompt content v2',
+      bundle: wrapTextAsBundle('System prompt content v2'),
       createdBy: 'local-user',
     });
 
@@ -238,7 +234,6 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
       rawAgreement: 0.9,
       cohensKappa: 0.78,
       orderSwapFlipRate: 0.05,
-      repeatFlipRate: 0.025,
       tokensIn: 1200,
       tokensOut: 400,
       durationMs: 3200,
@@ -277,5 +272,88 @@ describe('CLI SqliteStorageAdapter Unit & Integration Tests', () => {
     await adapter.updateTestCaseSplits([{ id: testCase.id, split: 'held_out' }]);
     expect(await adapter.listTestCases(prompt.id, 'held_out')).toHaveLength(1);
     expect(await adapter.listTestCases(prompt.id, 'dev')).toHaveLength(0);
+  });
+
+  it('migrates a legacy SQLite schema by backfilling version bundles and dropping legacy columns', async () => {
+    const legacyPath = join(
+      tmpdir(),
+      `gfp-legacy-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.db`
+    );
+    const SQL = await initSqlJs();
+    const legacyDb = new SQL.Database();
+    legacyDb.run(`
+      CREATE TABLE prompts (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        description TEXT,
+        current_version_id TEXT,
+        cloud_prompt_id TEXT,
+        created_at TEXT DEFAULT (datetime('now')),
+        updated_at TEXT DEFAULT (datetime('now'))
+      );
+      CREATE TABLE versions (
+        id TEXT PRIMARY KEY,
+        prompt_id TEXT NOT NULL REFERENCES prompts(id) ON DELETE CASCADE,
+        version_number INTEGER NOT NULL,
+        content TEXT NOT NULL,
+        bundle TEXT,
+        commit_message TEXT,
+        variables TEXT DEFAULT '[]',
+        created_by TEXT NOT NULL DEFAULT 'local',
+        created_at TEXT DEFAULT (datetime('now')),
+        UNIQUE(prompt_id, version_number)
+      );
+      CREATE TABLE test_cases (
+        id TEXT PRIMARY KEY,
+        prompt_id TEXT NOT NULL REFERENCES prompts(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        input_text TEXT NOT NULL,
+        expected_criteria TEXT NOT NULL,
+        split TEXT NOT NULL DEFAULT 'dev',
+        created_at TEXT DEFAULT (datetime('now'))
+      );
+      CREATE TABLE judge_checks (
+        id TEXT PRIMARY KEY,
+        prompt_id TEXT NOT NULL REFERENCES prompts(id) ON DELETE CASCADE,
+        judge_model TEXT NOT NULL,
+        sample_size INTEGER NOT NULL,
+        raw_agreement REAL NOT NULL,
+        cohens_kappa REAL NOT NULL,
+        order_swap_flip_rate REAL NOT NULL,
+        repeat_flip_rate REAL NOT NULL,
+        tokens_in INTEGER,
+        tokens_out INTEGER,
+        duration_ms INTEGER,
+        created_at TEXT DEFAULT (datetime('now'))
+      );
+      INSERT INTO prompts (id, name, description, current_version_id, cloud_prompt_id)
+      VALUES ('p1', 'legacy-prompt', 'desc', 'v1', 'cloud-123');
+      INSERT INTO versions (id, prompt_id, version_number, content, bundle, commit_message, variables, created_by)
+      VALUES ('v1', 'p1', 1, 'Legacy text {{item}}', NULL, 'initial', '["item"]', 'local');
+      INSERT INTO test_cases (id, prompt_id, name, input_text, expected_criteria, split)
+      VALUES ('tc1', 'p1', 'case-1', 'apples', 'lists apples', 'dev');
+      INSERT INTO judge_checks (id, prompt_id, judge_model, sample_size, raw_agreement, cohens_kappa, order_swap_flip_rate, repeat_flip_rate)
+      VALUES ('jc1', 'p1', 'groq/model', 10, 0.9, 0.8, 0.1, 0.05);
+    `);
+    writeFileSync(legacyPath, legacyDb.export());
+    legacyDb.close();
+
+    const migratedAdapter = await createSqliteAdapter(legacyPath, 'write');
+    try {
+      const prompt = await migratedAdapter.getPromptByName('legacy-prompt');
+      expect(prompt?.id).toBe('p1');
+      const v1 = await migratedAdapter.getVersion('v1');
+      expect(v1?.bundle.userTemplate).toBe('Legacy text {{item}}');
+      expect(v1?.bundle.modelConfig.provider).toBe('groq');
+      expect(await migratedAdapter.listTestCases('p1')).toHaveLength(1);
+      const check = await migratedAdapter.getLatestJudgeCheck('p1');
+      expect(check?.cohensKappa).toBeCloseTo(0.8);
+    } finally {
+      migratedAdapter.close();
+      try {
+        unlinkSync(legacyPath);
+      } catch {
+      }
+    }
   });
 });

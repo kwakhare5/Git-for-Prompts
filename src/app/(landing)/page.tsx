@@ -20,34 +20,42 @@ import { CLI_QUICKSTART_URL } from '@/lib/project-info';
 export const dynamic = 'force-static';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
-const CLI_SESSION = `$ gitforprompts run grocer-router -v 9 -n 3
-55 of 58 valid attempts passed (94.8%). 2 errors.
+const CLI_SESSION = `$ gitforprompts diff grocer-router 8 9
+- Repeating a past order ... is reorder, never add_items.
+
+$ gitforprompts run grocer-router -v 9 -n 3
+55/58 valid passed (94.8%). 2/60 errors.
+Tokens 106,998 in / 16,798 out · 264.52s
 
 $ gitforprompts compare grocer-router 8 9 -n 3
-CAN'T TELL · −5.0 points · 95% CI −15.0 to 0.0`;
+CAN'T TELL · -5.0 pts (95% CI -15.0..0.0)
+
+$ gitforprompts judge-check grocer-router -v 9
+20 labelled outputs · 100.0% agreement · kappa 1.000 · 0.0% flip
+Judge tokens 12,993 in / 2,876 out`;
 
 const STUDIO_SPECS = [
   {
-    title: 'Monaco editor & diffs',
-    body: 'Edit prompt templates, model parameters, and variables together, then inspect side-by-side diffs.',
+    title: 'Monaco editor and diffs',
+    body: 'Edit prompt templates, model settings, and response format together. Review word-level diffs between versions.',
     icon: Code2,
     iconClass: 'text-blue-300',
   },
   {
     title: 'Live progress and saved attempts',
-    body: 'Run, Compare, and Bisect save attempts as they finish. Retry after a quota reset or interruption to reuse compatible attempts. Each prompt can run one evaluation at a time.',
+    body: 'Run, Compare, and Bisect save each attempt as it finishes. Retry after a quota reset to reuse compatible attempts.',
     icon: Zap,
     iconClass: 'text-emerald-300',
   },
   {
     title: 'Keyboard shortcuts for labels',
-    body: 'Review saved outputs with P to pass, F to fail, or S to skip before checking judge agreement.',
+    body: 'Review saved outputs with P to pass, F to fail, or S to skip before running a judge check.',
     icon: Keyboard,
     iconClass: 'text-orange-300',
   },
   {
-    title: 'Cost & latency tracking',
-    body: 'Execution and judge tokens plus duration recorded per attempt and summed across runs, compares, bisect, and judge checks.',
+    title: 'Cost and latency tracking',
+    body: 'Record execution and judge tokens plus duration per attempt. Totals sum across runs, compares, bisect, and judge checks.',
     icon: Activity,
     iconClass: 'text-purple-300',
   },
@@ -56,34 +64,33 @@ const STUDIO_SPECS = [
 const FAQS = [
   {
     q: 'Who is Git for Prompts built for?',
-    a: 'Developers tuning single-turn AI prompts who want to measure the effect of each edit across repeated test cases.',
+    a: 'Developers tuning single-turn AI prompts who want to measure every edit across repeated test cases.',
   },
   {
     q: "Why does compare sometimes return CAN'T TELL?",
-    a: 'Small test sets and noisy outputs can leave a result uncertain. A decisive verdict requires usable pairs for at least 10 cases and 90% of the selected cases, plus a 95% confidence interval that excludes zero.',
+    a: 'Small test sets and noisy outputs leave results uncertain. A decisive verdict needs usable pairs for at least 10 cases and 90% of selected cases, plus a 95% confidence interval that excludes zero.',
   },
   {
     q: 'How are timeouts or invalid judge replies handled?',
-    a: 'Failed calls and malformed judge replies count as errors. Pass rates use valid attempts. A run with more than 10% errors is marked UNRELIABLE.',
+    a: 'Failed calls and malformed judge replies count as errors. Pass rates use valid attempts only. A run with more than 10% errors is marked UNRELIABLE.',
   },
   {
     q: 'Which model providers can I use?',
-    a: 'Use Groq or OpenRouter with a provider key and an available model. Free-tier access depends on your provider. For local model calls, use the CLI with Ollama on your machine. A self-hosted studio can use Ollama when its server can reach it.',
+    a: 'Use Groq or OpenRouter with your API key and an available model. Free-tier access depends on your provider. For local calls, use the CLI with Ollama on your machine, or point a self-hosted studio to your Ollama server.',
   },
   {
     q: 'How does the 50/50 split help limit overfitting?',
-    a: 'Use dev cases while tuning and reserve held-out cases for a final check. New cases start in dev. Running held-out more than once triggers a caution banner.',
+    a: 'Tune on dev cases and keep held-out cases for a final check. New cases start in dev. Running held-out more than once shows a caution banner.',
   },
   {
     q: 'What works locally?',
-    a: 'The CLI stores prompt versions, test cases, attempts, and labelled outputs in local SQLite without a Git for Prompts account. The web studio stores workspaces in PostgreSQL behind Clerk sign-in. Evaluations target single-turn prompts.',
+    a: 'The CLI stores versions, test cases, attempts, and labelled outputs in local SQLite without an account. The web studio stores workspaces in PostgreSQL behind Clerk sign-in. Evaluations target single-turn prompts.',
   },
 ] as const;
 
 export default function Home() {
   return (
     <main className="bg-bg-page text-zinc-100 overflow-x-clip">
-      {/* 1. Unified Hero + Full-Size Exact Dashboard Replica */}
       <section className="hero-section relative overflow-hidden border-b border-white/10">
         <HeroLensWave />
         <div className="section-shell relative z-10">
@@ -94,8 +101,8 @@ export default function Home() {
             </h1>
 
             <p className="type-landing-lead text-zinc-400 max-w-2xl mx-auto animate-rise-in-delay-1">
-              AI outputs vary between runs. Save prompt versions, repeat test cases, check judge
-              agreement, and investigate regressions.
+              AI outputs vary across runs. Save prompt versions, repeat test cases, check judge
+              agreement, and bisect regressions.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-3 animate-rise-in-delay-2">
@@ -115,7 +122,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 2. Asymmetric 6-Column Feature Bento Grid with Motion Graphics */}
       <section id="features" className="landing-section border-b border-white/10">
         <div className="section-shell">
           <div className="max-w-3xl mx-auto text-center space-y-4">
@@ -123,8 +129,8 @@ export default function Home() {
               Version control and statistical evals in one workflow
             </h2>
             <p className="type-landing-lead text-zinc-400">
-              Save prompt and model settings together, measure consistency across runs, and compare
-              the results before shipping.
+              Save prompt and model settings together. Measure consistency across runs, then compare
+              results before you ship.
             </p>
           </div>
 
@@ -132,12 +138,13 @@ export default function Home() {
             <BentoGrid />
           </div>
           <p className="type-small text-zinc-400 mt-5">
-            In the Grocer router study, v8 passed 60 of 60 dev attempts and v9 (planted regression)
-            passed 55 of 58 valid attempts with 2 errors (94.8%), yielding CAN&apos;T TELL (-5.0
-            pts, 95% CI -15.0 to 0.0). A separate 10-case dev smoke check with deterministic grading
-            passed 9 of 9 valid attempts on v8 (1 provider error) and 9 of 10 on v9, catching the
-            same reorder routing error. Full 10-version sweeps, a paired held-out comparison, and 40
-            self-labelled outputs remain for Phase 2.{' '}
+            In the Grocer router study across 40 cases and 10 versions, v8 passed 60/60 dev
+            attempts (100.0%) and 56/56 held-out attempts with 4/60 provider errors. Version v9 held
+            a planted regression and passed 55/58 valid dev attempts (94.8%) with 2/60 errors,
+            giving CAN&apos;T TELL (-5.0 pts, CI -15.0..0.0) against v8 while v1 to v8 scored BETTER
+            (+20.0 pts, CI +6.7..+36.7). Judge calibration on 20 blind-labelled outputs reached
+            100.0% agreement, 1.000 kappa, and 0.0% order-swap flip. A 10-case smoke check passed
+            9/9 on v8 with one 429 error and 9/10 on v9.{' '}
             <a
               href="https://github.com/kwakhare5/Git-for-Prompts/blob/HEAD/docs/f8-study.md"
               className="inline-flex items-center min-h-11 text-zinc-200 underline underline-offset-4 hover:text-white"
@@ -148,14 +155,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. Animated Open How It Works Section (No Giant Box) */}
       <section id="how-it-works" className="landing-section border-b border-white/10">
         <div className="section-shell">
           <div className="max-w-2xl space-y-4">
             <h2 className="font-serif type-landing-h2 text-zinc-100">How it works in four steps</h2>
             <p className="type-landing-lead text-zinc-400">
-              Track errors and elapsed time for each attempt, plus token counts when the provider
-              reports them.
+              Each attempt records errors, elapsed time, and provider token counts.
             </p>
           </div>
 
@@ -165,7 +170,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. CLI & Web Studio Showcase */}
       <section id="cli" className="landing-section border-b border-white/10">
         <div className="section-shell">
           <div className="max-w-2xl space-y-4">
@@ -173,15 +177,15 @@ export default function Home() {
               Use in your terminal or web studio
             </h2>
             <p className="type-landing-lead text-zinc-400">
-              Build the current CLI from the repository, then run this command from the repository
-              root to start a local project.
+              Build the CLI from this repository, then run this command from the root to start a
+              local project.
             </p>
             <CliCopyButton command="node packages/cli/dist/index.js init" />
           </div>
 
-          <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card overflow-hidden min-w-0">
-              <div className="h-11 border-b border-white/10 bg-bg-panel px-4 flex items-center justify-between gap-3">
+          <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            <div className="lg:col-span-7 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card overflow-hidden min-w-0 flex flex-col">
+              <div className="h-11 border-b border-white/10 bg-bg-panel px-4 flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-1.5" aria-hidden="true">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-400/60" />
@@ -190,12 +194,14 @@ export default function Home() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Terminal className="w-4 h-4 text-orange-300 shrink-0" strokeWidth={1.5} />
-                    <span className="type-small font-semibold text-zinc-100">Initial Grocer study</span>
+                    <span className="type-small font-semibold text-zinc-100">
+                      Initial Grocer study
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <pre className="p-6 lg:p-7 font-mono text-xs sm:text-[13px] leading-relaxed text-zinc-200 overflow-x-auto">
+              <pre className="p-6 lg:p-7 font-mono text-xs sm:text-[13px] leading-relaxed text-zinc-200 overflow-x-auto flex-1">
                 <code>
                   {CLI_SESSION}
                   <span
@@ -206,13 +212,13 @@ export default function Home() {
               </pre>
             </div>
 
-            <div className="lg:col-span-5 min-w-0 space-y-4">
+            <div className="lg:col-span-5 min-w-0 flex flex-col justify-between space-y-4">
               <div className="flex items-center gap-2.5 pb-1">
                 <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" strokeWidth={1.5} />
-                <h3 className="type-h3 text-zinc-100 text-lg">CLI &amp; Web Studio</h3>
+                <h3 className="type-h3 text-zinc-100 text-lg">CLI and web studio</h3>
               </div>
 
-              <ul className="divide-y divide-white/10 border-t border-b border-white/10">
+              <ul className="divide-y divide-white/10 border-t border-b border-white/10 flex-1 flex flex-col justify-between">
                 {STUDIO_SPECS.map((spec) => {
                   const Icon = spec.icon;
                   return (
@@ -231,7 +237,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 5. Large Sticky FAQ */}
       <section id="faq" className="landing-section border-b border-white/10">
         <div className="section-shell">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-10 lg:gap-14 items-start">
@@ -257,13 +262,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 6. Concise Closing CTA */}
       <section className="py-24 lg:py-32 border-b border-white/10">
         <div className="section-shell">
           <div className="max-w-2xl mx-auto text-center space-y-6">
             <h2 className="font-serif type-landing-h2 text-zinc-100">Ready to test your prompts?</h2>
             <p className="type-landing-lead text-zinc-400">
-              Run evaluations locally in your terminal or open the web studio.
+              Run evaluations in your terminal or open the web studio.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link href="/dashboard" className="btn-primary btn-interactive !min-h-11 !px-6">
@@ -284,7 +288,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Footer with Credits */}
       <footer className="bg-bg-page py-12">
         <div className="section-shell flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-small">

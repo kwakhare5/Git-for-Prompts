@@ -2,15 +2,28 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   assertSameEvalModels,
-  modelIdentity,
   compareVersions,
   DEFAULT_RUNS_PER_CASE,
+  modelIdentity,
   planAttemptBackfill,
   type EvaluationQuota,
 } from '@gfp/core';
-import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
+import {
+  getLatestJudgeCheck,
+  getVersion,
+  insertCompareReport,
+  listAttempts,
+  listTestCases,
+} from '@/db/queries';
+import {
+  assertEvalCredentials,
+  createEvalProviders,
+  providerOverrideSchema,
+  resolveEvalProviderConfig,
+} from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
+  logHeldOutRun,
   runPlannedVersionAttempts,
   withEvaluationLease,
 } from '@/lib/eval-server';
@@ -32,10 +45,10 @@ export async function POST(req: NextRequest) {
   const auth = await authorizeEvalRequest(req, compareRequestSchema);
   if (!auth.ok) return auth.response;
 
-  const { storage, data, headers } = auth;
+  const { userId, data, headers } = auth;
   const [versionA, versionB] = await Promise.all([
-    storage.getVersion(data.versionAId),
-    storage.getVersion(data.versionBId),
+    getVersion(userId, data.versionAId),
+    getVersion(userId, data.versionBId),
   ]);
 
   if (!versionA || versionA.promptId !== data.promptId) {
@@ -51,7 +64,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const splitCases = await storage.listTestCases(data.promptId, data.split);
+  const splitCases = await listTestCases(userId, data.promptId, data.split);
   if (splitCases.length === 0) {
     const label = data.split === 'held_out' ? 'held-out' : 'dev';
     return NextResponse.json(
@@ -60,38 +73,39 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const sameVersion = versionA.id === versionB.id;
+  try {
+    const configA = resolveEvalProviderConfig(data, versionA.bundle);
+    if (!sameVersion) {
+      const configB = resolveEvalProviderConfig(data, versionB.bundle);
+      assertSameEvalModels(
+        [configA, configB],
+        'Choose the same execution provider and model under Advanced settings.'
+      );
+    }
+    assertEvalCredentials(configA);
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Model configuration is invalid.' },
+      { status: 400, headers }
+    );
+  }
+
   return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {
     const providers = createEvalProviders(data, versionA.bundle, lease.providerRequest(signal));
-    const sameVersion = versionA.id === versionB.id;
-    if (!sameVersion) {
-      const other = createEvalProviders(data, versionB.bundle);
-      assertSameEvalModels([providers.config, other.config],
-        'Choose the same execution provider and model under Advanced settings.');
-    }
     const [existingA, existingB] = await Promise.all([
-      storage.listAttempts(versionA.id),
-      sameVersion ? [] : storage.listAttempts(versionB.id),
+      listAttempts(userId, versionA.id),
+      sameVersion ? [] : listAttempts(userId, versionB.id),
     ]);
 
     const planA = planAttemptBackfill(existingA, splitCases, data.runsPerCase, data.fresh, providers.config);
-    const planB = sameVersion ? null
+    const planB = sameVersion
+      ? null
       : planAttemptBackfill(existingB, splitCases, data.runsPerCase, data.fresh, providers.config);
 
     const total = planA.totalRuns + (planB?.totalRuns ?? 0);
     const quota: EvaluationQuota = {};
     let completed = 0;
-    let heldOutLogged = false;
-
-    async function recordHeldOutOnAttempt() {
-      if (data.split === 'held_out' && !heldOutLogged) {
-        heldOutLogged = true;
-        await storage.insertHeldOutRun({
-          promptId: data.promptId,
-          versionId: data.versionBId,
-          compareReportId: null,
-        }, lease);
-      }
-    }
 
     emit({
       type: 'start',
@@ -105,21 +119,37 @@ export async function POST(req: NextRequest) {
     });
 
     const backfillA = await runPlannedVersionAttempts({
-      storage, version: versionA, plan: planA, providers, lease, quota, signal,
+      userId,
+      version: versionA,
+      plan: planA,
+      providers,
+      lease,
+      quota,
+      signal,
       onAttemptSaved: async (attempt) => {
-        await recordHeldOutOnAttempt();
         emit({ type: 'progress', phase: 'versionA', completed: ++completed, total, attempt });
       },
     });
-    const backfillB = planB && await runPlannedVersionAttempts({
-      storage, version: versionB, plan: planB, providers, lease, quota, signal,
-      onAttemptSaved: async (attempt) => {
-        await recordHeldOutOnAttempt();
-        emit({ type: 'progress', phase: 'versionB', completed: ++completed, total, attempt });
-      },
-    });
+    const backfillB =
+      planB &&
+      (await runPlannedVersionAttempts({
+        userId,
+        version: versionB,
+        plan: planB,
+        providers,
+        lease,
+        quota,
+        signal,
+        onAttemptSaved: async (attempt) => {
+          emit({ type: 'progress', phase: 'versionB', completed: ++completed, total, attempt });
+        },
+      }));
 
-    const latestJudgeCheck = await storage.getLatestJudgeCheck(data.promptId, modelIdentity(providers.config.judge));
+    const latestJudgeCheck = await getLatestJudgeCheck(
+      userId,
+      data.promptId,
+      modelIdentity(providers.config.judge)
+    );
 
     const result = compareVersions({
       versionAId: versionA.id,
@@ -133,39 +163,38 @@ export async function POST(req: NextRequest) {
     });
 
     signal.throwIfAborted();
-    const report = await storage.insertCompareReport({
-      promptId: data.promptId,
-      versionAId: versionA.id,
-      versionBId: versionB.id,
-      split: data.split,
-      runsPerCase: data.runsPerCase,
-      verdict: result.verdict,
-      gapPoints: result.gapPoints,
-      ciLow: result.ciLow,
-      ciHigh: result.ciHigh,
-      errorRateA: result.errorRateA,
-      errorRateB: result.errorRateB,
-      totalTokensIn: result.totalTokensIn,
-      totalTokensOut: result.totalTokensOut,
-      totalDurationMs: result.totalDurationMs,
-      weakJudgeWarning: result.weakJudgeWarning,
-    }, lease);
+    const report = await insertCompareReport(
+      userId,
+      {
+        promptId: data.promptId,
+        versionAId: versionA.id,
+        versionBId: versionB.id,
+        split: data.split,
+        runsPerCase: data.runsPerCase,
+        verdict: result.verdict,
+        gapPoints: result.gapPoints,
+        ciLow: result.ciLow,
+        ciHigh: result.ciHigh,
+        errorRateA: result.errorRateA,
+        errorRateB: result.errorRateB,
+        totalTokensIn: result.totalTokensIn,
+        totalTokensOut: result.totalTokensOut,
+        totalDurationMs: result.totalDurationMs,
+        weakJudgeWarning: result.weakJudgeWarning,
+      },
+      lease
+    );
 
-    let heldOutWarning = false;
-    let heldOutRunCount = 0;
-
-    if (data.split === 'held_out') {
-      if (!heldOutLogged) {
-        await storage.insertHeldOutRun({
-          promptId: data.promptId,
-          versionId: data.versionBId,
-          compareReportId: report.id,
-        }, lease);
-      }
-      const heldOutRuns = await storage.listHeldOutRuns(data.promptId);
-      heldOutRunCount = heldOutRuns.length;
-      heldOutWarning = heldOutRunCount > 1;
-    }
+    const { heldOutRunCount, heldOutWarning } =
+      data.split === 'held_out'
+        ? await logHeldOutRun({
+            userId,
+            promptId: data.promptId,
+            versionId: data.versionBId,
+            compareReportId: report.id,
+            lease,
+          })
+        : { heldOutRunCount: 0, heldOutWarning: false };
 
     emit({
       type: 'done',

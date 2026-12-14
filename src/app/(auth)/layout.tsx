@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { preconnect } from 'react-dom';
+import { isClerkConfigured } from '@/lib/auth';
 
 function resolveClerkOrigin(publishableKey: string | undefined): string | null {
   if (!publishableKey) return null;
@@ -22,7 +23,9 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  const publishableKey = isClerkConfigured()
+    ? process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+    : undefined;
   const clerkOrigin = resolveClerkOrigin(publishableKey);
   if (clerkOrigin) {
     preconnect(clerkOrigin, { crossOrigin: 'anonymous' });

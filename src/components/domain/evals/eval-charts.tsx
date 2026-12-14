@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import type { BisectStep, CompareVerdict, KappaBand } from '@gfp/core';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { KAPPA_BAND_META, VerdictBadge, formatPercent, formatSignedPoints } from './eval-ui';
 
 const VERDICT_PALETTE: Record<
@@ -39,7 +39,7 @@ function safeFinite(value: number, fallback = 0): number {
   return Number.isFinite(value) ? value : fallback;
 }
 
-export interface BootstrapForestPlotProps {
+interface BootstrapForestPlotProps {
   gapPoints: number;
   ciLow: number;
   ciHigh: number;
@@ -47,9 +47,6 @@ export interface BootstrapForestPlotProps {
   className?: string;
 }
 
-/**
- * 0-centered horizontal bootstrap confidence interval SVG plot.
- */
 export function BootstrapForestPlot({
   gapPoints,
   ciLow,
@@ -93,7 +90,6 @@ export function BootstrapForestPlot({
         aria-label={summary}
         className="w-full h-14 overflow-hidden"
       >
-        {/* Horizontal axis track */}
         <line
           x1={padX}
           y1={centerY}
@@ -103,7 +99,6 @@ export function BootstrapForestPlot({
           strokeWidth={1.5}
         />
 
-        {/* Zero vertical dashed reference line */}
         <line
           x1={xZero}
           y1={6}
@@ -114,7 +109,6 @@ export function BootstrapForestPlot({
           strokeDasharray="3 3"
         />
 
-        {/* 95% CI horizontal range bar */}
         <line
           x1={xLow}
           y1={centerY}
@@ -125,7 +119,6 @@ export function BootstrapForestPlot({
           strokeLinecap="round"
         />
 
-        {/* CI end caps */}
         <line
           x1={xLow}
           y1={centerY - 6}
@@ -145,7 +138,6 @@ export function BootstrapForestPlot({
           strokeLinecap="round"
         />
 
-        {/* Point estimate marker */}
         <circle
           cx={xPoint}
           cy={centerY}
@@ -166,16 +158,13 @@ export function BootstrapForestPlot({
   );
 }
 
-export interface KappaGaugeProps {
+interface KappaGaugeProps {
   kappa: number;
   band: KappaBand;
   className?: string;
   weakColor?: string;
 }
 
-/**
- * Horizontal segmented Cohen's kappa calibration gauge (0.0 to 1.0).
- */
 export function KappaGauge({ kappa, band, className, weakColor = '#ec4899' }: KappaGaugeProps) {
   const clipId = useId();
   const safeKappa = safeFinite(kappa);
@@ -234,7 +223,6 @@ export function KappaGauge({ kappa, band, className, weakColor = '#ec4899' }: Ka
           ))}
         </g>
 
-        {/* Threshold dividers */}
         {[0.4, 0.6, 0.8].map((tick) => {
           const x = padX + tick * barWidth;
           return (
@@ -250,7 +238,6 @@ export function KappaGauge({ kappa, band, className, weakColor = '#ec4899' }: Ka
           );
         })}
 
-        {/* Indicator pin */}
         <polygon
           points={`${pinX},${barY - 3} ${pinX - 5},${barY - 11} ${pinX + 5},${barY - 11}`}
           fill="#fafafa"
@@ -278,7 +265,7 @@ export function KappaGauge({ kappa, band, className, weakColor = '#ec4899' }: Ka
   );
 }
 
-export interface AttemptStackBarProps {
+interface AttemptStackBarProps {
   passed: number;
   failed: number;
   errors: number;
@@ -286,9 +273,6 @@ export interface AttemptStackBarProps {
   className?: string;
 }
 
-/**
- * Proportional horizontal stacked attempt bar (emerald pass, rose fail, amber error).
- */
 export function AttemptStackBar({
   passed,
   failed,
@@ -343,15 +327,12 @@ export function AttemptStackBar({
   );
 }
 
-export interface BisectStepRailProps {
+interface BisectStepRailProps {
   steps: BisectStep[];
   culpritVersionNumber?: number | null;
   className?: string;
 }
 
-/**
- * Connected vertical step timeline showing bisect comparisons and culprit highlight.
- */
 export function BisectStepRail({
   steps,
   culpritVersionNumber,

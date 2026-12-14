@@ -18,28 +18,41 @@ export async function signInWithClerk(page: Page) {
 
   await page.goto('/sign-in');
 
-  const emailField = page.getByLabel(/^email$/i);
-  await expect(emailField).toBeVisible({ timeout: 15_000 });
-  await emailField.fill(email);
+  const identifierField = page
+    .locator('input[name="identifier"]')
+    .or(page.getByLabel(/email/i))
+    .first();
+  await expect(identifierField).toBeVisible({ timeout: 15_000 });
+  await identifierField.fill(email);
 
-  const passwordField = page.getByLabel(/^password$/i);
-  await expect(passwordField).toBeVisible();
+  const passwordField = page
+    .locator('input[name="password"]')
+    .or(page.getByLabel(/^password$/i))
+    .first();
+  if (!(await passwordField.isVisible())) {
+    await page.getByRole('button', { name: /^continue$/i }).click();
+    await expect(passwordField).toBeVisible({ timeout: 15_000 });
+  }
   await passwordField.fill(password);
 
-  await page.getByRole('button', { name: /^sign in$/i }).click();
+  await page.getByRole('button', { name: /^(continue|sign in)$/i }).first().click();
 
-  // Custom sign-in either redirects straight to /dashboard or transitions inline to Verification code.
-  const codeField = page.getByLabel(/verification code/i);
+  const otpField = page
+    .locator('input[autocomplete="one-time-code"], input[name="code"], input[aria-label*="verification code" i]')
+    .first();
   await Promise.race([
     page.waitForURL((url) => url.pathname.startsWith('/dashboard'), { timeout: 20_000 }),
-    codeField.waitFor({ state: 'visible', timeout: 20_000 }),
+    otpField.waitFor({ state: 'visible', timeout: 20_000 }),
   ]);
 
-  if (await codeField.isVisible()) {
+  if (await otpField.isVisible()) {
     // Dev-instance test emails (+clerk_test) accept fixed OTP 424242.
-    await page.waitForTimeout(1500);
-    await codeField.fill('424242');
-    await page.getByRole('button', { name: /^verify$/i }).click();
+    await page.waitForTimeout(1000);
+    await otpField.fill('424242');
+    const verifyButton = page.getByRole('button', { name: /^(continue|verify)$/i }).first();
+    if (await verifyButton.isVisible().catch(() => false)) {
+      await verifyButton.click().catch(() => {});
+    }
     await page.waitForURL((url) => url.pathname.startsWith('/dashboard'), { timeout: 20_000 });
   }
 

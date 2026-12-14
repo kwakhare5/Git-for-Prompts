@@ -1,6 +1,6 @@
 # Global Port Sanitization Protocol
 # Scans and kills processes on common project ports
-$ports = @(3000, 3001)
+$ports = @(3000, 3001, 3100)
 
 Write-Host ">>> Port Sanitization Protocol Initiated..." -ForegroundColor Cyan
 

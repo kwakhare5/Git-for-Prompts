@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, GitCompare, Square } from 'lucide-react';
@@ -8,7 +8,6 @@ import {
   DEFAULT_RUNS_PER_CASE,
   type CompareReport,
   type CompareResult,
-  type CompareVerdict,
   type TestCase,
   type TestSplit,
   type Version,
@@ -18,27 +17,16 @@ import type { EvalProviderConfig, ProviderOverrides } from '@/lib/ai-provider';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { consumeNdjsonStream, isAbortError } from './stream-ndjson';
-import { AttemptStackBar, BootstrapForestPlot } from './eval-charts';
-import {
-  CostDurationSummary,
-  HeldOutWarningBanner,
   EvalCallEstimate,
-  type EvalRunPlan,
+  FreshRunToggle,
+  HeldOutWarningBanner,
   ProviderOverridesControl,
   RunsPerCaseInput,
   SplitToggle,
-  VerdictBadge,
-  formatPercent,
-  formatSignedPoints,
+  type EvalRunPlan,
 } from './eval-ui';
+import { CompareHistorySection, CompareResultPanel } from './compare-result-panel';
+import { useEvalStream } from './use-eval-stream';
 
 type CompareStreamEvent =
   | ({
@@ -74,13 +62,6 @@ interface CompareStudioProps {
   defaultProviders: EvalProviderConfig;
 }
 
-const VERDICT_BANNER_BORDER: Record<CompareVerdict, string> = {
-  BETTER: 'border-emerald-500/35',
-  WORSE: 'border-red-500/35',
-  UNRELIABLE: 'border-orange-500/35',
-  CANT_TELL: 'border-white/10',
-};
-
 export function CompareStudio({
   promptId,
   versions,
@@ -110,85 +91,66 @@ export function CompareStudio({
   const [activeResult, setActiveResult] = useState<CompareResult | null>(null);
   const [heldOutRunCount, setHeldOutRunCount] = useState(initialHeldOutRunCount);
 
-  const [isRunning, setIsRunning] = useState(false);
   const [plan, setPlan] = useState<EvalRunPlan | null>(null);
   const [progress, setProgress] = useState<{
     completed: number;
     total: number;
     phase?: 'versionA' | 'versionB';
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const { isRunning, error, setError, startStream, stopStream } = useEvalStream();
 
   const versionMap = useMemo(() => new Map(versions.map((v) => [v.id, v])), [versions]);
   const caseMap = useMemo(() => new Map(testCases.map((tc) => [tc.id, tc])), [testCases]);
 
   const devCases = useMemo(() => testCases.filter((tc) => tc.split === 'dev'), [testCases]);
-  const heldOutCases = useMemo(
-    () => testCases.filter((tc) => tc.split === 'held_out'),
-    [testCases]
-  );
+  const heldOutCases = useMemo(() => testCases.filter((tc) => tc.split === 'held_out'), [testCases]);
   const activeCaseCount = split === 'held_out' ? heldOutCases.length : devCases.length;
 
   async function handleRunCompare() {
-    if (!versionAId || !versionBId || activeCaseCount === 0 || isRunning) return;
+    if (!versionAId || !versionBId || activeCaseCount === 0) return;
 
-    setError(null);
-    setPlan(null);
-    setActiveResult(null);
-    setIsRunning(true);
-    setProgress({ completed: 0, total: 0 });
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      await consumeNdjsonStream<CompareStreamEvent>(
-        '/api/evals/compare',
-        {
-          promptId,
-          versionAId,
-          versionBId,
-          split,
-          runsPerCase,
-          fresh,
-          ...overrides,
-        },
-        (event) => {
-          if (event.type === 'start') {
-            setPlan(event);
-            setProgress({ completed: 0, total: event.total });
-          } else if (event.type === 'progress') {
-            setProgress({
-              completed: event.completed,
-              total: event.total,
-              phase: event.phase,
-            });
-          } else if (event.type === 'done') {
-            setActiveResult(event.result);
-            if (event.quotaError) {
-              setError(event.quotaError + ' Remaining attempts: ' + event.remainingRuns + '.');
-            }
-            setReports((prev) => [event.report, ...prev]);
-            if (event.heldOutRunCount > 0) {
-              setHeldOutRunCount(event.heldOutRunCount);
-            }
-            router.refresh();
+    await startStream<CompareStreamEvent>({
+      url: '/api/evals/compare',
+      body: {
+        promptId,
+        versionAId,
+        versionBId,
+        split,
+        runsPerCase,
+        fresh,
+        ...overrides,
+      },
+      cancelMessage: 'Comparison cancelled. Any completed attempts were saved.',
+      defaultErrorMessage: 'Comparison failed',
+      onBeforeStart: () => {
+        setPlan(null);
+        setActiveResult(null);
+        setProgress({ completed: 0, total: 0 });
+      },
+      onEvent: (event) => {
+        if (event.type === 'start') {
+          setPlan(event);
+          setProgress({ completed: 0, total: event.total });
+        } else if (event.type === 'progress') {
+          setProgress({
+            completed: event.completed,
+            total: event.total,
+            phase: event.phase,
+          });
+        } else if (event.type === 'done') {
+          setActiveResult(event.result);
+          if (event.quotaError) {
+            setError(`${event.quotaError} Remaining attempts: ${event.remainingRuns}.`);
           }
-        },
-        controller.signal
-      );
-    } catch (err) {
-      if (isAbortError(err)) {
-        setError('Comparison cancelled. Any completed attempts were saved.');
-      } else {
-        setError(err instanceof Error ? err.message : 'Comparison failed');
-      }
-    } finally {
-      abortRef.current = null;
-      setIsRunning(false);
-    }
+          setReports((prev) => [event.report, ...prev]);
+          if (event.heldOutRunCount > 0) {
+            setHeldOutRunCount(event.heldOutRunCount);
+          }
+          router.refresh();
+        }
+      },
+    });
   }
 
   if (versions.length < 2) {
@@ -242,32 +204,24 @@ export function CompareStudio({
               </AlertDescription>
             </div>
           </div>
-          <Link
-            href={`/dashboard/prompts/${promptId}/judge-check`}
-            className="btn-secondary shrink-0"
-          >
+          <Link href={`/dashboard/prompts/${promptId}/judge-check`} className="btn-secondary shrink-0">
             Review Judge Check
           </Link>
         </Alert>
       )}
 
-      {/* Comparison Launcher */}
       <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">Compare Two Versions</h2>
             <p className="type-small text-zinc-400">
-              Checks whether Version B truly beat Version A across 2,000 resampled tests (95%
-              range), or if the difference could be luck.
+              Checks whether Version B truly beat Version A across 2,000 resampled tests (95% range),
+              or if the difference could be luck.
             </p>
           </div>
           <div className="shrink-0">
             {isRunning ? (
-              <button
-                type="button"
-                onClick={() => abortRef.current?.abort()}
-                className="btn-danger btn-interactive"
-              >
+              <button type="button" onClick={stopStream} className="btn-danger btn-interactive">
                 <Square className="w-4 h-4" strokeWidth={1.5} />
                 <span>Stop comparison</span>
               </button>
@@ -329,27 +283,10 @@ export function CompareStudio({
             onChange={setSplit}
           />
 
-          <RunsPerCaseInput
-            value={runsPerCase}
-            disabled={isRunning}
-            onChange={setRunsPerCase}
-          />
+          <RunsPerCaseInput value={runsPerCase} disabled={isRunning} onChange={setRunsPerCase} />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2.5 min-h-11 md:min-h-8 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={fresh}
-              disabled={isRunning}
-              onChange={(e) => setFresh(e.target.checked)}
-              className="w-4 h-4 rounded border-white/20 bg-bg-panel accent-[#284370]"
-            />
-            <span className="type-small text-zinc-300">
-              Re-run from scratch (ignore saved attempts)
-            </span>
-          </label>
-        </div>
+        <FreshRunToggle value={fresh} disabled={isRunning} onChange={setFresh} />
 
         <ProviderOverridesControl
           defaultProviders={defaultProviders}
@@ -357,7 +294,10 @@ export function CompareStudio({
           onChange={setOverrides}
           disabled={isRunning}
         />
-        <EvalCallEstimate upperBound={activeCaseCount * runsPerCase * (versionAId === versionBId ? 1 : 2)} plan={isRunning ? plan : null} />
+        <EvalCallEstimate
+          upperBound={activeCaseCount * runsPerCase * (versionAId === versionBId ? 1 : 2)}
+          plan={isRunning ? plan : null}
+        />
 
         {progress && isRunning && (
           <div className="space-y-2.5 border-t border-white/10 pt-4">
@@ -389,241 +329,16 @@ export function CompareStudio({
         )}
       </section>
 
-      {/* Active Result Verdict Banner + Bootstrap Forest Plot */}
       {activeResult && (
-        <section className={`panel p-4 md:p-5 space-y-4 ${VERDICT_BANNER_BORDER[activeResult.verdict]}`}>
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-3">
-                <VerdictBadge verdict={activeResult.verdict} />
-                {activeResult.pairedCases >= 2 && (
-                  <span className="type-h3 text-zinc-100 font-mono tabular-nums">
-                    {formatSignedPoints(activeResult.gapPoints)} points
-                  </span>
-                )}
-              </div>
-              <p className="type-small text-zinc-400">
-                v{versionMap.get(activeResult.versionAId)?.versionNumber ?? '?'} vs v
-                {versionMap.get(activeResult.versionBId)?.versionNumber ?? '?'} on{' '}
-                {activeResult.split === 'held_out' ? 'held-out' : 'dev'} ({activeResult.pairedCases}
-                /{activeResult.totalCases} paired cases, {activeResult.runsPerCase} runs/case)
-              </p>
-              {activeResult.insufficientCoverage && (
-                <p className="type-small text-amber-200">
-                  A decisive verdict requires 10 paired cases and 90% of the selected cases.
-                </p>
-              )}
-              <p className="type-small text-zinc-400">
-                Missing attempts A / B: {activeResult.totalCases * activeResult.runsPerCase - activeResult.totalAttemptsA}
-                {' / '}{activeResult.totalCases * activeResult.runsPerCase - activeResult.totalAttemptsB}
-              </p>
-            </div>
-            <CostDurationSummary
-              tokensIn={activeResult.totalTokensIn}
-              tokensOut={activeResult.totalTokensOut}
-              tokensInPartial={activeResult.tokensInPartial}
-              tokensOutPartial={activeResult.tokensOutPartial}
-              durationMs={activeResult.totalDurationMs}
-            />
-          </div>
-
-          {plan && <EvalCallEstimate upperBound={0} plan={plan} />}
-
-          {activeResult.pairedCases >= 2 && (
-            <div className="bg-bg-panel border border-white/10 rounded-lg p-4 space-y-2">
-              <div className="type-label text-zinc-400">
-                Paired bootstrap 95% confidence interval (B − A)
-              </div>
-              <BootstrapForestPlot
-                gapPoints={activeResult.gapPoints}
-                ciLow={activeResult.ciLow}
-                ciHigh={activeResult.ciHigh}
-                verdict={activeResult.verdict}
-              />
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-lg border border-white/10 bg-white/10 overflow-hidden">
-            <div className="bg-bg-panel p-3.5">
-              <div className="type-label text-zinc-400">Version A pass rate</div>
-              <div className="type-number text-2xl text-zinc-100 mt-1">
-                {activeResult.pairedCases === 0 ? '—' : formatPercent(activeResult.passRateA)}
-              </div>
-            </div>
-            <div className="bg-bg-panel p-3.5">
-              <div className="type-label text-zinc-400">Version B pass rate</div>
-              <div className="type-number text-2xl text-zinc-100 mt-1">
-                {activeResult.pairedCases === 0 ? '—' : formatPercent(activeResult.passRateB)}
-              </div>
-            </div>
-            <div className="bg-bg-panel p-3.5">
-              <div className="type-label text-zinc-400">Version A errors</div>
-              <div
-                className={`type-number text-2xl mt-1 ${
-                  activeResult.errorCountA > 0 ? 'text-orange-300' : 'text-zinc-100'
-                }`}
-              >
-                {activeResult.errorCountA} / {activeResult.totalAttemptsA}
-              </div>
-            </div>
-            <div className="bg-bg-panel p-3.5">
-              <div className="type-label text-zinc-400">Version B errors</div>
-              <div
-                className={`type-number text-2xl mt-1 ${
-                  activeResult.errorCountB > 0 ? 'text-orange-300' : 'text-zinc-100'
-                }`}
-              >
-                {activeResult.errorCountB} / {activeResult.totalAttemptsB}
-              </div>
-            </div>
-          </div>
-
-          {/* Per-case breakdown */}
-          <div className="border border-white/10 rounded-lg overflow-hidden">
-            <Table className="type-small">
-              <TableHeader className="bg-bg-panel border-b border-white/10">
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Test case</TableHead>
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Version A</TableHead>
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Version B</TableHead>
-                  <TableHead className="p-3.5 type-label text-zinc-400 text-right h-auto">
-                    Delta
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-white/10">
-                {activeResult.perCase.map((row) => {
-                  const tc = caseMap.get(row.testCaseId);
-                  const delta =
-                    row.passRateA !== null && row.passRateB !== null
-                      ? (row.passRateB - row.passRateA) * 100
-                      : null;
-
-                  return (
-                    <TableRow key={row.testCaseId} className="border-white/10 hover:bg-bg-panel/60">
-                      <TableCell className="p-3.5 text-zinc-100 font-medium">
-                        {tc?.name ?? row.testCaseId}
-                      </TableCell>
-                      <TableCell className="p-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <AttemptStackBar
-                            passed={row.passCountA}
-                            failed={row.failCountA}
-                            errors={row.errorCountA}
-                            height={8}
-                            className="w-16 shrink-0"
-                          />
-                          <span className="font-mono text-xs text-zinc-300 tabular-nums">
-                            {row.passCountA}/{row.passCountA + row.failCountA} (
-                            {formatPercent(row.passRateA)})
-                          </span>
-                          {row.errorCountA > 0 && (
-                            <span className="font-mono text-xs text-orange-300 tabular-nums">
-                              · {row.errorCountA} err
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <AttemptStackBar
-                            passed={row.passCountB}
-                            failed={row.failCountB}
-                            errors={row.errorCountB}
-                            height={8}
-                            className="w-16 shrink-0"
-                          />
-                          <span className="font-mono text-xs text-zinc-300 tabular-nums">
-                            {row.passCountB}/{row.passCountB + row.failCountB} (
-                            {formatPercent(row.passRateB)})
-                          </span>
-                          {row.errorCountB > 0 && (
-                            <span className="font-mono text-xs text-orange-300 tabular-nums">
-                              · {row.errorCountB} err
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell
-                        className={`p-3.5 text-right font-mono text-xs font-semibold tabular-nums ${
-                          delta === null
-                            ? 'text-zinc-500'
-                            : delta > 0
-                              ? 'text-emerald-300'
-                              : delta < 0
-                                ? 'text-rose-300'
-                                : 'text-zinc-400'
-                        }`}
-                      >
-                        {delta === null ? '—' : `${formatSignedPoints(delta)} pts`}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </section>
+        <CompareResultPanel
+          activeResult={activeResult}
+          plan={plan}
+          versionMap={versionMap}
+          caseMap={caseMap}
+        />
       )}
 
-      {/* Saved Compare History */}
-      <section className="panel border-white/10 p-4 md:p-5 space-y-4">
-        <div className="space-y-1">
-          <h2 className="type-h3 text-zinc-100">Compare history ({reports.length})</h2>
-          <p className="type-small text-zinc-400">
-            Saved verdicts and error rates. Coverage, intervals, and token completeness are available in the live result.
-          </p>
-        </div>
-
-        {reports.length === 0 ? (
-          <p className="type-small text-zinc-500 border-t border-white/10 pt-4">
-            No comparisons saved yet. Choose two versions above and click Compare versions.
-          </p>
-        ) : (
-          <div className="border border-white/10 rounded-lg overflow-hidden">
-            <Table className="type-small">
-              <TableHeader className="bg-bg-panel border-b border-white/10">
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Versions</TableHead>
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Split</TableHead>
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">Verdict</TableHead>
-                  <TableHead className="p-3.5 type-label text-zinc-400 h-auto">
-                    Errors (A / B)
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-white/10">
-                {reports.map((report) => {
-                  const vA = versionMap.get(report.versionAId);
-                  const vB = versionMap.get(report.versionBId);
-                  return (
-                    <TableRow key={report.id} className="border-white/10 hover:bg-bg-panel/60">
-                      <TableCell className="p-3.5 text-zinc-100 font-mono text-xs font-medium whitespace-nowrap tabular-nums">
-                        v{vA?.versionNumber ?? '?'} → v{vB?.versionNumber ?? '?'} ({report.runsPerCase}
-                        x)
-                      </TableCell>
-                      <TableCell className="p-3.5 text-zinc-400 whitespace-nowrap">
-                        {report.split === 'held_out' ? 'held-out' : 'dev'}
-                      </TableCell>
-                      <TableCell className="p-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <VerdictBadge verdict={report.verdict} />
-                          {report.weakJudgeWarning && (
-                            <span className="type-label text-orange-300">Weak judge</span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3.5 font-mono text-xs text-zinc-400 whitespace-nowrap tabular-nums">
-                        {formatPercent(report.errorRateA)} / {formatPercent(report.errorRateB)}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </section>
+      <CompareHistorySection reports={reports} versionMap={versionMap} />
     </div>
   );
 }

@@ -1,15 +1,27 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
+import { eq } from 'drizzle-orm';
+import type { PromptBundle } from '@gfp/core';
 import * as authModule from '@/lib/auth';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
-import { eq } from 'drizzle-orm';
 import { deletePrompt } from '@/lib/actions/prompts';
 import { createVersion, restoreVersion } from '@/lib/actions/versions';
 
-// Only mock next/cache to prevent context errors during tests
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
+
+function makeBundle(userTemplate: string): PromptBundle {
+  return {
+    systemPrompt: null,
+    userTemplate,
+    modelConfig: {
+      provider: 'groq',
+      model: 'openai/gpt-oss-20b',
+      temperature: 0.7,
+    },
+  };
+}
 
 describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
   const USER_A = `user_bola_a_${Date.now()}`;
@@ -19,7 +31,6 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
   let versionBId: string;
 
   beforeAll(async () => {
-    // 1. Seed User B real assets in PostgreSQL
     const [promptB] = await db
       .insert(schema.prompts)
       .values({
@@ -35,7 +46,7 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
       .values({
         promptId: promptBId,
         versionNumber: 1,
-        content: 'Confidential User B instructions',
+        bundle: makeBundle('Confidential User B instructions'),
         createdBy: USER_B,
       })
       .returning();
@@ -48,7 +59,6 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
   });
 
   afterAll(async () => {
-    // Clean up all seeded test data
     if (promptBId) {
       await db.delete(schema.versions).where(eq(schema.versions.promptId, promptBId));
       await db.delete(schema.prompts).where(eq(schema.prompts.id, promptBId));
@@ -63,8 +73,12 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
     vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(null);
 
     await expect(deletePrompt({ promptId: promptBId })).rejects.toThrow('Unauthorized');
-    await expect(createVersion({ promptId: promptBId, content: 'hacked' })).rejects.toThrow('Unauthorized');
-    await expect(restoreVersion({ promptId: promptBId, versionId: versionBId })).rejects.toThrow('Unauthorized');
+    await expect(createVersion({ promptId: promptBId, bundle: makeBundle('hacked') })).rejects.toThrow(
+      'Unauthorized'
+    );
+    await expect(restoreVersion({ promptId: promptBId, versionId: versionBId })).rejects.toThrow(
+      'Unauthorized'
+    );
   });
 
   it('rejects User A attempting to delete User B prompt', async () => {
@@ -74,7 +88,9 @@ describe('Cross-Tenant Authorization / BOLA Security Matrix (Real DB)', () => {
 
   it('rejects User A attempting to create version for User B prompt', async () => {
     vi.spyOn(authModule, 'getAuthUserId').mockResolvedValue(USER_A);
-    await expect(createVersion({ promptId: promptBId, content: 'unauthorized content' })).rejects.toThrow();
+    await expect(
+      createVersion({ promptId: promptBId, bundle: makeBundle('unauthorized content') })
+    ).rejects.toThrow();
   });
 
   it('rejects User A attempting to restore version for User B prompt', async () => {

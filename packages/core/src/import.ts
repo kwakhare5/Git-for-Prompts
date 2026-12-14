@@ -1,9 +1,3 @@
-/**
- * Import — JSON and RFC 4180 CSV parser for bulk test-case imports.
- *
- * Pure TypeScript with zero external CSV/file dependencies.
- */
-
 export type ImportFormat = 'json' | 'csv';
 
 export type ImportedTestCase = {
@@ -117,10 +111,6 @@ function parseJsonTestCases(raw: string): ImportedTestCase[] {
   });
 }
 
-/**
- * Parse RFC 4180 CSV text into rows of string cells.
- * Handles BOM, quoted fields, escaped quotes (""), commas/newlines inside quotes, and CRLF/LF.
- */
 function parseCsvRows(raw: string): string[][] {
   const text = stripBom(raw);
   const rows: string[][] = [];
@@ -217,7 +207,6 @@ function parseCsvRows(raw: string): string[][] {
     rows.push(currentRow);
   }
 
-  // Drop completely blank lines (e.g. trailing newlines or empty separator rows)
   return rows.filter((row) => !(row.length === 1 && row[0].trim() === ''));
 }
 
@@ -263,7 +252,7 @@ function parseCsvTestCases(raw: string): ImportedTestCase[] {
 
   return dataRows.map((row, idx) => {
     const caseNumber = idx + 1;
-    const csvLine = idx + 2; // 1-based including header row
+    const csvLine = idx + 2;
 
     const rawName = nameIdx !== -1 ? (row[nameIdx] ?? '').trim() : '';
     const name = rawName.length > 0 ? rawName : `Case ${caseNumber}`;

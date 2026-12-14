@@ -1,18 +1,5 @@
-/**
- * Config — .gfp/config.json reader/writer.
- *
- * The CLI stores its configuration in a `.gitforprompts/` (or legacy `.gfp/`)
- * directory inside the project root (wherever `gfp init` was run). The config file stores:
- *   - defaultProvider: AI provider for local evals
- *   - defaultModel: AI model for local evals
- *   - defaultJudgeProvider: AI judge provider for local evals
- *   - defaultJudgeModel: AI judge model for local evals
- */
-
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface GfpConfig {
   defaultProvider?: string;
@@ -21,67 +8,42 @@ export interface GfpConfig {
   defaultJudgeModel?: string;
 }
 
-// ─── Constants ───────────────────────────────────────────────────────────────
-
 const GITFORPROMPTS_DIR = '.gitforprompts';
-const LEGACY_GFP_DIR = '.gfp';
 const CONFIG_FILE = 'config.json';
 const DB_FILE = 'bundles.db';
 
-// ─── Path helpers ────────────────────────────────────────────────────────────
-
-/**
- * Find the .gitforprompts (or legacy .gfp) directory by walking up from cwd.
- * Returns { root, dirName } or null if not found (project not initialized).
- */
-function findProjectRoot(startDir: string = process.cwd()): { root: string; dirName: string } | null {
+function findProjectRoot(startDir: string = process.cwd()): string | null {
   let dir = startDir;
   while (true) {
     const candidate = join(dir, GITFORPROMPTS_DIR);
-    if (existsSync(candidate)) return { root: dir, dirName: GITFORPROMPTS_DIR };
-    const legacyCandidate = join(dir, LEGACY_GFP_DIR);
-    if (existsSync(legacyCandidate)) return { root: dir, dirName: LEGACY_GFP_DIR };
+    if (existsSync(candidate)) return candidate;
     const parent = join(dir, '..');
-    if (parent === dir) return null; // reached filesystem root
+    if (parent === dir) return null;
     dir = parent;
   }
 }
 
-/**
- * Get the project directory path (.gitforprompts or legacy .gfp) for the current project.
- * Throws if not initialized.
- */
-export function requireGfpDir(): string {
+function requireGfpDir(): string {
   const found = findProjectRoot();
   if (!found) {
     console.error('\x1b[31mError:\x1b[0m Not a gitforprompts project. Run: gitforprompts init');
     process.exit(1);
   }
-  return join(found.root, found.dirName);
+  return found;
 }
 
-/** Path to the SQLite database file. */
 export function getDbPath(projectDir?: string): string {
   const dir = projectDir ?? requireGfpDir();
   return join(dir, DB_FILE);
 }
 
-/** Path to the config file. */
 function getConfigPath(projectDir?: string): string {
   const dir = projectDir ?? requireGfpDir();
   return join(dir, CONFIG_FILE);
 }
 
-// ─── Init ────────────────────────────────────────────────────────────────────
-
-/**
- * Initialize a .gitforprompts directory in the current working directory.
- * Idempotent — won't overwrite existing config.
- */
 export function initGfpDir(targetDir: string = process.cwd()): string {
-  const legacyDir = join(targetDir, LEGACY_GFP_DIR);
-  const primaryDir = join(targetDir, GITFORPROMPTS_DIR);
-  const projectDir = existsSync(legacyDir) ? legacyDir : primaryDir;
+  const projectDir = join(targetDir, GITFORPROMPTS_DIR);
 
   if (!existsSync(projectDir)) {
     mkdirSync(projectDir, { recursive: true });
@@ -96,8 +58,6 @@ export function initGfpDir(targetDir: string = process.cwd()): string {
   return projectDir;
 }
 
-// ─── Config CRUD ─────────────────────────────────────────────────────────────
-
 export function loadConfig(gfpDir?: string): GfpConfig {
   const configPath = getConfigPath(gfpDir);
   if (!existsSync(configPath)) {
@@ -108,16 +68,4 @@ export function loadConfig(gfpDir?: string): GfpConfig {
   } catch {
     return {};
   }
-}
-
-function saveConfig(config: GfpConfig, gfpDir?: string): void {
-  const configPath = getConfigPath(gfpDir);
-  writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
-}
-
-export function updateConfig(partial: Partial<GfpConfig>, gfpDir?: string): GfpConfig {
-  const config = loadConfig(gfpDir);
-  const updated = { ...config, ...partial };
-  saveConfig(updated, gfpDir);
-  return updated;
 }

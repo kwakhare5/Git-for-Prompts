@@ -206,7 +206,6 @@ describe('@gfp/core Stats Engine', () => {
     });
 
     it('demonstrates higher statistical power on 40 cases than 5 cases for the same +20pp gain', () => {
-      // 5 cases: 3 pass -> 4 pass (+20pp). 40 cases: 24 pass -> 32 pass (+20pp).
       const smallCases = Array.from({ length: 5 }, (_, i) => makeTestCase(`s${i}`));
       const smallA = buildUniformAttempts(
         'v1',
@@ -263,7 +262,6 @@ describe('@gfp/core Stats Engine', () => {
 
     it('excludes error attempts from pass rates and flags >10% errors as UNRELIABLE', () => {
       const cases = Array.from({ length: 10 }, (_, i) => makeTestCase(`c${i}`));
-      // 4 runs per case = 40 attempts. 4 errors = 10% (allowed); 5 errors = 12.5% (UNRELIABLE).
       const attemptsA = buildUniformAttempts(
         'v1',
         cases,
@@ -291,7 +289,6 @@ describe('@gfp/core Stats Engine', () => {
       expect(atLimit.passRateB).toBe(1);
       expect(atLimit.verdict).toBe('BETTER');
 
-      // Add a 5th error (12.5% > 10%)
       const attemptsB125PctErr = attemptsB10PctErr.map((a, idx) =>
         idx === 16 ? { ...a, status: 'error' as const } : a
       );
@@ -420,12 +417,6 @@ describe('@gfp/core Stats Engine', () => {
 
   describe('computeJudgeAgreement & computeFlipRate', () => {
     it('matches hand-verified Cohen Kappa calculation and excludes judge errors', () => {
-      // Hand-verified 2x2 matrix (n = 20):
-      // tp = 10, tn = 6, fn = 2 (human=pass, judge=fail), fp = 2 (human=fail, judge=pass)
-      // p_o = 16 / 20 = 0.8
-      // p_human_pass = 12 / 20 = 0.6, p_judge_pass = 12 / 20 = 0.6
-      // p_e = 0.6*0.6 + 0.4*0.4 = 0.52
-      // kappa = (0.8 - 0.52) / (1 - 0.52) = 0.28 / 0.48 = 7/12
       const pairs = [
         ...Array.from({ length: 10 }, () => ({ human: 'pass' as const, judge: 'pass' as const })),
         ...Array.from({ length: 6 }, () => ({ human: 'fail' as const, judge: 'fail' as const })),

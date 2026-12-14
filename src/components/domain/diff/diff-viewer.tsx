@@ -2,10 +2,9 @@
 
 import { useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import type { WordDiffSegment } from '@gfp/core';
 import { GFP_THEME_NAME, GFP_LINE_NUMBER_OPTIONS, registerGfpTheme } from '@/lib/monaco-theme';
 
-// Monaco DiffEditor must be dynamically imported — relies on browser APIs not available during SSR.
-// Extracting the named export via .then() is required because next/dynamic expects a default export.
 const MonacoDiffEditor = dynamic(
   () => import('@monaco-editor/react').then((mod) => ({ default: mod.DiffEditor })),
   {
@@ -36,11 +35,13 @@ interface DiffStats {
   removed: number;
 }
 
-export interface DiffViewerProps {
+interface DiffViewerProps {
   originalContent: string;
   modifiedContent: string;
   originalLabel: string;
   modifiedLabel: string;
+  bundleDiffSummary?: string;
+  wordDiffs?: Array<{ field: string; segments: WordDiffSegment[] }>;
   height?: string;
 }
 
@@ -49,6 +50,8 @@ export function DiffViewer({
   modifiedContent,
   originalLabel,
   modifiedLabel,
+  bundleDiffSummary,
+  wordDiffs,
   height = '600px',
 }: DiffViewerProps) {
   const [stats, setStats] = useState<DiffStats | null>(null);
@@ -102,6 +105,55 @@ export function DiffViewer({
           </>
         )}
       </div>
+
+      {(bundleDiffSummary || (wordDiffs && wordDiffs.length > 0)) && (
+        wordDiffs && wordDiffs.length > 0 ? (
+          <details className="border-b border-white/10 bg-bg-panel/60">
+            <summary className="cursor-pointer px-4 py-2 min-h-11 md:min-h-9 flex items-center justify-between gap-3 type-label text-zinc-300 hover:text-zinc-100 select-none">
+              <span className="truncate">{bundleDiffSummary ?? 'Word-level diff'}</span>
+              <span className="text-zinc-400 font-normal shrink-0">
+                Word diff ({wordDiffs.length} {wordDiffs.length === 1 ? 'field' : 'fields'})
+              </span>
+            </summary>
+            <div className="border-t border-white/10 px-4 py-3 space-y-3 bg-bg-card/50">
+              {wordDiffs.map((item) => (
+                <div key={item.field} className="space-y-1">
+                  <div className="type-label text-zinc-400">{item.field}</div>
+                  <div className="font-mono text-xs leading-relaxed whitespace-pre-wrap break-words text-zinc-200 bg-bg-panel border border-white/10 rounded-lg p-3">
+                    {item.segments.map((seg, idx) => {
+                      if (seg.type === 'added') {
+                        return (
+                          <ins
+                            key={idx}
+                            className="no-underline bg-emerald-500/20 text-emerald-200 px-0.5 rounded"
+                          >
+                            +{seg.value}
+                          </ins>
+                        );
+                      }
+                      if (seg.type === 'removed') {
+                        return (
+                          <del
+                            key={idx}
+                            className="bg-rose-500/20 text-rose-200 line-through px-0.5 rounded"
+                          >
+                            -{seg.value}
+                          </del>
+                        );
+                      }
+                      return <span key={idx}>{seg.value}</span>;
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </details>
+        ) : (
+          <div className="border-b border-white/10 bg-bg-panel/60 px-4 py-2 min-h-11 md:min-h-9 flex items-center type-label text-zinc-400">
+            {bundleDiffSummary}
+          </div>
+        )
+      )}
 
       <div className="grid grid-cols-2 divide-x divide-white/10 border-b border-white/10 bg-bg-panel">
         <div className="px-4 py-2">

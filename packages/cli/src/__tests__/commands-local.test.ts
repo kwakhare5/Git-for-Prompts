@@ -1,21 +1,19 @@
-/**
- * Command-level tests for the local (offline) gitforprompts commands:
- * init, add, list, history, diff, test-add, and config behavior.
- *
- * Uses temp project dirs, the real SQLite adapter, and no network.
- */
-
 import { describe, it, expect, afterEach, afterAll, vi } from 'vitest';
-import { existsSync, mkdirSync, writeFileSync } from 'fs';
+import { existsSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import type { PromptBundle } from '@gfp/core';
+import {
+  DEFAULT_GROQ_EXECUTION_MODEL,
+  extractBundleVariables,
+  wrapTextAsBundle,
+  type PromptBundle,
+} from '@gfp/core';
 import { cmdInit } from '../commands/init.js';
 import { cmdAdd } from '../commands/add.js';
 import { cmdList } from '../commands/list.js';
 import { cmdHistory } from '../commands/history.js';
 import { cmdDiff } from '../commands/diff.js';
 import { cmdTestAdd } from '../commands/test-add.js';
-import { initGfpDir, loadConfig, updateConfig } from '../config.js';
+import { initGfpDir, loadConfig } from '../config.js';
 import {
   captureConsole,
   cleanupTempDirs,
@@ -58,8 +56,6 @@ afterAll(() => {
   cleanupTempDirs(tempDirs);
 });
 
-// ─── init ────────────────────────────────────────────────────────────────────
-
 describe('init command', () => {
   it('creates .gitforprompts, default config, and an initialized SQLite database', async () => {
     const project = setupProject();
@@ -97,29 +93,19 @@ describe('init command', () => {
       const prompt = await adapter.getPromptByName('spaced-prompt');
       if (!prompt) throw new Error('spaced-prompt was not created');
       const latest = await adapter.getLatestVersion(prompt.id);
-      expect(latest?.content).toBe('Space-safe prompt body');
+      expect(latest?.bundle.userTemplate).toBe('Space-safe prompt body');
     });
   });
 
   it('is idempotent and preserves existing config settings', async () => {
     const project = setupInitializedProject();
-    updateConfig({ defaultProvider: 'groq' }, project.gfpDir);
+    writeFileSync(join(project.gfpDir, 'config.json'), JSON.stringify({ defaultProvider: 'groq' }));
 
     await cmdInit();
 
     expect(readConfigFile(project.gfpDir)).toMatchObject({
       defaultProvider: 'groq',
     });
-  });
-
-  it('keeps using a legacy .gfp directory when present', async () => {
-    const project = setupProject();
-    mkdirSync(join(project.dir, '.gfp'), { recursive: true });
-
-    await cmdInit();
-
-    expect(existsSync(join(project.dir, '.gfp', 'config.json'))).toBe(true);
-    expect(existsSync(join(project.dir, '.gitforprompts'))).toBe(false);
   });
 
   it('reports the not-a-project error and exits with code 1', async () => {
@@ -136,25 +122,25 @@ describe('init command', () => {
   });
 });
 
-// ─── config ──────────────────────────────────────────────────────────────────
-
 describe('config', () => {
-  it('recovers from a corrupt config file and persists updates', () => {
+  it('loads valid config JSON and recovers from a corrupt config file', () => {
     const project = setupInitializedProject();
-    writeFileSync(join(project.gfpDir, 'config.json'), '{not valid json');
+    const configPath = join(project.gfpDir, 'config.json');
+    writeFileSync(
+      configPath,
+      JSON.stringify({ defaultProvider: 'groq', defaultModel: 'llama-3.3-70b-versatile' })
+    );
 
-    expect(loadConfig(project.gfpDir)).toEqual({});
-
-    updateConfig({ defaultProvider: 'groq', defaultModel: 'llama-3.3-70b-versatile' }, project.gfpDir);
-
-    expect(readConfigFile(project.gfpDir)).toEqual({
+    expect(loadConfig(project.gfpDir)).toEqual({
       defaultProvider: 'groq',
       defaultModel: 'llama-3.3-70b-versatile',
     });
+
+    writeFileSync(configPath, '{not valid json');
+
+    expect(loadConfig(project.gfpDir)).toEqual({});
   });
 });
-
-// ─── add ─────────────────────────────────────────────────────────────────────
 
 describe('add command', () => {
   it('creates a prompt from inline content and reports variables', async () => {
@@ -172,9 +158,9 @@ describe('add command', () => {
       const prompt = await adapter.getPromptByName('greeting');
       if (!prompt) throw new Error('greeting was not created');
       const latest = await adapter.getLatestVersion(prompt.id);
-      expect(latest?.content).toBe('Hello {{name}}, welcome to {{place}}');
-      expect(latest?.bundle?.modelConfig.provider).toBe('groq');
-      expect(latest?.variables).toEqual(['name', 'place']);
+      expect(latest?.bundle.userTemplate).toBe('Hello {{name}}, welcome to {{place}}');
+      expect(latest?.bundle.modelConfig.provider).toBe('groq');
+      expect(extractBundleVariables(latest!.bundle)).toEqual(['name', 'place']);
       expect(latest?.createdBy).toBe('local');
     });
   });
@@ -198,7 +184,7 @@ describe('add command', () => {
       const versions = await adapter.listVersions(prompt.id);
       expect(versions.map((v) => v.versionNumber)).toEqual([2, 1]);
       expect(versions[0].commitMessage).toBe('tighten copy');
-      expect(versions[0].content).toBe('v2 body');
+      expect(versions[0].bundle.userTemplate).toBe('v2 body');
     });
   });
 
@@ -225,9 +211,9 @@ describe('add command', () => {
       const prompt = await adapter.getPromptByName('summarizer');
       if (!prompt) throw new Error('summarizer was not created');
       const latest = await adapter.getLatestVersion(prompt.id);
-      expect(latest?.content).toBe('Summarize {{text}}');
-      expect(latest?.bundle?.systemPrompt).toBe('You are terse.');
-      expect(latest?.bundle?.modelConfig.temperature).toBe(0.2);
+      expect(latest?.bundle.userTemplate).toBe('Summarize {{text}}');
+      expect(latest?.bundle.systemPrompt).toBe('You are terse.');
+      expect(latest?.bundle.modelConfig.temperature).toBe(0.2);
     });
   });
 
@@ -274,8 +260,6 @@ describe('add command', () => {
   });
 });
 
-// ─── list ────────────────────────────────────────────────────────────────────
-
 describe('list command', () => {
   it('prints the empty-state hint when there are no prompts', async () => {
     setupInitializedProject();
@@ -303,8 +287,6 @@ describe('list command', () => {
   });
 });
 
-// ─── history ─────────────────────────────────────────────────────────────────
-
 describe('history command', () => {
   it('shows versions with model, message, variables, and a single current marker', async () => {
     const project = setupInitializedProject();
@@ -317,14 +299,12 @@ describe('history command', () => {
       const prompt = await adapter.createPrompt({ name: 'support' });
       await adapter.insertVersion({
         promptId: prompt.id,
-        content: 'Hi {{name}}',
         bundle,
         commitMessage: 'first cut',
-        variables: ['name'],
       });
       await adapter.insertVersion({
         promptId: prompt.id,
-        content: 'plain text body',
+        bundle: wrapTextAsBundle('plain text body'),
       });
     });
 
@@ -334,7 +314,7 @@ describe('history command', () => {
     expect(out).toContain('support — 2 version(s)');
     expect(out).toContain('v1');
     expect(out).toContain('v2');
-    expect(out).toContain('text-only');
+    expect(out).toContain(`groq/${DEFAULT_GROQ_EXECUTION_MODEL}`);
     expect(out).toContain('groq/llama-3.3-70b-versatile');
     expect(out).toContain('first cut');
     expect(out).toContain('[{{name}}]');
@@ -377,22 +357,20 @@ describe('history command', () => {
   });
 });
 
-// ─── diff ────────────────────────────────────────────────────────────────────
-
 describe('diff command', () => {
-  it('prints a text diff between two bundle-less legacy versions', async () => {
+  it('prints a text diff between two wrapped plain-text versions', async () => {
     const project = setupInitializedProject();
     await withAdapter(project.gfpDir, async (adapter) => {
       const prompt = await adapter.createPrompt({ name: 'copy' });
-      await adapter.insertVersion({ promptId: prompt.id, content: 'line one' });
-      await adapter.insertVersion({ promptId: prompt.id, content: 'line two' });
+      await adapter.insertVersion({ promptId: prompt.id, bundle: wrapTextAsBundle('line one') });
+      await adapter.insertVersion({ promptId: prompt.id, bundle: wrapTextAsBundle('line two') });
     });
 
     await cmdDiff('copy', '1', '2');
 
     const out = plainLogs(capture);
     expect(out).toContain('copy — v1 → v2');
-    expect(out).toContain('[MODIFIED] content');
+    expect(out).toContain('[MODIFIED] userTemplate');
     expect(out).toContain('line [-one-]{+two+}');
     expect(process.exitCode).toBeUndefined();
   });
@@ -408,18 +386,14 @@ describe('diff command', () => {
       const prompt = await adapter.createPrompt({ name: 'reviewer' });
       await adapter.insertVersion({
         promptId: prompt.id,
-        content: baseBundle.userTemplate,
         bundle: baseBundle,
-        variables: ['code'],
       });
       await adapter.insertVersion({
         promptId: prompt.id,
-        content: baseBundle.userTemplate,
         bundle: {
           ...baseBundle,
           modelConfig: { ...baseBundle.modelConfig, temperature: 0.2 },
         },
-        variables: ['code'],
       });
     });
 
@@ -480,8 +454,6 @@ describe('diff command', () => {
     expect(plainErrors(capture)).toContain('Usage: gitforprompts diff <name> <v1> <v2>');
   });
 });
-
-// ─── test-add ────────────────────────────────────────────────────────────────
 
 describe('test-add command', () => {
   it('adds a named test case to a local prompt', async () => {

@@ -42,7 +42,6 @@ it('identifies an abandoned lock attached to an unrelated live PID', async () =>
   const { dir, gfpDir } = createTempProject('gfp-cli-reused-pid-');
   try {
     await succeeds(dir, 'init');
-    // Simulate PID reuse by attaching an abandoned marker to this test process.
     const marker = join(gfpDir, `bundles.db.writer-${process.pid}-${randomUUID()}.lock`);
     writeFileSync(marker, '', { flag: 'wx' });
 

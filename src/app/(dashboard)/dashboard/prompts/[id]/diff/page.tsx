@@ -1,8 +1,6 @@
-import { db } from '@/db';
-import { versions } from '@/db/schema';
-import { and, eq } from 'drizzle-orm';
 import Link from 'next/link';
-import type { PromptBundle } from '@gfp/core';
+import { diffBundles, diffWords } from '@gfp/core';
+import { getOldestVersion, getVersion } from '@/db/queries';
 import { DiffViewer } from '@/components/domain/diff/diff-viewer';
 import { DiffVersionSelector } from '@/components/domain/diff/diff-version-selector';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
@@ -10,27 +8,43 @@ import { formatVersionLabel } from '@/lib/format-version-label';
 import {
   getRecentVersions,
   getTestCaseCount,
-  loadPromptPage,
+  isValidUuid,
+  loadPromptPageWithUser,
   promptPageMetadata,
 } from '@/lib/prompt-page';
 import type { VersionRecord } from '@/lib/prompt-page';
 
 export const dynamic = 'force-dynamic';
 
-function formatVersionForDiff(version: VersionRecord, includeBundleSections: boolean): string {
-  if (!includeBundleSections) return version.content;
-  const bundle = version.bundle as PromptBundle | null;
-  if (!bundle) return version.content;
-  const modelLine = `${bundle.modelConfig.provider}/${bundle.modelConfig.model} (temp=${bundle.modelConfig.temperature ?? 0.7}, maxTokens=${bundle.modelConfig.maxTokens ?? 1024})`;
-  return [
-    `[model] ${modelLine}`,
+function formatVersionForDiff(version: VersionRecord): string {
+  const { bundle } = version;
+  const { modelConfig, responseFormat } = bundle;
+  const modelParts = [
+    `${modelConfig.provider}/${modelConfig.model}`,
+    `temp=${modelConfig.temperature ?? 0.7}`,
+    `maxTokens=${modelConfig.maxTokens ?? 1024}`,
+  ];
+  if (modelConfig.topP !== undefined) {
+    modelParts.push(`topP=${modelConfig.topP}`);
+  }
+  const formatLine = responseFormat?.type ?? 'text';
+  const lines = [
+    `[model] ${modelParts.join(', ')}`,
+    `[responseFormat] ${formatLine}`,
+  ];
+  if (responseFormat?.type === 'json_schema' && responseFormat.schema) {
+    lines.push(`[responseFormat.schema] ${JSON.stringify(responseFormat.schema, null, 2)}`);
+  }
+  lines.push(
     '',
     '[systemPrompt]',
     bundle.systemPrompt || '(empty)',
     '',
     '[userTemplate]',
-    bundle.userTemplate || version.content,
-  ].join('\n');
+    bundle.userTemplate
+  );
+
+  return lines.join('\n');
 }
 
 export async function generateMetadata({
@@ -51,8 +65,9 @@ export default async function DiffPage({
 }) {
   const { id } = await params;
   const { from, to } = await searchParams;
-  const prompt = await loadPromptPage(id);
-  if (!prompt) return null;
+  const loaded = await loadPromptPageWithUser(id);
+  if (!loaded) return null;
+  const { prompt, userId } = loaded;
 
   const [recentVersions, testCaseCount] = await Promise.all([
     getRecentVersions(id),
@@ -91,27 +106,19 @@ export default async function DiffPage({
     requestedId: string | undefined,
     fallback: 'oldest' | 'newest'
   ): Promise<VersionRecord> {
-    if (requestedId) {
+    if (requestedId && isValidUuid(requestedId)) {
       const inWindow = recentVersions.find((v) => v.id === requestedId);
       if (inWindow) return inWindow;
 
-      const [direct] = await db
-        .select()
-        .from(versions)
-        .where(and(eq(versions.id, requestedId), eq(versions.promptId, id)));
-      if (direct) return direct;
+      const direct = await getVersion(userId, requestedId);
+      if (direct && direct.promptId === id) return direct;
     }
 
     if (fallback === 'newest') {
       return recentVersions[0];
     }
 
-    const [oldest] = await db
-      .select()
-      .from(versions)
-      .where(eq(versions.promptId, id))
-      .orderBy(versions.versionNumber)
-      .limit(1);
+    const oldest = await getOldestVersion(userId, id);
     return oldest ?? recentVersions[recentVersions.length - 1];
   }
 
@@ -123,9 +130,20 @@ export default async function DiffPage({
     recentVersions
   );
 
-  const includeBundleSections = Boolean(fromVersion.bundle && toVersion.bundle);
   const fromLabel = formatVersionLabel(fromVersion, '·');
   const toLabel = formatVersionLabel(toVersion, '·');
+
+  const bundleDiff = diffBundles(fromVersion.bundle, toVersion.bundle);
+  const wordDiffs = bundleDiff.fields
+    .filter(
+      (field) =>
+        field.type !== 'unchanged' &&
+        (field.field === 'systemPrompt' || field.field === 'userTemplate')
+    )
+    .map((field) => ({
+      field: field.field,
+      segments: diffWords(field.before ?? '', field.after ?? ''),
+    }));
 
   return (
     <div className="space-y-6 font-sans">
@@ -152,10 +170,12 @@ export default async function DiffPage({
       </div>
 
       <DiffViewer
-        originalContent={formatVersionForDiff(fromVersion, includeBundleSections)}
-        modifiedContent={formatVersionForDiff(toVersion, includeBundleSections)}
+        originalContent={formatVersionForDiff(fromVersion)}
+        modifiedContent={formatVersionForDiff(toVersion)}
         originalLabel={fromLabel}
         modifiedLabel={toLabel}
+        bundleDiffSummary={bundleDiff.summary}
+        wordDiffs={wordDiffs}
         height="calc(100vh - 320px)"
       />
     </div>

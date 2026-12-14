@@ -18,10 +18,6 @@ const emptySubscribe = () => () => {};
 const getSnapshot = () => true;
 const getServerSnapshot = () => false;
 
-/**
- * Renders a relative timestamp (e.g. "3d ago", "just now").
- * Computes formatting on the client post-mount to guarantee zero React 19 hydration mismatches.
- */
 export function RelativeTime({ date, className }: { date: Date | string; className?: string }) {
   const isClient = useSyncExternalStore(emptySubscribe, getSnapshot, getServerSnapshot);
   const label = isClient ? getRelativeTimeString(date) : '...';

@@ -24,7 +24,6 @@ export default async function Image() {
           padding: '64px 72px',
         }}
       >
-        {/* Top Brand Row */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <div
@@ -78,7 +77,6 @@ export default async function Image() {
           </div>
         </div>
 
-        {/* Center Headline & Semantic Chips */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <h1
             style={{
@@ -149,7 +147,6 @@ export default async function Image() {
           </div>
         </div>
 
-        {/* Bottom Command */}
         <div
           style={{
             display: 'flex',

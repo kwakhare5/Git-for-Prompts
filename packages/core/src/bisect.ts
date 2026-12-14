@@ -1,16 +1,6 @@
-/**
- * Bisect — binary-search regression isolation and word-level diffing for @gfp/core.
- *
- * Isolates the single edit between a known-good version and a bad version
- * using paired bootstrap compare verdicts, stopping honestly on CANT_TELL,
- * UNRELIABLE (>10% error), or gradual slides.
- */
-
-import { diffVersions, type BundleDiff } from './diff.js';
+import { diffBundles, type BundleDiff } from './diff.js';
 import type { CompareResult } from './stats.js';
 import type { Version } from './storage.js';
-
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export type WordDiffSegment = {
   type: 'same' | 'added' | 'removed';
@@ -64,8 +54,6 @@ export type BisectResult =
       message: string;
       steps: BisectStep[];
     };
-
-// ─── Word-Level LCS Diff ─────────────────────────────────────────────────────
 
 const MAX_LCS_CELLS = 250_000;
 
@@ -188,7 +176,7 @@ function buildCulpritDiffs(
   wordDiff: WordDiffSegment[];
   fieldWordDiffs: FieldWordDiff[];
 } {
-  const bundleDiff = diffVersions(prevVersion, culpritVersion);
+  const bundleDiff = diffBundles(prevVersion.bundle, culpritVersion.bundle);
   const changedFields = bundleDiff.fields.filter((f) => f.type !== 'unchanged');
   const fieldWordDiffs: FieldWordDiff[] = changedFields.map((f) => ({
     field: f.field,
@@ -196,19 +184,19 @@ function buildCulpritDiffs(
   }));
 
   const primary =
-    fieldWordDiffs.find((f) => f.field === 'content') ??
     fieldWordDiffs.find((f) => f.field === 'systemPrompt') ??
     fieldWordDiffs.find((f) => f.field === 'userTemplate') ??
     fieldWordDiffs[0];
 
   const wordDiff = primary
     ? primary.segments
-    : diffWords(prevVersion.content, culpritVersion.content);
+    : diffWords(
+        prevVersion.bundle.systemPrompt ?? prevVersion.bundle.userTemplate,
+        culpritVersion.bundle.systemPrompt ?? culpritVersion.bundle.userTemplate
+      );
 
   return { bundleDiff, wordDiff, fieldWordDiffs };
 }
-
-// ─── Binary Search Bisect ────────────────────────────────────────────────────
 
 /**
  * Binary-search version history between a known-good version and a bad
@@ -252,7 +240,6 @@ export async function bisectVersions(options: BisectOptions): Promise<BisectResu
   let low = 0;
   let high = range.length - 1;
 
-  // Verify initial (good, bad) pair before searching.
   const initialStep = await runCompare(range[low], range[high]);
   if (initialStep.result.verdict === 'UNRELIABLE') {
     return {
@@ -291,16 +278,6 @@ export async function bisectVersions(options: BisectOptions): Promise<BisectResu
       continue;
     }
 
-    if (leftStep.result.verdict === 'CANT_TELL') {
-      return {
-        status: 'stopped_cant_tell',
-        stoppedAtVersion: range[mid],
-        message: 'The first midpoint comparison returned CAN\'T TELL.',
-        steps,
-      };
-    }
-
-    // The left half improved, so check whether the right half regressed.
     const rightStep = await runCompare(range[mid], range[high]);
     if (rightStep.result.verdict === 'UNRELIABLE') {
       return {
@@ -317,16 +294,15 @@ export async function bisectVersions(options: BisectOptions): Promise<BisectResu
       continue;
     }
 
-    if (rightStep.result.verdict === 'CANT_TELL') {
+    if (leftStep.result.verdict === 'CANT_TELL' || rightStep.result.verdict === 'CANT_TELL') {
       return {
         status: 'stopped_cant_tell',
-        stoppedAtVersion: range[high],
-        message: 'The second midpoint comparison returned CAN\'T TELL.',
+        stoppedAtVersion: rightStep.result.verdict === 'CANT_TELL' ? range[high] : range[mid],
+        message: `Stopped at v${range[mid].versionNumber}: could not isolate a WORSE half (${leftStep.result.verdict} on v${range[low].versionNumber} -> v${range[mid].versionNumber}, ${rightStep.result.verdict} on v${range[mid].versionNumber} -> v${range[high].versionNumber}).`,
         steps,
       };
     }
 
-    // Both halves improved. If they are adjacent edits, neither supports a culprit.
     if (high - low === 2) {
       return {
         status: 'no_single_bad_edit',

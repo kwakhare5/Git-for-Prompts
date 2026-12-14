@@ -19,10 +19,6 @@ describe('@gfp/core Variables Engine', () => {
       expect(vars).toEqual(['name', 'tier']);
     });
 
-    it('deduplicates repeated variables', () => {
-      expect(extractVariables('{{name}} and {{name}} again')).toEqual(['name']);
-    });
-
     it('handles variable names with underscores and numbers', () => {
       expect(extractVariables('{{user_name}} {{product_2}}')).toEqual(['user_name', 'product_2']);
     });

@@ -1,7 +1,3 @@
-/**
- * gitforprompts bisect — Binary-search version history to isolate the bad prompt edit.
- */
-
 import {
   DEFAULT_RUNS_PER_CASE,
   assertSameEvalModels,
@@ -14,7 +10,6 @@ import {
   selectLatestAttempts,
   summarizeAttemptCosts,
   type Attempt,
-  type WordDiffSegment,
 } from '@gfp/core';
 import { getDbPath, loadConfig } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
@@ -30,22 +25,13 @@ import {
   formatVerdictText,
   parsePositiveIntFlag,
   parseVersionFlag,
-} from './run.js';
+  renderWordDiff,
+} from '../eval-helpers.js';
 
-export interface BisectCmdOptions extends ProviderFlags {
+interface BisectCmdOptions extends ProviderFlags {
   runs?: string | number;
   fresh?: boolean;
   concurrency?: string | number;
-}
-
-function renderColoredWordDiff(segments: WordDiffSegment[]): string {
-  return segments
-    .map((seg) => {
-      if (seg.type === 'added') return `\x1b[32m{+${seg.value}+}\x1b[0m`;
-      if (seg.type === 'removed') return `\x1b[31m[-${seg.value}-]\x1b[0m`;
-      return seg.value;
-    })
-    .join('');
 }
 
 export async function cmdBisect(
@@ -230,10 +216,10 @@ export async function cmdBisect(
       const diffsToShow =
         result.fieldWordDiffs.length > 0
           ? result.fieldWordDiffs
-          : [{ field: 'content', segments: result.wordDiff }];
+          : [{ field: 'userTemplate', segments: result.wordDiff }];
       for (const fieldDiff of diffsToShow) {
         console.log(`\x1b[1m[${fieldDiff.field}]\x1b[0m`);
-        console.log(`  ${renderColoredWordDiff(fieldDiff.segments)}`);
+        console.log(`  ${renderWordDiff(fieldDiff.segments)}`);
       }
     } else if (result.status === 'no_single_bad_edit') {
       console.log('\x1b[33mno single bad edit found\x1b[0m');

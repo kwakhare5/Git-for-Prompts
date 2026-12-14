@@ -2,12 +2,9 @@
 
 import { useTransition, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { Version } from '@gfp/core';
 import { restoreVersion } from '@/lib/actions/versions';
 import { RelativeTime } from '@/components/layout/relative-time';
-import type { InferSelectModel } from 'drizzle-orm';
-import type { versions } from '@/db/schema';
-
-type Version = InferSelectModel<typeof versions>;
 
 interface VersionHistoryProps {
   promptId: string;
@@ -91,13 +88,13 @@ export function VersionHistory({
               <p className="type-small font-semibold text-zinc-100 truncate">
                 {v.commitMessage || <span className="text-zinc-500 italic font-normal">No commit message</span>}
               </p>
-              {v.bundle && (() => {
-                const label = `${v.bundle.modelConfig?.provider ?? ''}/${v.bundle.modelConfig?.model ?? ''}`;
-                return label !== '/' ? (
+              {(() => {
+                const label = `${v.bundle.modelConfig.provider}/${v.bundle.modelConfig.model}`;
+                return (
                   <span className="type-label text-zinc-300 bg-bg-panel border border-white/10 px-2 py-0.5 rounded-md inline-block font-mono text-xs">
                     {label}
                   </span>
-                ) : null;
+                );
               })()}
             </button>
 

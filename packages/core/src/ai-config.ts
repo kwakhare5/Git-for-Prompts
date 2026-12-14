@@ -1,33 +1,16 @@
-/**
- * Core AI model configuration defaults.
- * Single source of truth for provider endpoints and default execution/evaluation models
- * used across CLI local evals and Cloud SaaS backend runners.
- */
-
 export const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 export const DEFAULT_GROQ_EXECUTION_MODEL = 'openai/gpt-oss-20b';
-export const DEFAULT_GROQ_EVALUATION_MODEL = DEFAULT_GROQ_EXECUTION_MODEL;
+const DEFAULT_GROQ_EVALUATION_MODEL = DEFAULT_GROQ_EXECUTION_MODEL;
 
 export const DEFAULT_OPENROUTER_EXECUTION_MODEL = 'google/gemma-4-26b-a4b-it:free';
 export const DEFAULT_OPENROUTER_EVALUATION_MODEL = DEFAULT_OPENROUTER_EXECUTION_MODEL;
 
-/**
- * Resilient fallback model chains for OpenRouter.
- * If the primary model encounters rate limits, capacity constraints, or provider downtime,
- * the executor smoothly attempts the next model in the chain before failing.
- */
-export const OPENROUTER_FALLBACK_EXECUTION_MODELS = [
-  DEFAULT_OPENROUTER_EXECUTION_MODEL,
-  'nvidia/nemotron-3.5-lightning:free',
-  'recursive/flint-v1.1:free',
-];
-
-export const OPENROUTER_FALLBACK_EVALUATION_MODELS = [
-  DEFAULT_OPENROUTER_EVALUATION_MODEL,
-  'nvidia/nemotron-3.5-lightning:free',
-];
+export const OPENROUTER_HEADERS = {
+  'HTTP-Referer': 'https://gitforprompts.vercel.app',
+  'X-Title': 'Git for Prompts',
+} as const;
 
 export const DEFAULT_AI_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_CONCURRENT_TESTS = 10;
@@ -39,7 +22,7 @@ export type EvalModelConfig = { exec: ModelEndpoint; judge: ModelEndpoint };
 
 type EndpointSettings = { provider?: string; model?: string };
 
-export function parseProviderName(raw: string): SupportedProvider {
+function parseProviderName(raw: string): SupportedProvider {
   const name = raw.trim().toLowerCase();
   const provider = SUPPORTED_PROVIDERS.find((supported) => supported === name);
   if (!provider) {
@@ -124,5 +107,28 @@ export function assertSameEvalModels(configs: readonly EvalModelConfig[], overri
     modelIdentity(judge) !== modelIdentity(first.judge)
   )) {
     throw new Error(`These versions resolve to different execution or judge settings. ${overrideHint}`);
+  }
+}
+
+/** Normalize an Ollama base URL into a `/v1/chat/completions` endpoint URL. */
+export function normalizeOllamaChatUrl(
+  baseUrl?: string,
+  fallbackBaseUrl = 'http://localhost:11434'
+): string {
+  const raw = (baseUrl?.trim() || fallbackBaseUrl).replace(/\/+$/, '');
+  const base = raw.replace(/\/v1$/i, '');
+  return `${base}/v1/chat/completions`;
+}
+
+/** Assert that required API key environment variables are configured for a provider. */
+export function assertProviderApiKey(
+  provider: SupportedProvider,
+  env: Record<string, string | undefined>
+): void {
+  if (provider === 'groq' && !env.GROQ_API_KEY?.trim()) {
+    throw new Error('GROQ_API_KEY is not configured');
+  }
+  if (provider === 'openrouter' && !env.OPENROUTER_API_KEY?.trim()) {
+    throw new Error('OPENROUTER_API_KEY is not configured');
   }
 }

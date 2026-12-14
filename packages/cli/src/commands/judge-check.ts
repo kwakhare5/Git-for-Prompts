@@ -1,8 +1,3 @@
-/**
- * gitforprompts judge-check — Measure AI judge agreement (Cohen's Kappa) and consistency
- * (order-swap flip rate) against labelled outputs.
- */
-
 import {
   computeFlipRate,
   computeJudgeAgreement,
@@ -27,7 +22,7 @@ import {
   type ResolvedEvalProviders,
 } from '../providers.js';
 
-export type JudgeCheckOptions = ProviderFlags;
+type JudgeCheckOptions = ProviderFlags;
 
 function formatKappaBand(band: KappaBand): string {
   return band === 'very_good' ? 'very good' : band;
@@ -161,7 +156,6 @@ export async function cmdJudgeCheck(
       rawAgreement: agreement.rawAgreement,
       cohensKappa: agreement.cohensKappa,
       orderSwapFlipRate: swapFlip.flipRate,
-      repeatFlipRate: 0,
       tokensIn: totalTokensIn,
       tokensOut: totalTokensOut,
       durationMs: totalDurationMs,

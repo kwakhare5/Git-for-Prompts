@@ -2,13 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 
-/**
- * Animated staggered dot-wave canvas confined strictly to the hero band.
- * Dots remain soft at rest while a smooth, fluid diagonal wave displaces
- * positions, size, and brightness across the hero margins and behind the
- * merged top navbar. Stops automatically off-screen, hidden, or under
- * prefers-reduced-motion.
- */
 export function HeroLensWave() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -68,7 +61,6 @@ export function HeroLensWave() {
           const sideFade = Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(nx)), 3.2));
           if (sideFade <= 0.02) continue;
 
-          // Keep central headline & CTA readable while letting waves roll cleanly across the flanks
           const dyCenter = (baseY - 230) / 145;
           const headlineDist = Math.hypot(nx * 1.12, dyCenter);
           const centerQuiet = Math.min(1, 0.28 + headlineDist * 0.8);
@@ -76,19 +68,16 @@ export function HeroLensWave() {
           const mask = verticalMask * sideFade * centerQuiet;
           if (mask <= 0.02) continue;
 
-          // Broad fluid wave sweeping diagonally so motion is clearly readable
           const sweep = Math.sin(baseX * 0.011 - baseY * 0.008 - t * 1.95) * 0.5 + 0.5;
           const cross = Math.cos(baseX * 0.007 + baseY * 0.011 + t * 1.15) * 0.5 + 0.5;
           const crest = Math.pow(sweep, 2.4) * 0.78 + Math.pow(cross, 2.0) * 0.22;
 
-          // Gentle physical undulation on passing crests makes the wave unmistakably alive
           const shiftX = Math.cos(baseY * 0.016 - t * 1.45) * (2.5 + crest * 4.5);
           const shiftY = Math.sin(baseX * 0.013 - t * 1.85) * (3 + crest * 5.5);
 
           const x = baseX + shiftX;
           const y = baseY + shiftY;
 
-          // Soft resting dots (0.025) with calm darker wave crests
           const radius = 0.55 + crest * 1.25;
           const alpha = (0.025 + crest * 0.125) * mask;
           if (alpha < 0.01) continue;

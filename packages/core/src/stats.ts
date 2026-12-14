@@ -1,10 +1,3 @@
-/**
- * Stats — statistical comparison, attempt selection, split, and judge calibration
- * metrics for @gfp/core.
- *
- * Pure TypeScript with zero framework or database dependencies.
- */
-
 import { summarizeAttemptCosts, summarizeStatusCounts } from './eval.js';
 import type {
   Attempt,
@@ -14,8 +7,6 @@ import type {
   TestCase,
   TestSplit,
 } from './storage.js';
-
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export type KappaBand = 'weak' | 'fair' | 'good' | 'very_good';
 
@@ -110,8 +101,6 @@ export type FlipRateResult = {
   errorCount: number;
 };
 
-// ─── Constants & Helpers ─────────────────────────────────────────────────────
-
 const DEFAULT_BOOTSTRAP_RESAMPLES = 2000;
 const DEFAULT_BOOTSTRAP_SEED = 42;
 
@@ -119,11 +108,7 @@ function normalizeZero(value: number): number {
   return value === 0 ? 0 : value;
 }
 
-/**
- * Deterministic Mulberry32 PRNG returning floats in [0, 1).
- * Ensures CLI and Web produce identical bootstrap confidence intervals.
- */
-export function createPrng(seed: number): () => number {
+function createPrng(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -170,13 +155,7 @@ function summarizeCaseAttempts(attempts: Attempt[]): {
   };
 }
 
-// ─── Attempt Selection ───────────────────────────────────────────────────────
-
-/**
- * Group attempts by `testCaseId` and keep up to the latest `runsPerCase`
- * attempts per test case (ordered by `createdAt` desc, then `runNumber` desc).
- */
-export function groupLatestAttemptsByCase(
+function groupLatestAttemptsByCase(
   attempts: Attempt[],
   runsPerCase: number
 ): Map<string, Attempt[]> {
@@ -214,8 +193,6 @@ export function selectLatestAttempts(attempts: Attempt[], runsPerCase: number): 
   }
   return selected;
 }
-
-// ─── Paired Case-Level Bootstrap Comparison ──────────────────────────────────
 
 /**
  * Compare two versions on a split using paired case-level bootstrap
@@ -384,8 +361,6 @@ export function compareVersions(params: CompareVersionsParams): CompareResult {
   };
 }
 
-// ─── 50/50 Dev / Held-Out Split ──────────────────────────────────────────────
-
 /**
  * Randomly assign test cases 50/50 into `dev` and `held_out` once.
  * Refuses to re-split if any test case is already `held_out` unless `force: true`.
@@ -420,8 +395,6 @@ export function splitTestCases(
 
   return { updates, devCount, heldOutCount };
 }
-
-// ─── Judge Calibration Metrics ───────────────────────────────────────────────
 
 /**
  * Map Cohen's Kappa score to its interpretation band.

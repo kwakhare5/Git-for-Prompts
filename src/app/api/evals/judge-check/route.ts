@@ -10,11 +10,18 @@ import {
   type EvaluationQuota,
   type HumanLabelValue,
 } from '@gfp/core';
-import { assertEvalCredentials, createEvalProviders, providerOverrideSchema, resolveEvalProviderConfig } from '@/lib/ai-provider';
 import {
-  authorizeEvalRequest, withEvaluationLease, type AuthorizedEvalContext, type EvalStreamHandler,
-} from '@/lib/eval-server';
-import type { EvaluationLease } from '@/lib/eval-lease';
+  insertJudgeCheck,
+  listHumanLabelsForPrompt,
+  listTestCases,
+} from '@/db/queries';
+import {
+  assertEvalCredentials,
+  createEvalProviders,
+  providerOverrideSchema,
+  resolveEvalProviderConfig,
+} from '@/lib/ai-provider';
+import { authorizeEvalRequest, withEvaluationLease } from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,16 +35,10 @@ export async function POST(req: NextRequest) {
   const auth = await authorizeEvalRequest(req, judgeCheckRequestSchema);
   if (!auth.ok) return auth.response;
 
-  return withEvaluationLease(req, auth.data.promptId, auth.headers, (lease) => prepareJudgeCheck(auth, lease));
-}
-
-async function prepareJudgeCheck(
-  { storage, data, headers }: Extract<AuthorizedEvalContext<z.infer<typeof judgeCheckRequestSchema>>, { ok: true }>,
-  lease: EvaluationLease,
-): Promise<Response | EvalStreamHandler> {
+  const { userId, data, headers } = auth;
   const [labeled, allCases] = await Promise.all([
-    storage.listHumanLabelsForPrompt(data.promptId),
-    storage.listTestCases(data.promptId),
+    listHumanLabelsForPrompt(userId, data.promptId),
+    listTestCases(userId, data.promptId),
   ]);
 
   const caseById = new Map(allCases.map((tc) => [tc.id, tc]));
@@ -73,7 +74,7 @@ async function prepareJudgeCheck(
     );
   }
 
-  return async (emit, signal) => {
+  return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {
     const providers = createEvalProviders(data, null, lease.providerRequest(signal));
     const total = validItems.length;
     emit({
@@ -156,18 +157,21 @@ async function prepareJudgeCheck(
     const durationMs = sumNullable(durationList);
 
     signal.throwIfAborted();
-    const judgeCheck = await storage.insertJudgeCheck({
-      promptId: data.promptId,
-      judgeModel,
-      sampleSize: agreement.sampleSize,
-      rawAgreement: agreement.rawAgreement,
-      cohensKappa: agreement.cohensKappa,
-      orderSwapFlipRate: orderSwap.flipRate,
-      repeatFlipRate: 0,
-      tokensIn,
-      tokensOut,
-      durationMs,
-    }, lease);
+    const judgeCheck = await insertJudgeCheck(
+      userId,
+      {
+        promptId: data.promptId,
+        judgeModel,
+        sampleSize: agreement.sampleSize,
+        rawAgreement: agreement.rawAgreement,
+        cohensKappa: agreement.cohensKappa,
+        orderSwapFlipRate: orderSwap.flipRate,
+        tokensIn,
+        tokensOut,
+        durationMs,
+      },
+      lease
+    );
 
     emit({
       type: 'done',
@@ -183,5 +187,5 @@ async function prepareJudgeCheck(
         items: details,
       },
     });
-  };
+  });
 }

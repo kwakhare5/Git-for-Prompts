@@ -1,5 +1,10 @@
+import {
+  listCompareReports,
+  listHeldOutRuns,
+  listTestCases,
+  listVersions,
+} from '@/db/queries';
 import { resolveEvalProviderConfig } from '@/lib/ai-provider';
-import { createPostgresStorage } from '@/lib/db-storage';
 import { loadPromptPageWithUser, promptPageMetadata } from '@/lib/prompt-page';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
 import { CompareStudio } from '@/components/domain/evals/compare-studio';
@@ -25,12 +30,11 @@ export default async function PromptComparePage({
   if (!loaded) return null;
   const { prompt, userId } = loaded;
 
-  const storage = createPostgresStorage(userId);
   const [versions, testCases, reports, heldOutRuns] = await Promise.all([
-    storage.listVersions(id),
-    storage.listTestCases(id),
-    storage.listCompareReports(id),
-    storage.listHeldOutRuns(id),
+    listVersions(userId, id),
+    listTestCases(userId, id),
+    listCompareReports(userId, id),
+    listHeldOutRuns(userId, id),
   ]);
 
   const defaultProviders = resolveEvalProviderConfig();

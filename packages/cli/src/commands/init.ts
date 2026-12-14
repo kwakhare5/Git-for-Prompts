@@ -1,7 +1,3 @@
-/**
- * gitforprompts init — Initialize a .gitforprompts project directory with SQLite database.
- */
-
 import { join } from 'path';
 import { initGfpDir, getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
@@ -10,7 +6,6 @@ export async function cmdInit(): Promise<void> {
   const projectDir = initGfpDir();
   const dbPath = getDbPath(projectDir);
 
-  // Create the database + run migrations
   const adapter = await createSqliteAdapter(dbPath, 'write');
   adapter.close();
 

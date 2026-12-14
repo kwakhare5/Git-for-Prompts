@@ -1,22 +1,3 @@
-/**
- * E2E tests for authenticated dashboard flows.
- *
- * Requirements (see e2e/README.md):
- * - Playwright starts the Next dev server on http://localhost:3100 against local
- *   PostgreSQL (enforced by playwright.config.ts; Neon is refused).
- * - A dedicated Clerk test user with password sign-in:
- *   E2E_TEST_EMAIL / E2E_TEST_PASSWORD in the environment or .env.local.
- *
- * There is no auth bypass. When the credentials are absent every test in this
- * file is reported as SKIPPED with the reason below, never silently passed.
- *
- * Covered flows:
- * - Sign in through Clerk
- * - Create a prompt, save its first version, verify v1 / snapshot count
- * - See the prompt on the dashboard
- * - Delete the prompt (cleanup; the UI supports deletion)
- */
-
 import { test, expect } from '@playwright/test';
 import { MISSING_CREDENTIALS_REASON, hasE2ECredentials, signInWithClerk as signIn } from './auth-helper';
 
@@ -32,8 +13,6 @@ test('deletes a prompt before its first version is saved', async ({ page }) => {
   await page.getByRole('button', { name: /delete prompt/i }).click({ timeout: 5000 });
   await page.waitForURL(/\/dashboard$/, { timeout: 15_000 });
 });
-
-// ─── Prompt lifecycle (serial: one prompt, created once and cleaned up) ───────
 
 test.describe('Dashboard — prompt lifecycle', () => {
   test.describe.configure({ mode: 'serial' });
@@ -86,8 +65,7 @@ test.describe('Dashboard — prompt lifecycle', () => {
     await page.getByRole('link', { name: /save new version/i }).click();
     await page.waitForURL(/\/edit$/, { timeout: 10_000 });
 
-    // Monaco loads via a dynamic import; wait for it before typing.
-    const editor = page.locator('.monaco-editor').first();
+    const editor = page.getByRole('region', { name: 'User template editor' }).locator('.monaco-editor');
     await editor.waitFor({ state: 'visible', timeout: 30_000 });
     await editor.click();
     await page.keyboard.type('You are an E2E test assistant. Always respond helpfully.');
@@ -95,7 +73,6 @@ test.describe('Dashboard — prompt lifecycle', () => {
     await page.locator('#save-version-btn').click();
     await page.waitForURL(new RegExp(`/dashboard/prompts/${promptId}$`), { timeout: 20_000 });
 
-    // Header badge + version timeline snapshot count.
     await expect(page.locator('main').getByText('v1', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('1 snapshot')).toBeVisible();
     await expect(page.getByText(/Showing latest/i)).not.toBeVisible();

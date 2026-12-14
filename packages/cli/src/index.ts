@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-/**
- * gitforprompts — Git for Prompts CLI
- *
- * The local-first prompt package manager.
- * Version, diff, and evaluate your prompt bundles entirely offline.
- *
- * Commands:
- *   gitforprompts init                           Initialize .gitforprompts project
- *   gitforprompts add <name> [options]           Add/update a prompt bundle
- *   gitforprompts list                           List all local prompt bundles
- *   gitforprompts history <name>                 Show version history
- *   gitforprompts diff <name> <v1> <v2>          Compare two versions
- *   gitforprompts test-add <name> [options]      Add a test case to a prompt
- *   gitforprompts test-import <name> <file>      Bulk import test cases (JSON/CSV)
- *   gitforprompts split <name>                   Split test cases 50/50 dev/held-out
- *   gitforprompts run <name> [options]           Run repeat-N evals locally
- *   gitforprompts compare <name> <vA> <vB>       Bootstrap verdict between two versions
- *   gitforprompts label <name> [version]         Label saved outputs (p/f/s/q)
- *   gitforprompts judge-check <name>             Measure judge Kappa & order-swap flip rate
- *   gitforprompts bisect <name> <goodV> <badV>   Isolate the edit that caused a regression
- */
-
 import { Command } from 'commander';
 import { cmdInit } from './commands/init.js';
 import { cmdAdd } from './commands/add.js';
@@ -44,16 +22,12 @@ program
   .description('Git for Prompts — the local-first prompt package manager')
   .version('1.0.0');
 
-// ─── init ────────────────────────────────────────────────────────────────────
-
 program
   .command('init')
   .description('Initialize a gitforprompts project with local SQLite storage')
   .action(async () => {
     await cmdInit();
   });
-
-// ─── add ─────────────────────────────────────────────────────────────────────
 
 program
   .command('add')
@@ -71,16 +45,12 @@ program
     await cmdAdd(name, options);
   });
 
-// ─── list ────────────────────────────────────────────────────────────────────
-
 program
   .command('list')
   .description('List all locally saved prompt bundles')
   .action(async () => {
     await cmdList();
   });
-
-// ─── history ─────────────────────────────────────────────────────────────────
 
 program
   .command('history')
@@ -89,8 +59,6 @@ program
   .action(async (name: string) => {
     await cmdHistory(name);
   });
-
-// ─── diff ────────────────────────────────────────────────────────────────────
 
 program
   .command('diff')
@@ -101,8 +69,6 @@ program
   .action(async (name: string, v1: string, v2: string) => {
     await cmdDiff(name, v1, v2);
   });
-
-// ─── test-add ────────────────────────────────────────────────────────────────
 
 program
   .command('test-add')
@@ -115,8 +81,6 @@ program
     await cmdTestAdd(name, options);
   });
 
-// ─── test-import ─────────────────────────────────────────────────────────────
-
 program
   .command('test-import')
   .argument('<name>', 'Prompt name')
@@ -127,8 +91,6 @@ program
     await cmdTestImport(name, file, options);
   });
 
-// ─── split ───────────────────────────────────────────────────────────────────
-
 program
   .command('split')
   .argument('<name>', 'Prompt name')
@@ -138,8 +100,6 @@ program
   .action(async (name: string, options) => {
     await cmdSplit(name, options);
   });
-
-// ─── run ─────────────────────────────────────────────────────────────────────
 
 program
   .command('run')
@@ -159,8 +119,6 @@ program
   .action(async (name: string, options) => {
     await cmdRun(name, options);
   });
-
-// ─── compare ─────────────────────────────────────────────────────────────────
 
 program
   .command('compare')
@@ -182,8 +140,6 @@ program
     await cmdCompare(name, vA, vB, options);
   });
 
-// ─── label ───────────────────────────────────────────────────────────────────
-
 program
   .command('label')
   .argument('<name>', 'Prompt name')
@@ -192,8 +148,6 @@ program
   .action(async (name: string, version?: string) => {
     await cmdLabel(name, version);
   });
-
-// ─── judge-check ─────────────────────────────────────────────────────────────
 
 program
   .command('judge-check')
@@ -208,8 +162,6 @@ program
   .action(async (name: string, options) => {
     await cmdJudgeCheck(name, options);
   });
-
-// ─── bisect ──────────────────────────────────────────────────────────────────
 
 program
   .command('bisect')
@@ -229,8 +181,6 @@ program
   .action(async (name: string, goodV: string, badV: string, options) => {
     await cmdBisect(name, goodV, badV, options);
   });
-
-// ─── parse ───────────────────────────────────────────────────────────────────
 
 program.parseAsync().catch((error: unknown) => {
   if (!(error instanceof ProjectWriterBusyError)) throw error;

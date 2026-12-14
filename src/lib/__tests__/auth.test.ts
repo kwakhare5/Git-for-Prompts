@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { getAuthUserId } from '../auth';
 
-// Mock @clerk/nextjs/server
 vi.mock('@clerk/nextjs/server', () => ({
   auth: vi.fn(),
 }));

@@ -1,18 +1,20 @@
 import type { Database, SqlValue } from 'sql.js';
-import type {
-  Attempt,
-  AttemptStatus,
-  CompareReport,
-  CompareVerdict,
-  HeldOutRun,
-  HumanLabel,
-  HumanLabelValue,
-  JudgeCheck,
-  Prompt,
-  PromptBundle,
-  TestCase,
-  TestSplit,
-  Version,
+import {
+  promptBundleSchema,
+  wrapTextAsBundle,
+  type Attempt,
+  type AttemptStatus,
+  type CompareReport,
+  type CompareVerdict,
+  type HeldOutRun,
+  type HumanLabel,
+  type HumanLabelValue,
+  type JudgeCheck,
+  type Prompt,
+  type PromptBundle,
+  type TestCase,
+  type TestSplit,
+  type Version,
 } from '@gfp/core';
 
 export type RawRow = Record<string, unknown>;
@@ -61,30 +63,21 @@ function readEnum<T extends string>(row: RawRow, key: string, allowed: readonly 
   throw new Error(`Unexpected value "${val}" for column "${key}"`);
 }
 
-export function parseBundle(raw: string | null): PromptBundle | null {
-  if (!raw) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as PromptBundle;
+function parseBundle(raw: string | null, fallbackContent?: string | null): PromptBundle {
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      const validated = promptBundleSchema.safeParse(parsed);
+      if (validated.success) {
+        return validated.data;
+      }
+    } catch {
     }
-    return null;
-  } catch {
-    return null;
   }
-}
-
-export function parseVariables(raw: string | null): string[] {
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is string => typeof item === 'string');
-    }
-    return [];
-  } catch {
-    return [];
+  if (typeof fallbackContent === 'string' && fallbackContent.length > 0) {
+    return wrapTextAsBundle(fallbackContent);
   }
+  throw new Error('Expected valid PromptBundle JSON in version row');
 }
 
 export function mapPrompt(row: RawRow): Prompt {
@@ -103,10 +96,11 @@ export function mapVersion(row: RawRow): Version {
     id: readString(row, 'id'),
     promptId: readString(row, 'prompt_id'),
     versionNumber: readNumber(row, 'version_number'),
-    content: readString(row, 'content'),
-    bundle: parseBundle(readNullableString(row, 'bundle')),
+    bundle: parseBundle(
+      readNullableString(row, 'bundle'),
+      readNullableString(row, 'content')
+    ),
     commitMessage: readNullableString(row, 'commit_message'),
-    variables: parseVariables(readNullableString(row, 'variables')),
     createdBy: readString(row, 'created_by'),
     createdAt: readString(row, 'created_at'),
   };
@@ -166,7 +160,6 @@ export function mapJudgeCheck(row: RawRow): JudgeCheck {
     rawAgreement: readNumber(row, 'raw_agreement'),
     cohensKappa: readNumber(row, 'cohens_kappa'),
     orderSwapFlipRate: readNumber(row, 'order_swap_flip_rate'),
-    repeatFlipRate: readNumber(row, 'repeat_flip_rate'),
     tokensIn: readNullableNumber(row, 'tokens_in'),
     tokensOut: readNullableNumber(row, 'tokens_out'),
     durationMs: readNullableNumber(row, 'duration_ms'),
@@ -206,10 +199,6 @@ export function mapHeldOutRun(row: RawRow): HeldOutRun {
   };
 }
 
-/**
- * Run a SELECT query and return results as an array of row objects.
- * sql.js returns column-oriented data; this converts to row-oriented.
- */
 export function query(db: Database, sql: string, params: SqlValue[] = []): RawRow[] {
   const stmt = db.prepare(sql);
   stmt.bind(params);

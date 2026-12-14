@@ -7,14 +7,14 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - What is out of scope: Mock databases in integration runs; ungrounded UI/product claims without stored attempts.
 
 ## 2. Stack and commands
-- Stack: Next.js 16.3.1 (Turbopack + App Router), React 19.2.8, TypeScript 6.0, Tailwind CSS v4 (`@tailwindcss/postcss` 4.3.3) + Monaco Editor, Neon PostgreSQL (`postgres` 3.4.9) + Drizzle ORM (`drizzle-orm` 0.45.2, `drizzle-kit` 0.31.10), Clerk (`@clerk/nextjs` 7.7.9), Upstash Redis (`@upstash/ratelimit`), Vitest 4.1.11, Playwright. Monorepo via pnpm (`@gfp/core` & `gitforprompts` CLI).
+- Stack: Next.js 16.3.1 (Turbopack + App Router), React 19.2.8, TypeScript 6.0, Tailwind CSS v4 (`@tailwindcss/postcss` 4.3.3) + Monaco Editor, Neon PostgreSQL (`postgres` 3.4.9) + Drizzle ORM (`drizzle-orm` 0.45.2, `drizzle-kit` 0.31.10), Clerk (`@clerk/nextjs` 7.7.9), Vitest 4.1.11, Playwright. Monorepo via pnpm (`@gfp/core` & `gitforprompts` CLI).
 - Install: `pnpm install`
 - Dev server: `pnpm dev`
 - Test: `pnpm --filter @gfp/core build` then `pnpm test` (unit, security and real-Postgres integration suite)
 - Build: `pnpm build`
 - Lint: `pnpm lint`; typecheck: `pnpm exec tsc --noEmit`
 - Database schema sync: `pnpm db:push`
-- Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`. No secrets or values.
+- Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`. No secrets or values.
 
 ## 3. Project rules
 - Data contract: Drizzle ORM in `src/db/schema.ts` (`prompts`, `versions`, `test_cases`, `attempts`, `human_labels`, `judge_checks`, `compare_reports`, `held_out_runs`, `evaluation_leases`).
@@ -40,7 +40,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Specialist skills: `C:\Users\kwakh\.agents\skills\neon-postgres` (Neon/Postgres), `library/stack/vercel-react-best-practices`, `library/ui-and-polish/` (`frontend-ui-engineering`, `accessibility-engineering`), and `library/verify-and-audit/security-audit`.
 
 ## 5. Surfaces and verification
-- Screen or endpoint map: `/#features`, `/#how-it-works`, `/#cli`, `/#faq`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/prompts/[id]` (`edit`, `diff`, `tests`, `compare`, `judge-check`, `bisect`), `/api/evals/*`, `/api/status`.
+- Screen or endpoint map: `/#features`, `/#how-it-works`, `/#cli`, `/#faq`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/prompts/[id]` (`edit`, `diff`, `tests`, `compare`, `judge-check`, `bisect`), `/api/evals/*`.
 - Verification skills (project-only): `.agents/skills/full-verify` (test → lint → tsc → build → production E2E on :3100, local Postgres only) and `.agents/skills/visual-verify` (Playwright screenshots at 1440/390 with measured h1/overflow/44px/font checks).
 - Done check: passing unit, integration & security tests (`pnpm test`), `pnpm lint`, `pnpm exec tsc --noEmit`, and successful build (`pnpm build`); E2E via `playwright.prod.config.ts` after a build.
 
@@ -48,9 +48,9 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Never alter live Clerk production keys without explicit permission. Never run test suites against a hosted/Neon database.
 
 ## 7. Folder map
-- `src/db/`: Drizzle ORM schema and migrations (`src/db/schema.ts`).
+- `src/db/`: Drizzle ORM schema, queries, and migrations (`src/db/schema.ts`, `src/db/queries.ts`).
 - `src/lib/actions/`: Server actions for prompt mutations, versions, test cases, and labels (`prompts.ts`, `versions.ts`, `test-cases.ts`, `labels.ts`).
-- `src/lib/`: Auth (`auth.ts`), eval server orchestration (`eval-server.ts`, `ai-provider.ts`, `db-storage.ts`), rate limiting (`rate-limit.ts`), validation (`validations.ts`).
+- `src/lib/`: Auth (`auth.ts`), eval server orchestration (`eval-server.ts`, `eval-lease.ts`, `ai-provider.ts`), in-memory eval rate limiting (`rate-limit.ts`), validation (`validations.ts`).
 - `src/components/`: UI components (`domain/dashboard`, `domain/prompts`, `domain/evals`, `domain/diff`, `layout`, `website` incl. `hero-eval-preview.tsx`, `auth`).
 - `packages/core/`: `@gfp/core` shared logic.
 - `packages/cli/`: `gitforprompts` CLI tool.

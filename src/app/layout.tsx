@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Navbar } from "@/components/website/Navbar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { isClerkConfigured } from "@/lib/auth";
 import { clerkAppearance } from "@/lib/clerk-appearance";
 import { PROJECT_DESCRIPTION, PROJECT_TITLE, PROJECT_URL } from "@/lib/project-info";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import "./globals.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -98,6 +98,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const clerkConfigured = isClerkConfigured();
+
   const app = (
     <html
       lang="en"
@@ -110,9 +112,8 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-bg-page text-zinc-100 font-sans selection:bg-zinc-100/20 selection:text-zinc-100">
         <TooltipProvider>
-          <Navbar />
+          <Navbar clerkConfigured={clerkConfigured} />
           {children}
-          <Toaster position="bottom-right" />
           <Analytics />
           <SpeedInsights />
         </TooltipProvider>
@@ -120,7 +121,7 @@ export default function RootLayout({
     </html>
   );
 
-  return process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
+  return clerkConfigured ? (
     <ClerkProvider appearance={clerkAppearance}>{app}</ClerkProvider>
   ) : (
     app

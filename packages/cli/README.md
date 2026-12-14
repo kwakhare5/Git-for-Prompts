@@ -1,36 +1,25 @@
 ﻿# gitforprompts
 
-The local-first prompt package manager & version control system for AI engineering.
+Local-first prompt version control and statistical evaluation CLI backed by `sql.js` SQLite (`.gitforprompts/bundles.db`).
 
 [![npm version](https://img.shields.io/npm/v/gitforprompts?color=blue)](https://www.npmjs.com/package/gitforprompts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-**Git for Prompts** brings Git-like version control, side-by-side diffing, and automated multi-model evals directly to your terminal. It stores prompt versions entirely offline in an embedded SQLite database (`.gitforprompts/`) powered by WebAssembly (`sql.js`).
-
----
-
 ## Quickstart
 
-Use Node.js 22.13 or later to build from source with pnpm 11.20.0. From the repository root, run `pnpm --filter @gfp/core build` and `pnpm --filter gitforprompts build`. In the examples below, use `node packages/cli/dist/index.js` in place of `gitforprompts` to run this checkout's build. The npm package is a separate release.
+Use Node.js 22.13 or later and pnpm 11.20.0. From the repository root, build both workspace packages (`pnpm --filter @gfp/core build` and `pnpm --filter gitforprompts build`). Replace `gitforprompts` below with `node packages/cli/dist/index.js` when running directly from source.
 
 ```bash
-# Initialize a local prompt repository (.gitforprompts/)
 gitforprompts init
 
-# Save two versions from inline text
 gitforprompts add system-prompt "You are a senior TypeScript architect."
 gitforprompts add system-prompt "You are a senior TypeScript architect. Answer in three concise bullets."
 
-# View version history
 gitforprompts history system-prompt
-
-# Diff versions side-by-side
 gitforprompts diff system-prompt 1 2
 
-# Import your cases.json, split 50/50 dev/held-out, and run repeat-N evals
 gitforprompts test-import system-prompt cases.json
 gitforprompts split system-prompt --seed 42
-# Start Ollama or set credentials for the selected hosted providers before evaluating
 gitforprompts run system-prompt -n 5 --split dev
 gitforprompts compare system-prompt 1 2 -n 5 --split dev
 gitforprompts label system-prompt
@@ -38,52 +27,36 @@ gitforprompts judge-check system-prompt
 gitforprompts bisect system-prompt 1 2 -n 5
 ```
 
----
+## Local database and writer lock
 
-## Local database
+Read commands use the last saved SQLite snapshot while a write is running. Only one writer can run per project, and abandoned locks from exited processes are cleared automatically. If the OS reuses a dead writer's PID, confirm no `gitforprompts` process is running, rename the exact `bundles.db.writer-<pid>-<uuid>.lock` file printed in the error by appending `.abandoned`, and retry.
 
-Read commands can use the last saved SQLite snapshot while a write is in progress. The CLI admits one writer per project and clears abandoned locks when their recorded process IDs are no longer active.
+## Evaluation rules
 
-If the operating system has reused a writer's process ID, its abandoned lock can still report the project as busy. Pause any jobs that could start CLI commands, and confirm that all gitforprompts writers for the project have exited. Then rename only the exact `bundles.db.writer-<pid>-<uuid>.lock` file printed in the error by appending `.abandoned`, and retry. Moving a live writer's lock can cause data loss.
+Run, Compare, and Bisect print resolved execution and judge models plus estimated call counts before running. Override models with `--provider` / `--model` and `--judge-provider` / `--judge-model`. Compare and Bisect require identical execution and judge models across compared versions.
 
-## Evaluation evidence
-
-Run, Compare, and Bisect print the execution and judge settings and estimate new calls. Pass `--provider` and `--model` to override the saved execution settings. Set a separate judge with `--judge-provider` and `--judge-model`. Compare and Bisect require the same resolved models across versions.
-
-Rerun the same command after quota resets. It reuses compatible successful attempts and fills failed or missing work. Use `--fresh` to intentionally start a new batch. Earlier attempts stay in history.
-
-Compare requires at least 10 paired cases and 90% coverage for a decisive verdict. Save held-out cases for the final check. Judge calibration uses labelled outputs you assign.
+Reruns reuse compatible successful attempts and only fill missing or failed work unless `--fresh` is passed. Compare requires at least 10 paired cases and 90% coverage for a decisive verdict, and marks runs above 10% errors as `UNRELIABLE`.
 
 ## Commands
 
 | Command | Description |
 |---|---|
-| `gitforprompts init` | Initialize a `.gitforprompts/` directory with local SQLite database |
+| `gitforprompts init` | Initialize `.gitforprompts/` with local SQLite storage |
 | `gitforprompts add <name> [content]` | Save a version from inline text, a text file, or a JSON bundle |
-| `gitforprompts list` | List all tracked prompt bundles and their latest versions |
-| `gitforprompts history <name>` | Show saved version numbers, timestamps, messages, and the current version |
-| `gitforprompts diff <name> <v1> <v2>` | Compare two versions side-by-side |
-| `gitforprompts test-add <name> --input <text> --criteria <text>` | Add an evaluation case with an input and grading criteria |
+| `gitforprompts list` | List tracked prompts |
+| `gitforprompts history <name>` | Show saved version numbers, timestamps, and commit messages |
+| `gitforprompts diff <name> <v1> <v2>` | Show field diffs and word-level text diffs |
+| `gitforprompts test-add <name> --input <text> --criteria <text>` | Add an evaluation test case |
 | `gitforprompts test-import <name> <file>` | Bulk import test cases from JSON or CSV |
 | `gitforprompts split <name>` | Split test cases 50/50 into `dev` and `held_out` |
-| `gitforprompts run <name>` | Run repeat-N evaluations against dev or held-out cases |
-| `gitforprompts compare <name> <vA> <vB>` | Compare two versions with a paired bootstrap and exit nonzero on `WORSE` or `UNRELIABLE` |
-| `gitforprompts label <name> [version]` | Interactive pass/fail/skip output labelling (`p/f/s/q`) |
-| `gitforprompts judge-check <name>` | Measure judge agreement (Cohen's Kappa) and order-swap flip rate |
+| `gitforprompts run <name>` | Run repeat-N evaluations on `dev` or `held_out` |
+| `gitforprompts compare <name> <vA> <vB>` | Compare two versions with paired bootstrap and exit nonzero on `WORSE` or `UNRELIABLE` |
+| `gitforprompts label <name> [version]` | Label saved outputs blind (`p/f/s/q`) |
+| `gitforprompts judge-check <name>` | Measure judge raw agreement, Cohen's kappa, and order-swap flip rate |
 | `gitforprompts bisect <name> <goodV> <badV>` | Binary-search prompt history to isolate regressions |
-
----
-
-## Install the npm Release
-
-```bash
-npm install -g gitforprompts
-```
-
----
 
 ## Links
 
-- **Web Platform & Dashboard:** [https://gitforprompts.vercel.app](https://gitforprompts.vercel.app)
-- **GitHub Repository:** [https://github.com/kwakhare5/git-for-prompts](https://github.com/kwakhare5/git-for-prompts)
-- **Documentation:** [README.md](https://github.com/kwakhare5/git-for-prompts#readme)
+- Web studio: [https://gitforprompts.vercel.app](https://gitforprompts.vercel.app)
+- GitHub repository: [https://github.com/kwakhare5/git-for-prompts](https://github.com/kwakhare5/git-for-prompts)
+- Root documentation: [README.md](https://github.com/kwakhare5/git-for-prompts#readme)
