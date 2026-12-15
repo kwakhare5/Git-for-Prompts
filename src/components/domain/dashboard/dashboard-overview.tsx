@@ -24,7 +24,7 @@ interface DashboardOverviewProps {
 
 function getKappaSubtitle(kappa: number | null): { text: string; tone: string } {
   if (kappa === null) {
-    return { text: 'Needs ~40 labelled outputs', tone: 'text-zinc-400' };
+    return { text: 'Needs ~40 graded answers', tone: 'text-zinc-400' };
   }
   const meta = getKappaDisplayMeta(kappa);
   return { text: meta.rangeLabel, tone: meta.textClass };
@@ -34,20 +34,20 @@ function getHeldOutDisplay(count: number): { value: string; subtitle: string; to
   if (count === 0) {
     return {
       value: 'Clean',
-      subtitle: '0 final test runs used',
+      subtitle: '0 final check runs used',
       tone: 'text-emerald-300',
     };
   }
   if (count === 1) {
     return {
       value: '1 run',
-      subtitle: '1 final check logged',
+      subtitle: '1 final check done',
       tone: 'text-zinc-100',
     };
   }
   return {
     value: `${count} runs (caution)`,
-    subtitle: 'Running final tests again can overfit',
+    subtitle: 'Re-running final tests can skew results',
     tone: 'text-yellow-300',
   };
 }
@@ -108,9 +108,6 @@ export function DashboardOverview({
       <div className="flex flex-col items-start gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <TitleTag className="type-page-title text-zinc-100">Prompts</TitleTag>
-          <p className="type-small text-zinc-400 mt-1">
-            Versioned prompts, repeat runs, and regression checks.
-          </p>
         </div>
         <Link href={createHref} className="btn-primary btn-interactive w-full shrink-0 sm:w-auto">
           Create prompt
@@ -141,7 +138,7 @@ export function DashboardOverview({
           <div className="rounded-xl border border-white/10 bg-bg-card p-8 text-center">
             <h2 className="type-h3 text-zinc-100">No prompts yet</h2>
             <p className="type-small text-zinc-400 mt-1">
-              Create a prompt here or initialize one with the CLI.
+              Create a prompt here or start one from the CLI.
             </p>
           </div>
         )

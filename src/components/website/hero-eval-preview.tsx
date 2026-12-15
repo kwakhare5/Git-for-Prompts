@@ -73,13 +73,13 @@ const REPLICA_PROMPTS = [
 ] as const;
 
 const STUDIO_TABS = [
-  { num: '1', name: 'Overview', detail: 'Versions and diffs', tone: 'text-zinc-100' },
-  { num: '2', name: 'Editor', detail: 'Prompt and model config', tone: 'text-blue-300' },
-  { num: '3', name: 'Diff', detail: 'Version comparison', tone: 'text-purple-300' },
-  { num: '4', name: 'Tests', detail: 'Import, split, and repeat runs', tone: 'text-emerald-300' },
-  { num: '5', name: 'Compare', detail: 'Score gap and 95% interval', tone: 'text-pink-300' },
-  { num: '6', name: 'Judge check', detail: 'Labelled outputs and kappa', tone: 'text-orange-300' },
-  { num: '7', name: 'Bisect', detail: 'Search for the bad edit', tone: 'text-yellow-300' },
+  { num: '1', name: 'Overview', detail: 'Versions and changes', tone: 'text-zinc-100' },
+  { num: '2', name: 'Editor', detail: 'Prompt & model settings', tone: 'text-blue-300' },
+  { num: '3', name: 'Diff', detail: 'See what changed', tone: 'text-purple-300' },
+  { num: '4', name: 'Tests', detail: 'Add, split, and run tests', tone: 'text-emerald-300' },
+  { num: '5', name: 'Compare', detail: 'See which version won', tone: 'text-pink-300' },
+  { num: '6', name: 'Judge check', detail: 'Check the AI grader', tone: 'text-orange-300' },
+  { num: '7', name: 'Bisect', detail: 'Find what broke it', tone: 'text-yellow-300' },
 ] as const;
 
 export function HeroEvalPreview() {
@@ -313,25 +313,6 @@ export function HeroEvalPreview() {
               </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      <div className="panel border-white/10 p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="type-h3 text-zinc-100">Inside each prompt</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-          {STUDIO_TABS.map((tab) => (
-            <div
-              key={tab.num}
-              className="rounded-xl bg-bg-panel border border-white/10 px-3 py-3 space-y-1.5 min-w-0"
-            >
-              <div className={`type-small font-semibold ${tab.tone}`}>
-                {tab.num}. {tab.name}
-              </div>
-              <p className="type-label text-zinc-400 leading-snug">{tab.detail}</p>
-            </div>
-          ))}
         </div>
       </div>
     </div>

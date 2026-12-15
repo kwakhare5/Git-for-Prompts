@@ -86,16 +86,11 @@ export function BentoGrid() {
       <article className="lg:col-span-4 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2 max-w-xl">
-            <h3 className="type-h3 text-zinc-100 text-lg">Versioning and word-level diffs</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Versions and clear diffs</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Save prompt text, model config, and output format in one immutable bundle. Inspect
-              word-level diffs across versions.
+              Save your prompt and model settings together. See every word that changed.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md border border-purple-400/25 bg-purple-500/10 text-purple-200 type-label font-medium shrink-0 inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-purple-300 animate-pulse-soft" />
-            Versioning and diff
-          </span>
         </div>
 
         <div className="space-y-3">
@@ -156,16 +151,9 @@ export function BentoGrid() {
 
       <article className="lg:col-span-2 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="type-h3 text-zinc-100 text-lg">Evaluation runs and 50/50 split</h3>
-            <span className="px-2.5 py-0.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 text-emerald-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-soft" />
-              Repeat-N
-            </span>
-          </div>
+          <h3 className="type-h3 text-zinc-100 text-lg">Run every test multiple times</h3>
           <p className="type-small text-zinc-400 leading-relaxed">
-            Repeat each dev case to catch flaky runs and isolate provider errors. Reserve half the
-            cases in held-out for a final check.
+            Catch flaky answers and keep half your tests aside for a final check.
           </p>
         </div>
 
@@ -202,16 +190,11 @@ export function BentoGrid() {
       <article className="lg:col-span-3 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2 max-w-md">
-            <h3 className="type-h3 text-zinc-100 text-lg">Statistical A/B comparison</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Honest side-by-side compare</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Compare two versions with 2,000 paired bootstrap resamples. If the 95% confidence
-              interval includes zero, compare returns CAN&apos;T TELL.
+              If the gap isn&apos;t clear, it says CAN&apos;T TELL instead of guessing.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md border border-white/15 bg-zinc-500/10 text-zinc-200 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 animate-pulse-soft" />
-            CAN&apos;T TELL · -5.0 pts
-          </span>
         </div>
 
         <div className="space-y-3">
@@ -222,29 +205,17 @@ export function BentoGrid() {
               <span className="text-zinc-200 type-number">95% CI -15.0..0.0</span>
             </div>
           </div>
-
-          <div className="rounded-xl bg-bg-panel border border-white/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 type-label">
-            <span className="text-zinc-400">Recorded v1 to v8</span>
-            <span className="type-number text-emerald-300 font-semibold">
-              BETTER +20.0 pts (CI +6.7..+36.7)
-            </span>
-          </div>
         </div>
       </article>
 
       <article className="lg:col-span-3 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2 max-w-md">
-            <h3 className="type-h3 text-zinc-100 text-lg">Judge quality on labelled outputs</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Check if the AI grader agrees</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Label saved outputs, then measure Cohen&apos;s kappa against the judge. Run order-swap
-              checks and flag weak judges below 0.40.
+              Grade a few answers yourself and see how often the AI grader matches you.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md border border-orange-500/25 bg-orange-500/10 text-orange-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse-soft" />
-            Judge check
-          </span>
         </div>
 
         <div className="space-y-3">
@@ -272,16 +243,11 @@ export function BentoGrid() {
       <article className="lg:col-span-4 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2 max-w-xl">
-            <h3 className="type-h3 text-zinc-100 text-lg">Regression bisect</h3>
+            <h3 className="type-h3 text-zinc-100 text-lg">Find the version that broke it</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Binary search saved versions to find the edit that hurt pass rate. Bisect stops at
-              CAN&apos;T TELL or UNRELIABLE instead of guessing.
+              Spot the exact edit that hurt pass rate without guessing.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md border border-yellow-500/25 bg-yellow-500/10 text-yellow-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-300 animate-pulse-soft" />
-            Bisect
-          </span>
         </div>
 
         <div className="space-y-3">
@@ -294,16 +260,9 @@ export function BentoGrid() {
 
       <article className="lg:col-span-2 rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card p-7 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="type-h3 text-zinc-100 text-lg">Cost, latency, and Grocer proof</h3>
-            <span className="px-2.5 py-0.5 rounded-md border border-purple-400/25 bg-purple-500/10 text-purple-200 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-300 animate-pulse-soft" />
-              Totals
-            </span>
-          </div>
+          <h3 className="type-h3 text-zinc-100 text-lg">Tokens and speed per run</h3>
           <p className="type-small text-zinc-400 leading-relaxed">
-            Record execution and judge tokens plus duration per attempt. Totals sum across runs,
-            compares, bisect, and judge checks.
+            Tracks tokens and time for every run, compare, and grader check.
           </p>
         </div>
 

@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react';
 const STEPS = [
   {
     step: '01',
-    title: 'Save and split 50/50',
-    summary: 'Import cases, split them evenly, and keep the held-out set for your final check.',
+    title: 'Split your tests 50/50',
+    summary: 'Add test cases and keep half aside for your final check.',
     cmd: 'gitforprompts split grocer-router --seed 42',
-    outcome: 'The Grocer example has 20 dev cases and 20 held-out cases.',
+    outcome: 'The Grocer example has 20 dev tests and 20 held-out tests.',
     dotClass: 'bg-blue-300',
     topBarActive: 'bg-blue-400/70',
     badgeActive: 'border-blue-400/40 bg-bg-card text-blue-200',
@@ -16,10 +16,10 @@ const STEPS = [
   },
   {
     step: '02',
-    title: 'Repeat each dev case',
-    summary: 'Run each dev case multiple times to see how outputs vary.',
+    title: 'Run each test multiple times',
+    summary: 'See if the AI gives consistent answers or flaky ones.',
     cmd: 'gitforprompts run grocer-router -n 3',
-    outcome: 'Each attempt is saved separately. Pass rates use valid attempts only.',
+    outcome: 'Every run is saved separately. Pass rates only count valid runs.',
     dotClass: 'bg-emerald-300',
     topBarActive: 'bg-emerald-400/70',
     badgeActive: 'border-emerald-400/40 bg-bg-card text-emerald-200',
@@ -27,10 +27,10 @@ const STEPS = [
   },
   {
     step: '03',
-    title: 'Calibrate the judge',
-    summary: 'Label saved outputs, then measure judge agreement and order-swap flips.',
+    title: 'Check the AI grader',
+    summary: 'Grade a few answers yourself and see how well the AI agrees.',
     cmd: 'gitforprompts label grocer-router',
-    outcome: "Run judge-check to measure Cohen's kappa and check order-swap flips.",
+    outcome: 'Run judge-check to see your agreement score (kappa) and flip rate.',
     dotClass: 'bg-orange-300',
     topBarActive: 'bg-orange-400/70',
     badgeActive: 'border-orange-400/40 bg-bg-card text-orange-200',
@@ -38,10 +38,10 @@ const STEPS = [
   },
   {
     step: '04',
-    title: 'Compare and bisect regressions',
-    summary: 'Use confidence intervals to see which edits have clear evidence.',
+    title: 'Compare and find breaks',
+    summary: 'Check if a change really helped, or track down the edit that broke it.',
     cmd: 'gitforprompts bisect grocer-router 8 9',
-    outcome: 'Bisect finds the bad edit when comparisons are decisive and stops when uncertain.',
+    outcome: 'Finds the bad edit when the gap is clear, and stops early when unsure.',
     dotClass: 'bg-red-300',
     topBarActive: 'bg-red-400/70',
     badgeActive: 'border-red-400/40 bg-bg-card text-red-200',
@@ -148,19 +148,6 @@ export function HowItWorksAnimated() {
           );
         })}
       </ol>
-
-      <div className="pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span
-            className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-300 ${current.dotClass}`}
-            aria-hidden="true"
-          />
-          <span className="type-small text-zinc-300">{current.outcome}</span>
-        </div>
-        <span className="type-label text-zinc-500">
-          Step {current.step} of 0{STEPS.length}
-        </span>
-      </div>
     </div>
   );
 }
