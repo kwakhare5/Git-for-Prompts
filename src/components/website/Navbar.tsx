@@ -64,17 +64,6 @@ function NavbarShell({ showSignIn, showUserAvatar }: { showSignIn: boolean; show
           </div>
 
           <nav aria-label="Primary actions" className="flex items-center gap-2 shrink-0">
-            <a
-              href="https://github.com/kwakhare5/Git-for-Prompts"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub repository"
-              className="btn-ghost md:min-w-9 justify-center tab-interactive whitespace-nowrap hidden sm:inline-flex"
-            >
-              <GithubIcon className="w-4 h-4 text-zinc-300 shrink-0" />
-              <span>GitHub</span>
-            </a>
-
             {showSignIn && (
               <Link
                 href="/sign-in"

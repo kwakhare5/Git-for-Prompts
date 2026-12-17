@@ -296,21 +296,6 @@ export function HeroEvalPreview() {
                   ))}
                 </div>
               </div>
-
-              <div className="rounded-xl border border-white/10 bg-bg-card px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-3 type-label">
-                <div className="flex items-center justify-between sm:block">
-                  <span className="text-zinc-400 block">Cost and latency (v8 dev)</span>
-                  <span className="type-number text-zinc-200">131,998 in / 17,982 out · 93.41s</span>
-                </div>
-                <div className="flex items-center justify-between sm:block">
-                  <span className="text-zinc-400 block">Cost and latency (v9 dev)</span>
-                  <span className="type-number text-zinc-200">106,998 in / 16,798 out · 264.52s</span>
-                </div>
-                <div className="flex items-center justify-between sm:block">
-                  <span className="text-zinc-400 block">Compare v1 to v8</span>
-                  <span className="type-number text-emerald-300">BETTER +20.0 pts (CI +6.7..+36.7)</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
