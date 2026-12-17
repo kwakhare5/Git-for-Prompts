@@ -230,30 +230,6 @@ export const heldOutRuns = pgTable(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// api_keys — for the public API. Never store plaintext keys.
-// ─────────────────────────────────────────────────────────────────────────────
-export const apiKeys = pgTable(
-  'api_keys',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    ownerId: varchar('owner_id', { length: 255 }).notNull(),
-    name: varchar('name', { length: 255 }).notNull(),
-    keyHash: varchar('key_hash', { length: 255 }).default('sha256_only').notNull(),
-    keyLookupHash: varchar('key_lookup_hash', { length: 64 }).notNull(),
-    keyPrefix: varchar('key_prefix', { length: 10 }).notNull(),
-    scopes: text('scopes').array().default(['prompts:read', 'prompts:write', 'versions:write']).notNull(),
-    revokedAt: timestamp('revoked_at'),
-    expiresAt: timestamp('expires_at'),
-    lastUsedAt: timestamp('last_used_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (t) => [
-    index('api_keys_owner_id_idx').on(t.ownerId),
-    uniqueIndex('api_keys_lookup_hash_idx').on(t.keyLookupHash),
-  ]
-);
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Relations — Drizzle relational query support
 // ─────────────────────────────────────────────────────────────────────────────
 export const promptsRelations = relations(prompts, ({ many }) => ({

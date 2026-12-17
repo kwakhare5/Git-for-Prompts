@@ -36,7 +36,6 @@ const ROUTES = [
   '/sign-in',
   '/dashboard',
   '/dashboard/new',
-  '/dashboard/api-keys',
 ];
 
 function parseArgs(argv) {
@@ -230,11 +229,11 @@ function audit() {
   }
 
   // 5c. System mono only inside code/CLI/Monaco. DESIGN.md allows mono for
-  // literal code, CLI commands and API keys even when the markup is a div/span,
+  // literal code and CLI commands even when the markup is a div/span,
   // so a mono element is fine when it is a code-like line, sits inside a mono
-  // terminal/code block, or is a single identifier/key token (prompts:read).
+  // terminal/code block, or is a single identifier token.
   const monoPattern = /(ui-monospace|monospace|SFMono|Menlo|Consolas)/i;
-  const codeLike = /^(\$|#|>)\s?|^\s*(npx|pnpm|npm|yarn|bun|git|curl|export|cd|cat|node|gitforprompts|gfp_)\b/i;
+  const codeLike = /^(\$|#|>)\s?|^\s*(npx|pnpm|npm|yarn|bun|git|curl|export|cd|cat|node|gitforprompts)\b/i;
   const hasCodeLine = (text) =>
     text
       .split(/\r?\n/)

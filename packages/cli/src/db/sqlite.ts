@@ -135,17 +135,17 @@ export class SqliteStorageAdapter implements StorageAdapter {
 
   // ── Prompts ──
 
-  async getPrompt(id: string): Promise<(Prompt & { cloudPromptId: string | null }) | null> {
+  async getPrompt(id: string): Promise<Prompt | null> {
     const rows = query(this.db, 'SELECT * FROM prompts WHERE id = ?', [id]);
     return rows.length > 0 ? mapPrompt(rows[0]) : null;
   }
 
-  async getPromptByName(name: string): Promise<(Prompt & { cloudPromptId: string | null }) | null> {
+  async getPromptByName(name: string): Promise<Prompt | null> {
     const rows = query(this.db, 'SELECT * FROM prompts WHERE name = ?', [name]);
     return rows.length > 0 ? mapPrompt(rows[0]) : null;
   }
 
-  async listPrompts(): Promise<(Prompt & { cloudPromptId: string | null })[]> {
+  async listPrompts(): Promise<Prompt[]> {
     const rows = query(this.db, 'SELECT * FROM prompts ORDER BY updated_at DESC');
     return rows.map(mapPrompt);
   }
@@ -154,7 +154,7 @@ export class SqliteStorageAdapter implements StorageAdapter {
     prompt:
       | Omit<Prompt, 'id' | 'createdAt' | 'updatedAt'>
       | { name: string; description?: string | null; currentVersionId?: string | null }
-  ): Promise<Prompt & { cloudPromptId: string | null }> {
+  ): Promise<Prompt> {
     const id = randomUUID();
     this.db.run(
       'INSERT INTO prompts (id, name, description, current_version_id) VALUES (?, ?, ?, ?)',
@@ -163,14 +163,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
     this.save();
     const rows = query(this.db, 'SELECT * FROM prompts WHERE id = ?', [id]);
     return mapPrompt(rows[0]);
-  }
-
-  setCloudPromptId(localPromptId: string, cloudPromptId: string): void {
-    this.db.run(
-      "UPDATE prompts SET cloud_prompt_id = ?, updated_at = datetime('now') WHERE id = ?",
-      [cloudPromptId, localPromptId]
-    );
-    this.save();
   }
 
   // ── Versions ──

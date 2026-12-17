@@ -6,34 +6,20 @@ export const createPromptSchema = z.object({
   description: z.string().max(1000).optional(),
 });
 
-export const updatePromptSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(255).optional(),
-  description: z.string().max(1000).optional(),
-});
-
 export type CreatePromptInput = z.infer<typeof createPromptSchema>;
 
 export const deletePromptSchema = z.object({
   promptId: z.string().uuid('Invalid prompt ID'),
 });
 
-const createVersionBaseSchema = z.object({
-  promptId: z.string().uuid('Invalid prompt ID'),
-  content: z.string().optional(),
-  bundle: promptBundleSchema.optional(),
-  commitMessage: z.string().max(500).optional(),
-});
-
-const requireContentOrBundle = (data: { content?: string; bundle?: unknown }) =>
-  Boolean(data.content || data.bundle);
-
-export const createVersionSchema = createVersionBaseSchema.refine(requireContentOrBundle, {
-  message: 'Either content or bundle is required',
-});
-
-export const createVersionApiSchema = createVersionBaseSchema
-  .extend({ content: z.string().max(100_000).optional() })
-  .refine(requireContentOrBundle, {
+export const createVersionSchema = z
+  .object({
+    promptId: z.string().uuid('Invalid prompt ID'),
+    content: z.string().optional(),
+    bundle: promptBundleSchema.optional(),
+    commitMessage: z.string().max(500).optional(),
+  })
+  .refine((data) => Boolean(data.content || data.bundle), {
     message: 'Either content or bundle is required',
   });
 
@@ -53,14 +39,4 @@ export const createTestCaseSchema = z.object({
 
 export const deleteTestCaseSchema = z.object({
   testCaseId: z.string().uuid('Invalid test case ID'),
-});
-
-export const createApiKeySchema = z.object({
-  name: z.string().min(1, 'Key name is required').max(255),
-  expiresAt: z.string().datetime().optional().nullable(),
-  scopes: z.array(z.enum(['prompts:read', 'prompts:write', 'versions:write'])).optional(),
-});
-
-export const deleteApiKeySchema = z.object({
-  id: z.string().uuid(),
 });

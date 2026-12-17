@@ -12,9 +12,13 @@ const entry = fileURLToPath(new URL('../index.ts', import.meta.url));
 const tsx = import.meta.resolve('tsx');
 
 function launch(cwd: string, ...args: string[]) {
+  return launchWithEnv(cwd, {}, ...args);
+}
+
+function launchWithEnv(cwd: string, extraEnv: Record<string, string>, ...args: string[]) {
   const child = spawn(process.execPath, ['--import', tsx, entry, ...args], {
     cwd,
-    env: { ...process.env, NODE_OPTIONS: '' },
+    env: { ...process.env, ...extraEnv, NODE_OPTIONS: '' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stdout = '';
@@ -54,30 +58,36 @@ it('identifies an abandoned lock attached to an unrelated live PID', async () =>
   }
 }, 10_000);
 
-it.each(['finish', 'kill'] as const)('protects local history when a paused push would %s', async (ending) => {
+it.each(['finish', 'kill'] as const)('protects local history when a paused run would %s', async (ending) => {
   const { dir, gfpDir } = createTempProject('gfp-cli-writers-');
-  let receivePush!: (response: ServerResponse) => void;
-  const pushReached = new Promise<ServerResponse>((resolve) => { receivePush = resolve; });
+  let receiveExec!: (response: ServerResponse) => void;
+  const runReached = new Promise<ServerResponse>((resolve) => { receiveExec = resolve; });
+  let chatCalls = 0;
   const server = createServer((req, res) => {
-    if (req.method === 'POST' && req.url === '/api/v1/prompts/cloud/versions') {
+    if (req.method === 'POST' && req.url === '/v1/chat/completions') {
       req.resume();
-      receivePush(res);
-    } else if (req.method === 'GET' && req.url === '/api/v1/prompts/cloud/latest') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ content: 'from cloud', versionNumber: 3 }));
+      chatCalls += 1;
+      if (chatCalls === 1) {
+        receiveExec(res);
+      } else {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          model: 'test-ollama',
+          choices: [{ index: 0, message: { role: 'assistant', content: '{"passed":true,"reason":"ok"}' } }],
+        }));
+      }
     } else {
       res.writeHead(404).end();
     }
   });
   server.listen(0, '127.0.0.1');
-  let push: ReturnType<typeof launch> | undefined;
+  let runProc: ReturnType<typeof launch> | undefined;
 
   try {
     await once(server, 'listening');
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Expected a loopback port');
     await succeeds(dir, 'init');
-    await succeeds(dir, 'auth', 'gfp_live_test', '--url', `http://127.0.0.1:${address.port}`);
     await succeeds(dir, 'add', 'example', 'first', '-m', 'original version');
     const [originalAttempt] = await withAdapter(gfpDir, async (adapter) => {
       const prompt = await adapter.getPromptByName('example');
@@ -107,45 +117,55 @@ it.each(['finish', 'kill'] as const)('protects local history when a paused push 
       }]);
     });
 
-    push = launch(dir, 'push', 'example', '--cloud-id', 'cloud');
+    runProc = launchWithEnv(
+      dir,
+      { OLLAMA_BASE_URL: `http://127.0.0.1:${address.port}` },
+      'run',
+      'example',
+      '-n',
+      '1',
+      '--fresh',
+      '--provider',
+      'ollama',
+      '--model',
+      'test-ollama'
+    );
     const response = await Promise.race([
-      pushReached,
-      push.done.then((result) => { throw new Error(`Push exited early: ${result.stderr}`); }),
+      runReached,
+      runProc.done.then((result) => { throw new Error(`Run exited early: ${result.stderr}`); }),
     ]);
     expect(await succeeds(dir, 'history', 'example')).toContain('original version');
     const competing = await launch(dir, 'add', 'example', 'second', '-m', 'competing version').done;
 
     if (ending === 'finish') {
-      response.writeHead(201, { 'Content-Type': 'application/json' });
-      response.end(JSON.stringify({ versionNumber: 2 }));
-      expect((await push.done).code).toBe(0);
-      const history = await succeeds(dir, 'history', 'example');
-      if (competing.code === 0) {
-        // A reported successful add must never disappear when the paused push saves.
-        expect(history).toContain('competing version');
-      }
+      response.writeHead(200, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({
+        model: 'test-ollama',
+        choices: [{ index: 0, message: { role: 'assistant', content: 'Hello there!' } }],
+      }));
+      expect((await runProc.done).code).toBe(0);
     } else {
-      push.child.kill('SIGKILL');
-      expect((await push.done).code).toBeNull();
+      runProc.child.kill('SIGKILL');
+      expect((await runProc.done).code).toBeNull();
     }
 
     expect(competing.code).toBe(1);
-    expect(competing.stderr).toContain(`writer lock for PID ${push.child.pid}`);
-    expect(competing.stderr).toContain(`bundles.db.writer-${push.child.pid}-`);
+    expect(competing.stderr).toContain(`writer lock for PID ${runProc.child.pid}`);
+    expect(competing.stderr).toContain(`bundles.db.writer-${runProc.child.pid}-`);
     await succeeds(dir, 'add', 'example', 'retry', '-m', 'retried version');
-    await succeeds(dir, 'pull', 'example', '--cloud-id', 'cloud');
     const history = await succeeds(dir, 'history', 'example');
-    expect(history).toContain('3 version(s)');
+    expect(history).toContain('2 version(s)');
     expect(history).toContain('original version');
     expect(history).toContain('retried version');
-    expect(history).toContain('[cloud v3]');
     await withAdapter(gfpDir, async (adapter) => {
-      expect(await adapter.listAttempts(originalAttempt.versionId)).toEqual([originalAttempt]);
+      const attempts = await adapter.listAttempts(originalAttempt.versionId);
+      expect(attempts).toContainEqual(originalAttempt);
+      expect(attempts).toHaveLength(ending === 'finish' ? 2 : 1);
     });
   } finally {
-    if (push) {
-      push.child.kill();
-      await push.done;
+    if (runProc) {
+      runProc.child.kill();
+      await runProc.done;
     }
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

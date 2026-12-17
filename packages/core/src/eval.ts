@@ -340,9 +340,8 @@ export async function evaluateJudgeCalibrationItem(
 
   const normal = await evaluate(false);
   const orderSwap = await evaluate(true);
-  const repeat = await evaluate(false);
   params.signal?.throwIfAborted();
-  return { normal, orderSwap, repeat };
+  return { normal, orderSwap };
 }
 
 // ─── Repeat Eval Runner & Summary (F0, F1, F6) ──────────────────────────────

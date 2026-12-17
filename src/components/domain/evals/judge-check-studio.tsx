@@ -56,7 +56,6 @@ export interface LabelableAttemptItem {
 interface JudgeCheckDetails {
   agreement: JudgeAgreementResult;
   orderSwap: FlipRateResult;
-  repeat: FlipRateResult;
   usage: { calls: number; tokensInKnown: number; tokensOutKnown: number };
 }
 
@@ -165,7 +164,6 @@ export function JudgeCheckStudio({
   const orderSwapRate = latestDetails?.orderSwap.validPairs
     ? latestDetails.orderSwap.flipRate
     : null;
-  const repeatRate = latestDetails?.repeat.validPairs ? latestDetails.repeat.flipRate : null;
   const usage = latestDetails?.usage;
   const recentUsage = usage && {
     tokensInPartial: usage.tokensInKnown > 0 && usage.tokensInKnown < usage.calls,
@@ -192,7 +190,7 @@ export function JudgeCheckStudio({
           }
           router.refresh();
         } catch (err) {
-          setLabelError(err instanceof Error ? err.message : 'Failed to save human label');
+          setLabelError(err instanceof Error ? err.message : 'Failed to save label');
         }
       });
     },
@@ -280,11 +278,11 @@ export function JudgeCheckStudio({
     <div className="space-y-5 font-sans">
       <HeldOutWarningBanner count={heldOutRuns.length} />
 
-      {/* Section 1: Human Labeling Deck */}
+      {/* Section 1: Labelled Outputs Deck */}
       <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="type-h3 text-zinc-100">Human Labeling</h2>
+            <h2 className="type-h3 text-zinc-100">Labelled Outputs</h2>
             <p className="type-small text-zinc-400">
               Grade model replies against the expected criteria. Your labels are used to check
               agreement with the AI judge.
@@ -389,7 +387,7 @@ export function JudgeCheckStudio({
                         : 'bg-rose-500/10 border-rose-500/20 text-rose-300'
                     }`}
                   >
-                    Human: {activeLabel}
+                    Labelled: {activeLabel}
                   </span>
                 ) : (
                   <span className="type-label px-2 py-0.5 rounded-md border bg-bg-panel border-white/10 text-zinc-400">
@@ -504,8 +502,8 @@ export function JudgeCheckStudio({
           <div className="space-y-1">
             <h2 className="type-h3 text-zinc-100">Judge Agreement &amp; Consistency Check</h2>
             <p className="type-small text-zinc-400">
-              Re-grades your hand-labeled replies 3 ways (normal, swapped order, and plain repeat)
-              to measure agreement (κ) and flip rate.
+              Re-grades your labelled outputs in normal and swapped order to measure agreement (κ) and
+              order-swap flip rate.
             </p>
           </div>
           <div className="shrink-0">
@@ -544,7 +542,7 @@ export function JudgeCheckStudio({
           <div className="space-y-2.5 border-t border-white/10 pt-4">
             <div className="flex items-center justify-between type-small">
               <span className="text-zinc-300">
-                Running normal, order-swap, and repeat judge passes...
+                Running normal and order-swap judge passes...
               </span>
               <span className="font-mono text-xs text-blue-300 font-semibold tabular-nums">
                 {checkProgress.completed} / {checkProgress.total} ({checkProgressPct}%)
@@ -596,8 +594,8 @@ export function JudgeCheckStudio({
               </div>
             )}
 
-            {/* Metric Cards: Raw agreement, Kappa, Order-swap flip, Plain repeat flip */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-lg border border-white/10 bg-white/10 overflow-hidden">
+            {/* Metric Cards: Raw agreement, Kappa, Order-swap flip */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-px rounded-lg border border-white/10 bg-white/10 overflow-hidden">
               <div className="bg-bg-panel p-3.5">
                 <div className="type-label text-zinc-400">Raw agreement</div>
                 <div className="type-number text-2xl text-zinc-100 mt-1">
@@ -628,20 +626,6 @@ export function JudgeCheckStudio({
                   excluded={latestDetails?.orderSwap.errorCount}
                 />
               </div>
-              <div className="bg-bg-panel p-3.5">
-                <div className="type-label text-zinc-400">Plain repeat flip rate</div>
-                <div
-                  className={`type-number text-2xl mt-1 ${
-                    (repeatRate ?? 0) > 0.15 ? 'text-orange-300' : 'text-zinc-100'
-                  }`}
-                >
-                  {formatPercent(repeatRate)}
-                </div>
-                <CalibrationSample
-                  validPairs={latestDetails?.repeat.validPairs}
-                  excluded={latestDetails?.repeat.errorCount}
-                />
-              </div>
             </div>
           </div>
         )}
@@ -666,9 +650,6 @@ export function JudgeCheckStudio({
                     <TableHead className="p-3 type-label text-zinc-400 h-auto">Kappa</TableHead>
                     <TableHead className="p-3 type-label text-zinc-400 h-auto">Swap flip</TableHead>
                     <TableHead className="p-3 type-label text-zinc-400 h-auto">
-                      Repeat flip
-                    </TableHead>
-                    <TableHead className="p-3 type-label text-zinc-400 h-auto">
                       Cost &amp; time
                     </TableHead>
                   </TableRow>
@@ -690,9 +671,6 @@ export function JudgeCheckStudio({
                       </TableCell>
                       <TableCell className="p-3 font-mono text-xs text-zinc-300 tabular-nums">
                         {formatPercent(jc.id === latestCheck?.id ? orderSwapRate : null)}
-                      </TableCell>
-                      <TableCell className="p-3 font-mono text-xs text-zinc-300 tabular-nums">
-                        {formatPercent(jc.id === latestCheck?.id ? repeatRate : null)}
                       </TableCell>
                       <TableCell className="p-3">
                         <CostDurationSummary

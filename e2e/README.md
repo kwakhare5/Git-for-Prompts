@@ -77,9 +77,7 @@ The default reporter is HTML; open `playwright-report/index.html` for details.
 - The dashboard suite creates an `Empty prompt <timestamp>` and deletes it
   before saving any versions. The serial lifecycle and Eval Studio suites
   also create prompts and delete them in their cleanup tests.
-- API keys are created as `E2E Key <timestamp>` and revoked in the same test
-  (two-step Revoke/Confirm), which also acts as cleanup.
 - An evaluation-route check sends an invalid payload before and after sign-in
   to verify authentication and validation without starting a provider call.
-- If a run is interrupted before cleanup, delete its leftover prompt or revoke
-  its API key through the local dashboard.
+- If a run is interrupted before cleanup, delete its leftover prompt through the
+  local dashboard.

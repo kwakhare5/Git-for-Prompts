@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   createPromptSchema,
   deletePromptSchema,
-  createApiKeySchema,
-  deleteApiKeySchema,
   createVersionSchema,
   restoreVersionSchema,
   createTestCaseSchema,
@@ -56,35 +54,6 @@ describe('Validation Schemas', () => {
       if (!parsed.success) {
         expect(parsed.error.issues[0].message).toBe('Invalid prompt ID');
       }
-    });
-  });
-
-  describe('API Key Schemas', () => {
-    it('validates correct key inputs', () => {
-      const valid = { name: 'Prod API Key' };
-      const parsed = createApiKeySchema.safeParse(valid);
-      expect(parsed.success).toBe(true);
-    });
-
-    it('requires name in createApiKeySchema (missing name)', () => {
-      const parsed = createApiKeySchema.safeParse({});
-      expect(parsed.success).toBe(false);
-      if (!parsed.success) {
-        expect(parsed.error.issues[0].message).toContain('expected string');
-      }
-    });
-
-    it('requires name in createApiKeySchema (empty name)', () => {
-      const parsed = createApiKeySchema.safeParse({ name: '' });
-      expect(parsed.success).toBe(false);
-      if (!parsed.success) {
-        expect(parsed.error.issues[0].message).toBe('Key name is required');
-      }
-    });
-
-    it('validates correct key ID deletion UUID', () => {
-      const parsed = deleteApiKeySchema.safeParse({ id: VALID_UUID_2 });
-      expect(parsed.success).toBe(true);
     });
   });
 

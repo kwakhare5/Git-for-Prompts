@@ -210,8 +210,8 @@ export function BentoGrid() {
           <div className="space-y-2 max-w-md">
             <h3 className="type-h3 text-zinc-100 text-lg">Judge calibration &amp; flip checks</h3>
             <p className="type-small text-zinc-400 leading-relaxed">
-              Measure Cohen&apos;s κ against your hand-labeled outputs, check order-swap and repeat
-              consistency, and flag weak judges below 0.40.
+              Measure Cohen&apos;s κ against your labelled outputs, check order-swap consistency,
+              and flag weak judges below 0.40.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-md border border-orange-500/25 bg-orange-500/10 text-orange-300 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
@@ -222,21 +222,17 @@ export function BentoGrid() {
 
         <div className="space-y-3">
           <div className="bg-bg-panel border border-white/10 rounded-xl p-4">
-            <p className="type-label text-zinc-400 mb-2">CFPB study using 20 assistant labels</p>
-            <KappaGauge kappa={0.46} band="fair" weakColor="#ef4444" />
+            <p className="type-label text-zinc-400 mb-2">Grocer study · 20 labelled outputs</p>
+            <KappaGauge kappa={1} band="very_good" weakColor="#ef4444" />
           </div>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
               <div className="type-label text-zinc-400">Agreement</div>
-              <div className="type-number text-lg text-zinc-100 mt-0.5">90%</div>
+              <div className="type-number text-lg text-zinc-100 mt-0.5">100%</div>
             </div>
             <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
               <div className="type-label text-zinc-400">Swap flip</div>
               <div className="type-number text-lg text-emerald-300 mt-0.5">0%</div>
-            </div>
-            <div className="rounded-lg bg-bg-panel border border-white/10 p-3">
-              <div className="type-label text-zinc-400">Repeat flip</div>
-              <div className="type-number text-lg text-zinc-100 mt-0.5">0%</div>
             </div>
           </div>
         </div>

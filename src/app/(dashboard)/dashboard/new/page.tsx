@@ -45,12 +45,12 @@ export default function NewPromptPage() {
           <hr className="border-white/10" />
 
           <div className="space-y-2">
-            <h2 className="type-label text-zinc-100">Sync from the CLI</h2>
+            <h2 className="type-label text-zinc-100">Local CLI workflow</h2>
             <p className="type-small text-zinc-400 font-sans leading-relaxed">
-              Work locally offline, then push versions with your API key:
+              Initialize a local SQLite workspace and save prompt snapshots in your terminal:
             </p>
             <pre className="bg-bg-panel p-3 border border-white/10 rounded-lg text-zinc-200 type-small leading-relaxed overflow-x-auto font-mono">
-{`$ gitforprompts push`}
+{`$ gitforprompts init\n$ gitforprompts add my-prompt "..."`}
             </pre>
           </div>
         </aside>

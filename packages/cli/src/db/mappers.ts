@@ -87,13 +87,12 @@ export function parseVariables(raw: string | null): string[] {
   }
 }
 
-export function mapPrompt(row: RawRow): Prompt & { cloudPromptId: string | null } {
+export function mapPrompt(row: RawRow): Prompt {
   return {
     id: readString(row, 'id'),
     name: readString(row, 'name'),
     description: readNullableString(row, 'description'),
     currentVersionId: readNullableString(row, 'current_version_id'),
-    cloudPromptId: readNullableString(row, 'cloud_prompt_id'),
     createdAt: readString(row, 'created_at'),
     updatedAt: readString(row, 'updated_at'),
   };

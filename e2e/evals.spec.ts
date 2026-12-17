@@ -121,7 +121,7 @@ test.describe('Eval Studio — Tests, Compare, Judge Check, Bisect', () => {
 
     await tabs.getByRole('link', { name: /6\. Judge Check/i }).click();
     await expect(page).toHaveURL(`${promptUrl}/judge-check`);
-    await expect(page.getByRole('heading', { name: 'Human Labeling' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Labelled Outputs' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Held-Out Run Log/i })).toBeVisible();
 
     await tabs.getByRole('link', { name: /7\. Bisect/i }).click();

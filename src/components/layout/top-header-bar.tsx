@@ -21,8 +21,7 @@ export function TopHeaderBar({ pathnameOverride }: { pathnameOverride?: string }
     else if (seg === 'prompts') {
       label = 'Prompts';
       href = '/dashboard';
-    } else if (seg === 'api-keys') label = 'API keys';
-    else if (seg === 'new') label = 'New prompt';
+    } else if (seg === 'new') label = 'New prompt';
     else if (seg === 'edit') label = 'Edit';
     else if (seg === 'diff') label = 'Diff';
     else if (seg === 'tests') label = 'Tests';

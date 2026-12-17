@@ -115,6 +115,9 @@ describe('Judge Check with local PostgreSQL', () => {
     const params = Promise.resolve({ id: promptId! });
     const page = await PromptJudgeCheckPage({ params });
     const markup = renderStudio(page, promptId!);
+    expect(markup).toContain('Labelled Outputs');
+    expect(markup).not.toContain('Human Labeling');
+    expect(markup).not.toContain('Repeat flip');
     expect(markup).toContain('Saved model reply with a single apple');
     expect(markup).toContain('Rubric requires a single apple');
     expect(markup).toContain('Pass (P)');
@@ -154,22 +157,29 @@ describe('Judge Check with local PostgreSQL', () => {
     const response = await POST(judgeCheckRequest(promptId!));
     expect(response.status).toBe(200);
     const events = await readEvents(response);
-    expect(events.at(-1)).toMatchObject({
+    const doneEvent = events.at(-1) as {
+      type: string;
+      judgeCheck: { judgeModel: string };
+      details: Record<string, unknown>;
+    };
+    expect(doneEvent).toMatchObject({
       type: 'done',
       judgeCheck: { judgeModel: `groq/${judgeModel}` },
       details: {
         agreement: { sampleSize: 1, errorCount: 0 },
         orderSwap: { validPairs: 0, errorCount: 1 },
-        repeat: { validPairs: 1, errorCount: 0 },
-        usage: { calls: 3, tokensInKnown: 2, tokensOutKnown: 0 },
+        usage: { calls: 2, tokensInKnown: 1, tokensOutKnown: 0 },
       },
     });
+    expect(doneEvent.details).not.toHaveProperty('repeat');
 
     const page = await PromptJudgeCheckPage({ params: Promise.resolve({ id: promptId! }) });
     const markup = renderStudio(page, promptId!);
     expect(markup).toContain('1 valid pair');
     expect(markup).toContain('Valid pair count unavailable');
     expect(markup).toContain('Excluded count unavailable');
+    expect(markup).not.toContain('Repeat flip');
+    expect(markup).not.toContain('Plain repeat flip rate');
     expect(markup).not.toContain('>0%</div>');
     expect(markup).not.toContain('>0%</td>');
   });

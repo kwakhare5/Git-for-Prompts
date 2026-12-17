@@ -15,7 +15,6 @@
  * - Create a prompt, save its first version, verify v1 / snapshot count
  * - See the prompt on the dashboard
  * - Delete the prompt (cleanup; the UI supports deletion)
- * - Generate an API key, then two-step revoke it (cleanup)
  */
 
 import { test, expect } from '@playwright/test';
@@ -121,43 +120,5 @@ test.describe('Dashboard — prompt lifecycle', () => {
     await page.waitForURL(/\/dashboard$/, { timeout: 15_000 });
     promptDeleted = true;
     await expect(page.locator('main').getByText(promptName)).toHaveCount(0);
-  });
-});
-
-// ─── API keys (self-contained: generate, then two-step revoke for cleanup) ───
-
-test.describe('Dashboard — API keys', () => {
-  test.describe.configure({ mode: 'serial' });
-
-  test.beforeEach(async ({ page }) => {
-    await signIn(page);
-  });
-
-  test('generates a key, shows it once, and revokes it with two-step confirmation', async ({
-    page,
-  }) => {
-    const keyName = `E2E Key ${Date.now()}`;
-    await page.goto('/dashboard/api-keys');
-
-    await page.locator('#api-key-name-input').fill(keyName);
-    await page.locator('#generate-api-key-btn').click();
-
-    // Full key is shown exactly once and starts with gfp_live_.
-    await expect(page.locator('code').filter({ hasText: /^gfp_live_/ }).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /copy key/i })).toBeVisible();
-
-    // First revoke click asks for confirmation; Cancel dismisses without deleting.
-    const revokeButton = page.getByRole('button', { name: `Revoke key "${keyName}"` });
-    await revokeButton.click();
-    await expect(page.getByText('Revoke?', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: /^cancel$/i }).click();
-    await expect(page.getByText('Revoke?', { exact: true })).not.toBeVisible();
-
-    // Second attempt confirms and cleans the key up.
-    await revokeButton.click();
-    await expect(page.getByText('Revoke?', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: /^confirm$/i }).click();
-    await expect(page.getByText(keyName, { exact: true })).not.toBeVisible();
-    await expect(page.getByText('Revoke?', { exact: true })).not.toBeVisible();
   });
 });

@@ -109,7 +109,7 @@ export async function cmdLabel(
     }
 
     console.log(
-      `\x1b[1m${name}\x1b[0m — Labeling saved outputs (${labeledCount} / ${totalCount} already labeled, ${unlabeled.length} remaining)\n`
+      `\x1b[1m${name}\x1b[0m — Label saved outputs (${labeledCount} / ${totalCount} already labeled, ${unlabeled.length} remaining)\n`
     );
 
     let savedThisSession = 0;

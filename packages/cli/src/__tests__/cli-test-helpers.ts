@@ -192,7 +192,6 @@ export interface SeedPromptOptions {
   bundle?: PromptBundle | null;
   commitMessage?: string | null;
   variables?: string[];
-  cloudPromptId?: string;
 }
 
 export async function seedLocalPrompt(
@@ -208,9 +207,6 @@ export async function seedLocalPrompt(
       commitMessage: options.commitMessage ?? null,
       variables: options.variables ?? [],
     });
-    if (options.cloudPromptId) {
-      adapter.setCloudPromptId(prompt.id, options.cloudPromptId);
-    }
     return { promptId: prompt.id, versionId: version.id };
   });
 }
