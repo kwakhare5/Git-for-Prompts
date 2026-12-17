@@ -13,8 +13,6 @@ function processIsAlive(pid: number): boolean {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    // Only a confirmed dead process can lose its marker. A reused PID may
-    // delay recovery, but never allows two live writers.
     return !(error instanceof Error && 'code' in error && error.code === 'ESRCH');
   }
 }
@@ -40,9 +38,6 @@ export function acquireWriterLock(dbPath: string): () => void {
   }
 
   checkForWriters();
-  // Publish before checking again. A competing writer must see our marker
-  // before it can read SQLite, even if both preflight checks passed.
-  // Unique names also let several contenders remove a dead marker safely.
   closeSync(openSync(ownerPath, 'wx', 0o600));
   try {
     checkForWriters();

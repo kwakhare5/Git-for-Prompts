@@ -1,9 +1,3 @@
-/**
- * SQLite storage adapter — implements @gfp/core StorageAdapter using sql.js.
- *
- * All data is persisted to disk via manual save after each write operation.
- */
-
 import initSqlJs, { type Database } from 'sql.js';
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { randomUUID } from 'crypto';
@@ -21,7 +15,6 @@ import type {
   NewTestCaseInput,
   Prompt,
   PromptBundle,
-  StorageAdapter,
   TestCase,
   TestSplit,
   Version,
@@ -84,13 +77,12 @@ export async function createSqliteAdapter(
     const SQL = await initSqlJs();
     const exists = existsSync(dbPath);
     db = exists ? new SQL.Database(readFileSync(dbPath)) : new SQL.Database();
-    db.run('PRAGMA journal_mode = WAL');
     db.run('PRAGMA foreign_keys = ON');
-    runMigrations(db);
+    const migrated = runMigrations(db);
 
     if (mode === 'read') {
       db.run('PRAGMA query_only = ON');
-    } else if (!exists) {
+    } else if (!exists || migrated) {
       saveSnapshot(dbPath, db.export());
     }
     return new SqliteStorageAdapter(db, dbPath, release);
@@ -104,7 +96,7 @@ export async function createSqliteAdapter(
   }
 }
 
-export class SqliteStorageAdapter implements StorageAdapter {
+export class SqliteStorageAdapter {
   private saveFailed = false;
 
   constructor(
@@ -132,8 +124,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
       this.releaseWriter?.();
     }
   }
-
-  // ── Prompts ──
 
   async getPrompt(id: string): Promise<Prompt | null> {
     const rows = query(this.db, 'SELECT * FROM prompts WHERE id = ?', [id]);
@@ -164,8 +154,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
     const rows = query(this.db, 'SELECT * FROM prompts WHERE id = ?', [id]);
     return mapPrompt(rows[0]);
   }
-
-  // ── Versions ──
 
   async getVersion(id: string): Promise<Version | null> {
     const rows = query(this.db, 'SELECT * FROM versions WHERE id = ?', [id]);
@@ -201,11 +189,9 @@ export class SqliteStorageAdapter implements StorageAdapter {
 
   async insertVersion(version: {
     promptId: string;
-    content: string;
+    bundle: PromptBundle;
     versionNumber?: number;
-    bundle?: PromptBundle | null;
     commitMessage?: string | null;
-    variables?: string[];
     createdBy?: string;
   }): Promise<Version> {
     const id = randomUUID();
@@ -219,15 +205,14 @@ export class SqliteStorageAdapter implements StorageAdapter {
       versionNumber = Number(rows[0]?.['next_ver'] ?? 1);
     }
 
-    const bundleStr = version.bundle ? JSON.stringify(version.bundle) : null;
-    const variablesStr = JSON.stringify(version.variables ?? []);
+    const bundleStr = JSON.stringify(version.bundle);
     const commitMsg = version.commitMessage ?? null;
     const createdBy = version.createdBy ?? 'local';
 
     this.db.run(
-      `INSERT INTO versions (id, prompt_id, version_number, content, bundle, commit_message, variables, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, version.promptId, versionNumber, version.content, bundleStr, commitMsg, variablesStr, createdBy]
+      `INSERT INTO versions (id, prompt_id, version_number, bundle, commit_message, created_by)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, version.promptId, versionNumber, bundleStr, commitMsg, createdBy]
     );
 
     this.db.run(
@@ -239,8 +224,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
     const rows = query(this.db, 'SELECT * FROM versions WHERE id = ?', [id]);
     return mapVersion(rows[0]);
   }
-
-  // ── Test cases ──
 
   async listTestCases(promptId: string, split?: TestSplit): Promise<TestCase[]> {
     const rows = split
@@ -297,8 +280,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
     this.save();
   }
 
-  // ── Attempts ──
-
   async listAttempts(versionId: string, testCaseId?: string): Promise<Attempt[]> {
     const rows = testCaseId
       ? query(
@@ -352,8 +333,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
     return inserted;
   }
 
-  // ── Human labels ──
-
   async listHumanLabelsForPrompt(promptId: string): Promise<(HumanLabel & { attempt: Attempt })[]> {
     const rows = query(
       this.db,
@@ -392,8 +371,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
     return mapHumanLabel(rows[0]);
   }
 
-  // ── Judge checks ──
-
   async listJudgeChecks(promptId: string): Promise<JudgeCheck[]> {
     const rows = query(
       this.db,
@@ -418,8 +395,8 @@ export class SqliteStorageAdapter implements StorageAdapter {
     this.db.run(
       `INSERT INTO judge_checks (
          id, prompt_id, judge_model, sample_size, raw_agreement, cohens_kappa,
-         order_swap_flip_rate, repeat_flip_rate, tokens_in, tokens_out, duration_ms
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         order_swap_flip_rate, tokens_in, tokens_out, duration_ms
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         check.promptId,
@@ -428,7 +405,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
         check.rawAgreement,
         check.cohensKappa,
         check.orderSwapFlipRate,
-        check.repeatFlipRate,
         check.tokensIn,
         check.tokensOut,
         check.durationMs,
@@ -438,8 +414,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
     const rows = query(this.db, 'SELECT * FROM judge_checks WHERE id = ?', [id]);
     return mapJudgeCheck(rows[0]);
   }
-
-  // ── Compare reports ──
 
   async listCompareReports(promptId: string): Promise<CompareReport[]> {
     const rows = query(
@@ -481,8 +455,6 @@ export class SqliteStorageAdapter implements StorageAdapter {
     const rows = query(this.db, 'SELECT * FROM compare_reports WHERE id = ?', [id]);
     return mapCompareReport(rows[0]);
   }
-
-  // ── Held-out runs ──
 
   async listHeldOutRuns(promptId: string): Promise<HeldOutRun[]> {
     const rows = query(

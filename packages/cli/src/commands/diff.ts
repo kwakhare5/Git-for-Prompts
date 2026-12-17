@@ -1,22 +1,9 @@
-/**
- * gitforprompts diff — Compare two versions of a prompt in the terminal.
- */
-
-import { diffVersions, diffWords, type WordDiffSegment } from '@gfp/core';
+import { diffBundles, diffWords } from '@gfp/core';
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
+import { renderWordDiff } from '../eval-helpers.js';
 
-const TEXT_DIFF_FIELDS = new Set(['systemPrompt', 'userTemplate', 'content']);
-
-function renderWordDiff(segments: WordDiffSegment[]): string {
-  return segments
-    .map((seg) => {
-      if (seg.type === 'added') return `\x1b[32m{+${seg.value}+}\x1b[0m`;
-      if (seg.type === 'removed') return `\x1b[31m[-${seg.value}-]\x1b[0m`;
-      return seg.value;
-    })
-    .join('');
-}
+const TEXT_DIFF_FIELDS = new Set(['systemPrompt', 'userTemplate']);
 
 export async function cmdDiff(name: string, v1Str: string, v2Str: string): Promise<void> {
   if (!name || !v1Str || !v2Str) {
@@ -59,10 +46,7 @@ export async function cmdDiff(name: string, v1Str: string, v2Str: string): Promi
       return;
     }
 
-    const diff = diffVersions(
-      { content: ver1.content, bundle: ver1.bundle },
-      { content: ver2.content, bundle: ver2.bundle }
-    );
+    const diff = diffBundles(ver1.bundle, ver2.bundle);
 
     console.log(`\x1b[1m${name}\x1b[0m — v${v1Num} → v${v2Num}\n`);
 

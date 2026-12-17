@@ -1,5 +1,5 @@
+import { listTestCases, listVersions } from '@/db/queries';
 import { resolveEvalProviderConfig } from '@/lib/ai-provider';
-import { createPostgresStorage } from '@/lib/db-storage';
 import { loadPromptPageWithUser, promptPageMetadata } from '@/lib/prompt-page';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
 import { BisectStudio } from '@/components/domain/evals/bisect-studio';
@@ -25,10 +25,9 @@ export default async function PromptBisectPage({
   if (!loaded) return null;
   const { prompt, userId } = loaded;
 
-  const storage = createPostgresStorage(userId);
   const [versions, allTestCases] = await Promise.all([
-    storage.listVersions(id),
-    storage.listTestCases(id),
+    listVersions(userId, id),
+    listTestCases(userId, id),
   ]);
 
   const devCaseCount = allTestCases.filter((tc) => tc.split === 'dev').length;

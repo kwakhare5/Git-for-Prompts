@@ -1,14 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { DEFAULT_GROQ_EXECUTION_MODEL, type PromptBundle } from '@gfp/core';
+import { DEFAULT_GROQ_EXECUTION_MODEL, type Version } from '@gfp/core';
 import { PromptReadOnlyViewer } from './prompt-read-only-viewer';
 import { VersionHistory } from './version-history';
 import { DeletePromptButton } from './delete-prompt-button';
-import type { InferSelectModel } from 'drizzle-orm';
-import type { versions } from '@/db/schema';
-
-type Version = InferSelectModel<typeof versions>;
 
 interface PromptDetailClientProps {
   promptId: string;
@@ -26,8 +22,9 @@ export function PromptDetailClient({
   const [selectedId, setSelectedId] = useState(initialActiveVersionId);
 
   const activeVersion = versions.find((v) => v.id === selectedId) ?? versions[0];
-  const bundle = (activeVersion?.bundle as PromptBundle | null) ?? null;
+  const bundle = activeVersion?.bundle;
   const modelConfig = bundle?.modelConfig;
+  const responseFormatType = bundle?.responseFormat?.type ?? 'text';
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start font-sans">
@@ -35,15 +32,13 @@ export function PromptDetailClient({
         {activeVersion && (
           <PromptReadOnlyViewer
             key={activeVersion.id}
-            content={activeVersion.content}
-            systemPrompt={bundle?.systemPrompt || undefined}
+            bundle={activeVersion.bundle}
             height="calc(100vh - 280px)"
           />
         )}
       </div>
 
       <div className="flex flex-col gap-4 font-sans panel p-4 md:p-5 min-w-0">
-
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 font-sans">
             <h2 className="type-label text-zinc-100">Version timeline</h2>
@@ -92,6 +87,20 @@ export function PromptDetailClient({
                   {modelConfig.maxTokens ?? 1024}
                 </span>
               </div>
+              <div>
+                <span className="text-zinc-500 block type-label">Response format</span>
+                <span className="text-zinc-100 font-semibold font-mono text-xs">
+                  {responseFormatType}
+                </span>
+              </div>
+              {modelConfig.topP !== undefined && (
+                <div>
+                  <span className="text-zinc-500 block type-label">Top P</span>
+                  <span className="text-zinc-100 font-semibold type-number type-small">
+                    {modelConfig.topP}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         )}

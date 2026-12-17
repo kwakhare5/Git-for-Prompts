@@ -1,11 +1,3 @@
-/**
- * Comprehensive tests for Ticket 5 eval CLI commands & providers:
- * providers, test-import, split, run, compare, label, judge-check, and bisect.
- *
- * Uses temp project dirs, real sql.js SQLite storage, and installFetchFake
- * against Groq / OpenRouter / Ollama URLs (zero real network calls).
- */
-
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
@@ -17,11 +9,8 @@ import {
   type NewAttemptInput,
   type PromptBundle,
 } from '@gfp/core';
-import { initGfpDir, loadConfig, updateConfig } from '../config.js';
-import {
-  DEFAULT_OLLAMA_MODEL,
-  resolveExecAndJudgeProviders,
-} from '../providers.js';
+import { initGfpDir, loadConfig } from '../config.js';
+import { resolveExecAndJudgeProviders } from '../providers.js';
 import { cmdAdd } from '../commands/add.js';
 import { cmdTestImport } from '../commands/test-import.js';
 import { cmdSplit } from '../commands/split.js';
@@ -114,8 +103,6 @@ afterAll(() => {
   cleanupTempDirs(tempDirs);
 });
 
-// ─── providers ───────────────────────────────────────────────────────────────
-
 describe('providers', () => {
   it('defaults judge to execution provider/model when no separate judge is set', () => {
     vi.stubEnv('EXECUTION_MODEL', '');
@@ -162,19 +149,19 @@ describe('providers', () => {
       provider: 'ollama',
     });
     expect(resolvedOllama.execSpec.providerName).toBe('ollama');
-    expect(resolvedOllama.execSpec.model).toBe(DEFAULT_OLLAMA_MODEL);
+    expect(resolvedOllama.execSpec.model).toBe('llama3.2');
     expect(resolvedOllama.execSpec.endpoint).toBe('http://127.0.0.1:11434/v1/chat/completions');
     expect(resolvedOllama.execSpec.requiresApiKey).toBe(false);
 
     const project = setupProject();
-    updateConfig(
-      {
+    writeFileSync(
+      join(project.gfpDir, 'config.json'),
+      JSON.stringify({
         defaultProvider: 'groq',
         defaultModel: 'cfg-exec',
         defaultJudgeProvider: 'openrouter',
         defaultJudgeModel: 'cfg-judge',
-      },
-      project.gfpDir
+      })
     );
     const resolvedFromDisk = resolveExecAndJudgeProviders({}, loadConfig(project.gfpDir));
     expect(resolvedFromDisk.execSpec.providerName).toBe('groq');
@@ -217,8 +204,6 @@ describe('providers', () => {
     expect(typeof res.durationMs).toBe('number');
   });
 });
-
-// ─── test-import & split ─────────────────────────────────────────────────────
 
 describe('test-import and split commands', () => {
   it('imports JSON and CSV test cases into the dev split', async () => {
@@ -284,7 +269,6 @@ describe('test-import and split commands', () => {
     process.exitCode = undefined;
     capture.errors.length = 0;
 
-    // Post-split import defaults to dev so held-out stays frozen.
     const extraPath = join(project.dir, 'extra.json');
     writeFileSync(
       extraPath,
@@ -306,8 +290,6 @@ describe('test-import and split commands', () => {
     expect(plainLogs(capture)).toContain('Split 7 test case(s) for "grocer": 4 dev, 3 held-out');
   });
 });
-
-// ─── run ─────────────────────────────────────────────────────────────────────
 
 describe('run command', () => {
   it('runs N repeats with separate exec/judge providers, persists attempts, and reports F6 totals', async () => {
@@ -364,7 +346,7 @@ describe('run command', () => {
     });
 
     expect(process.exitCode).toBeUndefined();
-    expect(fetchFake.calls).toHaveLength(12); // 2 cases * 3 runs * (exec + judge)
+    expect(fetchFake.calls).toHaveLength(12);
 
     const out = plainLogs(capture);
     expect(out).toContain('grocer v1 (dev, 3 run(s)/case)');
@@ -532,8 +514,6 @@ describe('run command', () => {
   });
 });
 
-// ─── compare ─────────────────────────────────────────────────────────────────
-
 describe('compare command', () => {
   it('returns BETTER, WORSE (with exitCode=1), CANT_TELL, and weak-judge warning', async () => {
     const project = setupProject();
@@ -567,7 +547,6 @@ describe('compare command', () => {
 
       for (const [idx, tc] of cases.entries()) {
         for (let r = 1; r <= 5; r += 1) {
-          // v1: 100% pass, v2: 25% pass (WORSE vs v1, v2->v1 is BETTER), v3: 100% pass (tie vs v1 -> CANT_TELL)
           attemptsV1.push(makeAttemptInput(v1!.id, tc.id, r, 'pass'));
           attemptsV2.push(makeAttemptInput(v2!.id, tc.id, r, idx < 3 ? 'pass' : 'fail'));
           attemptsV3.push(makeAttemptInput(v3!.id, tc.id, r, 'pass'));
@@ -576,7 +555,6 @@ describe('compare command', () => {
 
       await adapter.insertAttempts([...attemptsV1, ...attemptsV2, ...attemptsV3]);
 
-      // Seed calibration for the pinned judge and exclude other model identities.
       await adapter.insertJudgeCheck({
         promptId: prompt!.id,
         judgeModel: `groq/${DEFAULT_GROQ_EXECUTION_MODEL}`,
@@ -584,7 +562,6 @@ describe('compare command', () => {
         rawAgreement: 0.6,
         cohensKappa: 0.25,
         orderSwapFlipRate: 0.1,
-        repeatFlipRate: 0.05,
         tokensIn: 100,
         tokensOut: 50,
         durationMs: 200,
@@ -592,7 +569,6 @@ describe('compare command', () => {
       expect(await adapter.getLatestJudgeCheck(prompt!.id, 'groq/another-judge')).toBeNull();
     });
 
-    // Regression: v1 -> v2 must return WORSE and exitCode = 1 + weak judge warning
     await cmdCompare('grocer', '1', '2', { runs: '5' });
     expect(process.exitCode).toBe(1);
     let out = plainLogs(capture);
@@ -600,7 +576,6 @@ describe('compare command', () => {
     expect(out).toContain('Weak judge calibration');
     expect(out).toContain('points, range');
 
-    // Improvement: v2 -> v1 must return BETTER and leave exitCode undefined
     process.exitCode = undefined;
     capture.logs.length = 0;
     await cmdCompare('grocer', 'v2', 'v1', { runs: '5' });
@@ -608,7 +583,6 @@ describe('compare command', () => {
     out = plainLogs(capture);
     expect(out).toContain('Verdict: BETTER');
 
-    // Identical tie: v1 -> v3 must return CAN'T TELL
     capture.logs.length = 0;
     await cmdCompare('grocer', '1', '3', { runs: '5' });
     expect(process.exitCode).toBeUndefined();
@@ -696,7 +670,7 @@ describe('compare command', () => {
     );
 
     await cmdRun('grocer', { runs: '2', provider: 'groq', apiKey: 'gsk_test' });
-    expect(fetchCount).toBe(4); // 1 case * 2 runs * (exec + judge)
+    expect(fetchCount).toBe(4);
 
     fetchCount = 0;
     await cmdCompare('grocer', '1', '1', {
@@ -705,7 +679,7 @@ describe('compare command', () => {
       provider: 'groq',
       apiKey: 'gsk_test',
     });
-    expect(fetchCount).toBe(4); // Only 1 fresh pass for v1, not 2
+    expect(fetchCount).toBe(4);
     expect(process.exitCode).toBeUndefined();
     expect(plainLogs(capture)).toContain("Verdict: CAN'T TELL");
 
@@ -735,7 +709,6 @@ describe('compare command', () => {
         const body = parseRequestBody(call);
         if (String((body.messages as Array<{ content: string }>).at(0)?.content).includes('judge')) {
           judgeSeq += 1;
-          // Return invalid JSON on first two calls -> >10% error rate
           if (judgeSeq <= 2) {
             return jsonResponse(200, makeChatCompletion('garbage', DEFAULT_GROQ_EXECUTION_MODEL));
           }
@@ -753,7 +726,6 @@ describe('compare command', () => {
     expect(process.exitCode).toBe(1);
     expect(plainLogs(capture)).toContain('Verdict: UNRELIABLE');
 
-    // --fresh runs again and now all judge calls succeed
     process.exitCode = undefined;
     capture.logs.length = 0;
     await cmdCompare('grocer', '1', '2', {
@@ -766,8 +738,6 @@ describe('compare command', () => {
     expect(plainLogs(capture)).toContain("Verdict: CAN'T TELL");
   });
 });
-
-// ─── label & judge-check ─────────────────────────────────────────────────────
 
 describe('label and judge-check commands', () => {
   it('labels outputs blind (p/f/s/q) and resumes cleanly', async () => {
@@ -797,7 +767,6 @@ describe('label and judge-check commands', () => {
       ]);
     });
 
-    // Session 1: label p, skip s, then quit q
     const answers1 = ['p', 's', 'q'];
     await cmdLabel('grocer', '1', {
       promptLine: async () => {
@@ -814,7 +783,6 @@ describe('label and judge-check commands', () => {
     expect(out).toContain('Output:   out-1');
     expect(out).toContain('Paused labeling (1 saved this session, 1 / 3 labeled)');
 
-    // Session 2: resumes with remaining 2 unlabeled attempts (in-2 and in-3)
     capture.logs.length = 0;
     const answers2 = ['f', 'p'];
     await cmdLabel('grocer', undefined, {
@@ -862,14 +830,12 @@ describe('label and judge-check commands', () => {
         makeAttemptInput(v1!.id, cases[2].id, 1, 'fail', { actualOutput: 'out-3' }),
         makeAttemptInput(v1!.id, cases[3].id, 1, 'fail', { actualOutput: 'out-4' }),
       ]);
-      // Human labels: out-1=pass, out-2=pass, out-3=fail, out-4=fail
       await adapter.upsertHumanLabel(inserted[0].id, 'pass');
       await adapter.upsertHumanLabel(inserted[1].id, 'pass');
       await adapter.upsertHumanLabel(inserted[2].id, 'fail');
       await adapter.upsertHumanLabel(inserted[3].id, 'fail');
     });
 
-    // The saved outputs match on all valid normal calls, but the three metrics use different samples.
     const fetchFake = installFetchFake(
       (call) => {
         const body = parseRequestBody(call);
@@ -905,7 +871,7 @@ describe('label and judge-check commands', () => {
     });
 
     expect(process.exitCode).toBeUndefined();
-    expect(fetchFake.calls).toHaveLength(8); // 4 labeled * 2 judge calls
+    expect(fetchFake.calls).toHaveLength(8);
 
     const out = plainLogs(capture);
     expect(out).toContain('Only 4 labeled attempt(s)');
@@ -913,7 +879,6 @@ describe('label and judge-check commands', () => {
     expect(out).toContain("Cohen's Kappa:       1.000 (very good)");
     expect(out).toContain('Agreement sample:    3 valid pairs · 1 excluded for judge errors');
     expect(out).toContain('Order-swap flip rate: 50.0% (1/2) · 2 excluded for judge errors');
-    expect(out).not.toContain('Repeat flip rate');
     expect(out).toMatch(/tokens:.*75.*partial.*20.*partial/i);
 
     await withAdapter(project.gfpDir, async (adapter) => {
@@ -925,7 +890,6 @@ describe('label and judge-check commands', () => {
       expect(check!.rawAgreement).toBe(1);
       expect(check!.cohensKappa).toBe(1);
       expect(check!.orderSwapFlipRate).toBe(0.5);
-      expect(check!.repeatFlipRate).toBe(0);
     });
 
     const quotaResponse = installFetchFake(
@@ -946,8 +910,6 @@ describe('label and judge-check commands', () => {
     });
   });
 });
-
-// ─── bisect ──────────────────────────────────────────────────────────────────
 
 describe('bisect command', () => {
   it('reuses stored dev attempts (0 fetch calls) to isolate v5 regression and prints colored word diff', async () => {
@@ -1003,7 +965,6 @@ describe('bisect command', () => {
       await adapter.insertAttempts(allToInsert);
     });
 
-    // Fail loudly if any network request occurs when reusing cached attempts!
     const fetchFake = installFetchFake(() => {
       throw new Error('Should not call fetch when all dev attempts are cached');
     }, []);
@@ -1040,7 +1001,6 @@ describe('bisect command', () => {
     );
     await cmdTestImport('grocer', casesPath);
 
-    // Seed stale passing attempts on v2 so non-fresh would say CAN'T TELL
     await withAdapter(project.gfpDir, async (adapter) => {
       const prompt = await adapter.getPromptByName('grocer');
       const v1 = await adapter.getVersionByNumber(prompt!.id, 1);
@@ -1081,7 +1041,7 @@ describe('bisect command', () => {
       apiKey: 'gsk_test',
     });
 
-    expect(fetchFake.calls).toHaveLength(40); // 2 versions * 10 cases * 1 run * (exec + judge)
+    expect(fetchFake.calls).toHaveLength(40);
     const out = plainLogs(capture);
     expect(out).toContain('Culprit: v2 (regression from v1)');
     expect(out).toContain('[-good-]');
@@ -1116,9 +1076,6 @@ describe('bisect command', () => {
 
       const attempts: NewAttemptInput[] = [];
       for (const [idx, tc] of cases.entries()) {
-        // Gradual slide across 10 cases: v1 (10/10) -> v2 (8/10) -> v3 (6/10).
-        // Each 2-case step includes 0 in its 95% bootstrap CI (CANT_TELL), while
-        // the combined 4-case drop v1 -> v3 is strictly negative (WORSE).
         attempts.push(makeAttemptInput(v1!.id, tc.id, 1, 'pass'));
         attempts.push(makeAttemptInput(v2!.id, tc.id, 1, idx < 8 ? 'pass' : 'fail'));
         attempts.push(makeAttemptInput(v3!.id, tc.id, 1, idx < 6 ? 'pass' : 'fail'));
@@ -1128,9 +1085,9 @@ describe('bisect command', () => {
 
     await cmdBisect('gradual', '1', '3', { runs: '1' });
     expect(plainLogs(capture)).toContain('v1 -> v2: CAN\'T TELL');
-    expect(plainLogs(capture)).not.toContain('v2 -> v3');
+    expect(plainLogs(capture)).toContain('v2 -> v3: CAN\'T TELL');
+    expect(plainLogs(capture)).toContain('could not isolate a WORSE half');
 
-    // Add another repeat and make the candidate's new calls fail.
     capture.logs.length = 0;
     installFetchFake((call) => {
       const body = parseRequestBody(call);

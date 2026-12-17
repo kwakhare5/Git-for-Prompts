@@ -53,7 +53,7 @@ Put them in the environment or in `.env.local` (the config reads `.env.local`
 for these two keys only; values are never printed).
 
 Use a Clerk development test address with the `+clerk_test` suffix. If
-Clerk asks for a verification code, the helper waits 1.5 seconds before
+Clerk asks for a verification code, the helper waits 1 second before
 entering the development test code `424242`. It checks for a dashboard redirect.
 
 If either variable is missing, the dashboard and Eval Studio specs are

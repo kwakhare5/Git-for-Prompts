@@ -2,36 +2,13 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { ChevronLeft, ChevronRight, FolderGit2, LayoutDashboard, PlusCircle, Terminal, X } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { CLI_QUICKSTART_URL } from '@/lib/project-info';
-import {
-  Command,
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from '@/components/ui/command';
-import {
-  ChevronLeft,
-  ChevronRight,
-  FlaskConical,
-  FolderGit2,
-  GitBranch,
-  GitCompare,
-  LayoutDashboard,
-  PlusCircle,
-  ShieldCheck,
-  Terminal,
-  X,
-} from 'lucide-react';
+import { BrandLogo } from './brand-logo';
 
-// Clerk's UserButton stays in its own chunk so marketing pages never download it.
 const SidebarUserButton = dynamic(
   () => import('./sidebar-user-button').then((mod) => mod.SidebarUserButton),
   {
@@ -56,6 +33,7 @@ interface PromptSummary {
 
 interface DashboardSidebarProps {
   prompts?: PromptSummary[];
+  clerkConfigured?: boolean;
   className?: string;
   onNavigate?: () => void;
   activePath?: string;
@@ -67,24 +45,27 @@ interface MobileSidebarContextValue {
   openMobileSidebar: () => void;
   closeMobileSidebar: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
-  isCommandOpen: boolean;
-  openCommandPalette: () => void;
   isSidebarCollapsed: boolean;
   toggleSidebarCollapsed: () => void;
+  clerkConfigured: boolean;
 }
 
 const MobileSidebarContext = createContext<MobileSidebarContextValue | null>(null);
 
 export function useMobileSidebar(): MobileSidebarContextValue {
   const context = useContext(MobileSidebarContext);
-  if (!context) {
-    throw new Error('useMobileSidebar must be used inside <DashboardShell>');
-  }
+  if (!context) throw new Error('useMobileSidebar must be used inside <DashboardShell>');
   return context;
 }
 
+const NAV_ITEMS = [
+  { label: 'Prompts', href: '/dashboard', icon: LayoutDashboard, iconClass: 'text-blue-300' },
+  { label: 'Create prompt', href: '/dashboard/new', icon: PlusCircle, iconClass: 'text-emerald-300' },
+] as const;
+
 export function DashboardSidebar({
   prompts = [],
+  clerkConfigured,
   className,
   onNavigate,
   activePath,
@@ -95,22 +76,11 @@ export function DashboardSidebar({
   const shellContext = useContext(MobileSidebarContext);
   const [localCollapsed, setLocalCollapsed] = useState(false);
 
-  const isCollapsed = hideCollapseButton
-    ? false
-    : shellContext
-    ? shellContext.isSidebarCollapsed
-    : localCollapsed;
-
+  const isCollapsed = hideCollapseButton ? false : (shellContext?.isSidebarCollapsed ?? localCollapsed);
   const toggleCollapsed = hideCollapseButton
     ? undefined
-    : shellContext
-    ? shellContext.toggleSidebarCollapsed
-    : () => setLocalCollapsed((prev) => !prev);
-
-  const navItems = [
-    { label: 'Prompts', href: '/dashboard', icon: LayoutDashboard, iconClass: 'text-blue-300' },
-    { label: 'Create prompt', href: '/dashboard/new', icon: PlusCircle, iconClass: 'text-emerald-300' },
-  ];
+    : (shellContext?.toggleSidebarCollapsed ?? (() => setLocalCollapsed((prev) => !prev)));
+  const showClerkUser = clerkConfigured ?? shellContext?.clerkConfigured ?? false;
 
   return (
     <aside
@@ -121,44 +91,26 @@ export function DashboardSidebar({
       <div className={`space-y-4 ${isCollapsed ? 'p-2.5' : 'p-3.5'}`}>
         <div
           className={`flex pb-3 border-b border-white/10 ${
-            isCollapsed
-              ? 'flex-col items-center gap-2'
-              : 'items-center justify-between gap-2'
+            isCollapsed ? 'flex-col items-center gap-2' : 'items-center justify-between gap-2'
           }`}
         >
-          <Link
+          <BrandLogo
             href="/"
             onClick={onNavigate}
-            className={`flex items-center gap-2 min-w-0 min-h-11 md:min-h-9 group ${
-              isCollapsed ? 'justify-center w-9' : ''
-            }`}
             title="Return to Home Page"
-          >
-            <Image
-              src="/icon.svg"
-              alt="Git for Prompts Logo"
-              width={24}
-              height={24}
-              unoptimized
-              className="w-6 h-6 rounded-md shrink-0"
-            />
-            {!isCollapsed && (
-              <div className="min-w-0">
-                <span className="font-semibold text-sm text-zinc-100 block truncate group-hover:text-white">
-                  Git for Prompts
-                </span>
-              </div>
-            )}
-          </Link>
-
+            subtitle={null}
+            iconSize={24}
+            hideText={isCollapsed}
+            className={`min-w-0 min-h-11 md:min-h-9 ${isCollapsed ? 'justify-center w-9' : ''}`}
+          />
           {!hideCollapseButton && toggleCollapsed && (
             <button
               type="button"
               onClick={toggleCollapsed}
               aria-label={isCollapsed ? 'Expand Sidebar (⌘B)' : 'Collapse Sidebar (⌘B)'}
               aria-expanded={!isCollapsed}
-              className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-lg bg-bg-panel hover:border-white/20 border border-white/10 text-zinc-300 hover:text-zinc-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               title={isCollapsed ? 'Expand Sidebar (⌘B)' : 'Collapse Sidebar (⌘B)'}
+              className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-lg bg-bg-panel hover:border-white/20 border border-white/10 text-zinc-300 hover:text-zinc-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               {isCollapsed ? (
                 <ChevronRight className="w-4 h-4 text-blue-300" strokeWidth={1.5} />
@@ -170,10 +122,9 @@ export function DashboardSidebar({
         </div>
 
         <nav className="space-y-1 type-label" aria-label="Primary navigation">
-          {navItems.map((item) => {
+          {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = currentPath === item.href;
-
             const linkContent = (
               <Link
                 key={item.href}
@@ -185,28 +136,18 @@ export function DashboardSidebar({
                     : 'text-zinc-300 hover:text-zinc-100 hover:bg-bg-panel border-transparent'
                 } ${isCollapsed ? 'justify-center px-0' : ''}`}
               >
-                <Icon
-                  className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : item.iconClass}`}
-                  strokeWidth={1.5}
-                />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : item.iconClass}`} strokeWidth={1.5} />
                 {!isCollapsed && <span>{item.label}</span>}
               </Link>
             );
-
             return isCollapsed ? (
               <Tooltip key={item.href}>
                 <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
-                <TooltipContent
-                  side="right"
-                  sideOffset={8}
-                  className="bg-bg-panel text-zinc-100 border border-white/10"
-                >
+                <TooltipContent side="right" sideOffset={8} className="bg-bg-panel text-zinc-100 border border-white/10">
                   {item.label}
                 </TooltipContent>
               </Tooltip>
-            ) : (
-              linkContent
-            );
+            ) : linkContent;
           })}
         </nav>
 
@@ -231,18 +172,11 @@ export function DashboardSidebar({
                     }`}
                   >
                     <span className="truncate flex items-center gap-2 min-w-0">
-                      <FolderGit2
-                        className={`w-3.5 h-3.5 shrink-0 ${
-                          isSelected ? 'text-blue-300' : 'text-zinc-500'
-                        }`}
-                        strokeWidth={1.5}
-                      />
+                      <FolderGit2 className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-blue-300' : 'text-zinc-500'}`} strokeWidth={1.5} />
                       <span className="truncate">{p.name}</span>
                     </span>
                     {typeof p.versionCount === 'number' && (
-                      <span className="type-number text-xs text-zinc-400 shrink-0 ml-2">
-                        v{p.versionCount}
-                      </span>
+                      <span className="type-number text-xs text-zinc-400 shrink-0 ml-2">v{p.versionCount}</span>
                     )}
                   </Link>
                 );
@@ -254,21 +188,13 @@ export function DashboardSidebar({
 
       <div className={`${isCollapsed ? 'p-2.5' : 'p-3.5'} border-t border-white/10 space-y-2`}>
         {!isCollapsed && (
-          <a
-            href={CLI_QUICKSTART_URL}
-            className="flex items-center gap-2 p-2.5 min-h-11 rounded-xl bg-bg-panel border border-white/10 type-label text-zinc-200 hover:border-white/20 hover:text-white"
-          >
+          <a href={CLI_QUICKSTART_URL} className="flex items-center gap-2 p-2.5 min-h-11 rounded-xl bg-bg-panel border border-white/10 type-label text-zinc-200 hover:border-white/20 hover:text-white">
             <Terminal className="w-3.5 h-3.5 text-orange-400" strokeWidth={1.5} />
             CLI setup
           </a>
         )}
-
-        <div
-          className={`rounded-xl bg-bg-panel border border-white/10 ${
-            isCollapsed ? 'p-1.5 flex justify-center' : 'p-2'
-          }`}
-        >
-          {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
+        <div className={`rounded-xl bg-bg-panel border border-white/10 ${isCollapsed ? 'p-1.5 flex justify-center' : 'p-2'}`}>
+          {showClerkUser ? (
             <SidebarUserButton isCollapsed={isCollapsed} />
           ) : (
             <div className="flex min-h-11 md:min-h-9 items-center gap-2.5 min-w-0">
@@ -291,80 +217,58 @@ export function DashboardSidebar({
 
 export function DashboardShell({
   prompts = [],
+  clerkConfigured = false,
   children,
 }: {
   prompts?: PromptSummary[];
+  clerkConfigured?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [drawerRoute, setDrawerRoute] = useState<string | null>(null);
   const isMobileSidebarOpen = drawerRoute !== null && drawerRoute === pathname;
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
-
-  const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const openMobileSidebar = useCallback(() => setDrawerRoute(pathname), [pathname]);
-
   const closeMobileSidebar = useCallback(() => {
     setDrawerRoute(null);
     triggerRef.current?.focus();
   }, []);
-
-  const openCommandPalette = useCallback(() => setIsCommandOpen(true), []);
   const toggleSidebarCollapsed = useCallback(() => setIsSidebarCollapsed((prev) => !prev), []);
 
-  const handleJump = useCallback(
-    (href: string) => {
-      setIsCommandOpen(false);
-      router.push(href);
-    },
-    [router]
-  );
-
   useEffect(() => {
-    const handleGlobalKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey)) return;
-      const key = event.key.toLowerCase();
-      if (key === 'k') {
-        event.preventDefault();
-        setIsCommandOpen((prev) => !prev);
-      } else if (key === 'b') {
-        event.preventDefault();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
         setIsSidebarCollapsed((prev) => !prev);
       }
     };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   useEffect(() => {
     if (!isMobileSidebarOpen) return;
     drawerRef.current?.focus();
-
-    const previousOverflow = document.body.style.overflow;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeMobileSidebar();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeMobileSidebar();
     };
-    document.addEventListener('keydown', handleKeyDown);
-
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
     };
   }, [isMobileSidebarOpen, closeMobileSidebar]);
 
   useEffect(() => {
-    const desktopQuery = window.matchMedia('(min-width: 768px)');
-    const handleChange = (event: MediaQueryListEvent) => {
-      if (event.matches) setDrawerRoute(null);
-    };
-    desktopQuery.addEventListener('change', handleChange);
-    return () => desktopQuery.removeEventListener('change', handleChange);
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => { if (e.matches) setDrawerRoute(null); };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   }, []);
 
   const contextValue = useMemo<MobileSidebarContextValue>(
@@ -373,148 +277,19 @@ export function DashboardShell({
       openMobileSidebar,
       closeMobileSidebar,
       triggerRef,
-      isCommandOpen,
-      openCommandPalette,
       isSidebarCollapsed,
       toggleSidebarCollapsed,
+      clerkConfigured,
     }),
-    [
-      isMobileSidebarOpen,
-      openMobileSidebar,
-      closeMobileSidebar,
-      isCommandOpen,
-      openCommandPalette,
-      isSidebarCollapsed,
-      toggleSidebarCollapsed,
-    ]
+    [isMobileSidebarOpen, openMobileSidebar, closeMobileSidebar, isSidebarCollapsed, toggleSidebarCollapsed, clerkConfigured]
   );
 
   return (
     <MobileSidebarContext.Provider value={contextValue}>
       {children}
-
-      <CommandDialog
-        open={isCommandOpen}
-        onOpenChange={setIsCommandOpen}
-        title="Jump to prompt or studio view"
-        description="Search workspace routes, prompt repositories, and evaluation tabs."
-        className="bg-bg-card border border-white/10 ring-0 sm:max-w-lg"
-      >
-        <Command className="bg-bg-card text-zinc-100">
-          <CommandInput
-            placeholder="Jump to prompts, repositories, or eval tabs..."
-            className="text-zinc-100 placeholder:text-zinc-500"
-          />
-          <CommandList className="max-h-80 p-1">
-            <CommandEmpty className="py-6 text-center type-small text-zinc-400">
-              No matching routes or repositories.
-            </CommandEmpty>
-
-            <CommandGroup heading="Workspace">
-              <CommandItem
-                value="Prompts dashboard"
-                onSelect={() => handleJump('/dashboard')}
-                className="min-h-11 px-3 rounded-lg cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
-              >
-                <LayoutDashboard className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span>Prompts</span>
-                <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
-                  /dashboard
-                </span>
-              </CommandItem>
-              <CommandItem
-                value="Create prompt new repository"
-                onSelect={() => handleJump('/dashboard/new')}
-                className="min-h-11 px-3 rounded-lg cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
-              >
-                <PlusCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span>Create prompt</span>
-                <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
-                  /dashboard/new
-                </span>
-              </CommandItem>
-            </CommandGroup>
-
-            {prompts.length > 0 && (
-              <>
-                <CommandSeparator className="bg-white/10 my-1" />
-                <CommandGroup heading="Prompt repositories & eval tabs">
-                  {prompts.map((p) => {
-                    const base = `/dashboard/prompts/${p.id}`;
-                    return (
-                      <React.Fragment key={p.id}>
-                        <CommandItem
-                          value={`${p.name} overview ${p.id}`}
-                          onSelect={() => handleJump(base)}
-                          className="min-h-11 px-3 rounded-lg cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
-                        >
-                          <FolderGit2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                          <span className="truncate font-medium">{p.name}</span>
-                          <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
-                            Overview
-                          </span>
-                        </CommandItem>
-                        <CommandItem
-                          value={`${p.name} tests eval suite ${p.id}`}
-                          onSelect={() => handleJump(`${base}/tests`)}
-                          className="min-h-11 px-3 pl-7 rounded-lg cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
-                        >
-                          <FlaskConical className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                          <span className="truncate">{p.name} · Tests</span>
-                          <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
-                            4. Tests
-                          </span>
-                        </CommandItem>
-                        <CommandItem
-                          value={`${p.name} compare bootstrap ${p.id}`}
-                          onSelect={() => handleJump(`${base}/compare`)}
-                          className="min-h-11 px-3 pl-7 rounded-lg cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
-                        >
-                          <GitCompare className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                          <span className="truncate">{p.name} · Compare</span>
-                          <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
-                            5. Compare
-                          </span>
-                        </CommandItem>
-                        <CommandItem
-                          value={`${p.name} judge check kappa ${p.id}`}
-                          onSelect={() => handleJump(`${base}/judge-check`)}
-                          className="min-h-11 px-3 pl-7 rounded-lg cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
-                        >
-                          <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                          <span className="truncate">{p.name} · Judge Check</span>
-                          <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
-                            6. Judge Check
-                          </span>
-                        </CommandItem>
-                        <CommandItem
-                          value={`${p.name} bisect regression ${p.id}`}
-                          onSelect={() => handleJump(`${base}/bisect`)}
-                          className="min-h-11 px-3 pl-7 rounded-lg cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
-                        >
-                          <GitBranch className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                          <span className="truncate">{p.name} · Bisect</span>
-                          <span className="ml-auto font-mono text-xs text-zinc-400 group-data-selected/command-item:text-white/80">
-                            7. Bisect
-                          </span>
-                        </CommandItem>
-                      </React.Fragment>
-                    );
-                  })}
-                </CommandGroup>
-              </>
-            )}
-          </CommandList>
-        </Command>
-      </CommandDialog>
-
       {isMobileSidebarOpen && (
         <div className="md:hidden">
-          <div
-            className="fixed inset-0 z-40 bg-black/75 transition-opacity"
-            onClick={closeMobileSidebar}
-            aria-hidden="true"
-          />
+          <div className="fixed inset-0 z-40 bg-black/75 transition-opacity" onClick={closeMobileSidebar} aria-hidden="true" />
           <div
             ref={drawerRef}
             id="mobile-navigation-drawer"
@@ -538,6 +313,7 @@ export function DashboardShell({
             <div className="flex-1 min-h-0 flex">
               <DashboardSidebar
                 prompts={prompts}
+                clerkConfigured={clerkConfigured}
                 className="h-full overflow-y-auto"
                 onNavigate={closeMobileSidebar}
                 hideCollapseButton

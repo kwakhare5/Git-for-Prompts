@@ -2,25 +2,29 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { z } from 'zod';
 import {
   executeAttemptBackfill,
+  type Attempt,
   type AttemptBackfillPlan,
   type EvaluationQuota,
-  type Attempt,
   type Prompt,
   type TestCase,
   type Version,
 } from '@gfp/core';
+import {
+  appendEvaluationAttempt,
+  getPrompt,
+  insertHeldOutRun,
+  listHeldOutRuns,
+} from '@/db/queries';
 import { assertEvalCredentials, createEvalProviders } from '@/lib/ai-provider';
 import { getAuthUserId } from '@/lib/auth';
-import { createPostgresStorage, type PostgresStorageAdapter } from '@/lib/db-storage';
 import { claimEvaluationLease, EVAL_LEASE_HEARTBEAT_MS, type EvaluationLease } from '@/lib/eval-lease';
-import { checkRateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
+import { checkEvalRateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 
-export type AuthorizedEvalContext<T> =
+type AuthorizedEvalContext<T> =
   | { ok: false; response: NextResponse }
   | {
       ok: true;
       userId: string;
-      storage: PostgresStorageAdapter;
       prompt: Prompt;
       data: T;
       headers: Record<string, string>;
@@ -38,7 +42,7 @@ export async function authorizeEvalRequest<T extends { promptId: string }>(
     };
   }
 
-  const rateLimit = await checkRateLimit(`expensive:${userId}`);
+  const rateLimit = checkEvalRateLimit(userId);
   const headers = getRateLimitHeaders(rateLimit);
   if (!rateLimit.success) {
     return {
@@ -74,8 +78,7 @@ export async function authorizeEvalRequest<T extends { promptId: string }>(
     };
   }
 
-  const storage = createPostgresStorage(userId);
-  const prompt = await storage.getPrompt(parsed.data.promptId);
+  const prompt = await getPrompt(userId, parsed.data.promptId);
   if (!prompt) {
     return {
       ok: false,
@@ -89,37 +92,32 @@ export async function authorizeEvalRequest<T extends { promptId: string }>(
   return {
     ok: true,
     userId,
-    storage,
     prompt,
     data: parsed.data,
     headers,
   };
 }
 
-export type EvalStreamHandler = (emit: (event: unknown) => void, signal: AbortSignal) => Promise<void>;
+type EvalStreamHandler = (emit: (event: unknown) => void, signal: AbortSignal) => Promise<void>;
 
 export async function withEvaluationLease(
   req: NextRequest,
   promptId: string,
   headers: Record<string, string>,
-  prepare: (lease: EvaluationLease) => EvalStreamHandler | Response | Promise<EvalStreamHandler | Response>,
+  createHandler: (lease: EvaluationLease) => EvalStreamHandler | Promise<EvalStreamHandler>,
 ): Promise<Response> {
   const lease = await claimEvaluationLease(promptId);
   if (!lease) {
     return NextResponse.json({ error: 'An evaluation is already running for this prompt.' }, { status: 409, headers });
   }
 
-  let handler: EvalStreamHandler | Response;
+  let handler: EvalStreamHandler;
   try {
     req.signal.throwIfAborted();
-    handler = await prepare(lease);
+    handler = await createHandler(lease);
   } catch (error) {
     await releaseEvaluationLease(lease);
     throw error;
-  }
-  if (typeof handler !== 'function') {
-    await releaseEvaluationLease(lease);
-    return handler;
   }
   return createNdjsonStreamResponse(handler, headers, req.signal, lease);
 }
@@ -128,7 +126,6 @@ async function releaseEvaluationLease(lease: EvaluationLease): Promise<void> {
   try {
     await lease.release();
   } catch (error) {
-    // Expiration still allows recovery if the database is unavailable.
     console.error('Could not release the evaluation lease.', error);
   }
 }
@@ -142,12 +139,11 @@ function createNdjsonStreamResponse(
   const encoder = new TextEncoder();
   const stop = new AbortController();
   const signal = AbortSignal.any([requestSignal, stop.signal]);
+  let closed = false;
   let completion: Promise<void>;
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
-      let closed = false;
-
       const emit = (event: unknown) => {
         if (closed) return;
         try {
@@ -179,15 +175,14 @@ function createNdjsonStreamResponse(
             closed = true;
             try {
               controller.close();
-            } catch {
-              // Stream already closed by client abort
-            }
+            } catch {}
           }
         }
       })();
     },
     cancel(reason) {
       stop.abort(reason);
+      closed = true;
       return completion;
     },
   });
@@ -204,7 +199,7 @@ function createNdjsonStreamResponse(
 }
 
 export async function runPlannedVersionAttempts(params: {
-  storage: PostgresStorageAdapter;
+  userId: string;
   version: Version;
   plan: AttemptBackfillPlan<TestCase, Attempt>;
   providers: ReturnType<typeof createEvalProviders>;
@@ -213,13 +208,12 @@ export async function runPlannedVersionAttempts(params: {
   signal?: AbortSignal;
   onAttemptSaved?: (attempt: Attempt, completed: number) => void | Promise<void>;
 }) {
-  const { storage, version, plan, providers, lease, quota, signal, onAttemptSaved } = params;
+  const { userId, version, plan, providers, lease, quota, signal, onAttemptSaved } = params;
   if (plan.totalRuns > 0 && !quota?.error) assertEvalCredentials(providers.config);
 
   return executeAttemptBackfill(plan, {
     versionId: version.id,
     bundle: version.bundle,
-    content: version.content,
     execProvider: providers.execProvider,
     judgeProvider: providers.judgeProvider,
     models: providers.config,
@@ -227,8 +221,32 @@ export async function runPlannedVersionAttempts(params: {
     signal,
   }, async (attempt, completed) => {
     signal?.throwIfAborted();
-    const saved = await storage.appendEvaluationAttempt(attempt, lease);
+    const saved = await appendEvaluationAttempt(userId, attempt, lease);
     await onAttemptSaved?.(saved, completed);
     return saved;
   });
+}
+
+export async function logHeldOutRun(params: {
+  userId: string;
+  promptId: string;
+  versionId: string;
+  compareReportId?: string | null;
+  lease?: EvaluationLease;
+}): Promise<{ heldOutRunCount: number; heldOutWarning: boolean }> {
+  await insertHeldOutRun(
+    params.userId,
+    {
+      promptId: params.promptId,
+      versionId: params.versionId,
+      compareReportId: params.compareReportId ?? null,
+    },
+    params.lease
+  );
+  const runs = await listHeldOutRuns(params.userId, params.promptId);
+  const heldOutRunCount = runs.length;
+  return {
+    heldOutRunCount,
+    heldOutWarning: heldOutRunCount > 1,
+  };
 }

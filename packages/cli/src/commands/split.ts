@@ -1,12 +1,8 @@
-/**
- * gitforprompts split — Randomly assign test cases 50/50 into dev and held-out splits once.
- */
-
 import { splitTestCases } from '@gfp/core';
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
 
-export interface SplitOptions {
+interface SplitOptions {
   seed?: string;
   force?: boolean;
 }

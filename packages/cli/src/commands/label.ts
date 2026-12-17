@@ -1,14 +1,10 @@
-/**
- * gitforprompts label — Interactive terminal review to label saved model outputs (p/f/s/q).
- */
-
 import { createInterface } from 'readline';
 import type { Attempt, TestCase } from '@gfp/core';
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
-import { parseVersionFlag } from './run.js';
+import { parseVersionFlag } from '../eval-helpers.js';
 
-export interface LabelOptions {
+interface LabelOptions {
   promptLine?: (question: string) => Promise<string>;
 }
 

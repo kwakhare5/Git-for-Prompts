@@ -1,4 +1,4 @@
-export interface NdjsonErrorEvent {
+interface NdjsonErrorEvent {
   type: 'error';
   error?: string;
 }
@@ -23,9 +23,7 @@ export async function consumeNdjsonStream<TEvent extends { type: string }>(
       if (typeof payload.error === 'string' && payload.error.length > 0) {
         message = payload.error;
       }
-    } catch {
-      // Ignore non-JSON error body
-    }
+    } catch {}
     throw new Error(message);
   }
 

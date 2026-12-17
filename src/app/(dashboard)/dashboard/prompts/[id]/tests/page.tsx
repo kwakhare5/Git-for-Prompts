@@ -1,7 +1,12 @@
 import type { Attempt } from '@gfp/core';
+import {
+  listAttempts,
+  listHeldOutRuns,
+  listTestCases,
+  listVersions,
+} from '@/db/queries';
 import { loadPromptPageWithUser, promptPageMetadata } from '@/lib/prompt-page';
 import { resolveEvalProviderConfig } from '@/lib/ai-provider';
-import { createPostgresStorage } from '@/lib/db-storage';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
 import { TestsStudio } from '@/components/domain/evals/tests-studio';
 
@@ -26,14 +31,13 @@ export default async function PromptTestsPage({
   if (!loaded) return null;
   const { prompt, userId } = loaded;
 
-  const storage = createPostgresStorage(userId);
   const [versions, testCases, heldOutRuns] = await Promise.all([
-    storage.listVersions(id),
-    storage.listTestCases(id),
-    storage.listHeldOutRuns(id),
+    listVersions(userId, id),
+    listTestCases(userId, id),
+    listHeldOutRuns(userId, id),
   ]);
 
-  const attemptLists = await Promise.all(versions.map((v) => storage.listAttempts(v.id)));
+  const attemptLists = await Promise.all(versions.map((v) => listAttempts(userId, v.id)));
   const initialAttemptsByVersion: Record<string, Attempt[]> = {};
   versions.forEach((v, idx) => {
     initialAttemptsByVersion[v.id] = attemptLists[idx] ?? [];

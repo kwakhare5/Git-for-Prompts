@@ -2,10 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { afterEach, expect, it, vi } from 'vitest';
-import { GROQ_URL, type NewAttemptInput } from '@gfp/core';
+import { GROQ_URL, type NewAttemptInput, type PromptBundle } from '@gfp/core';
 import { db } from '@/db';
-import { evaluationLeases, prompts } from '@/db/schema';
-import { createPostgresStorage } from '@/lib/db-storage';
+import {
+  bulkCreateTestCases,
+  createPromptRecord,
+  createVersionRecord,
+  listAttempts,
+  listCompareReports,
+  listHeldOutRuns,
+  upsertHumanLabel,
+} from '@/db/queries';
+import { attempts, evaluationLeases, prompts } from '@/db/schema';
 import { EVAL_LEASE_HEARTBEAT_MS } from '@/lib/eval-lease';
 import { POST as run } from '@/app/api/evals/run/route';
 import { POST as compare } from '@/app/api/evals/compare/route';
@@ -23,6 +31,14 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+function makeBundle(model = 'execute', systemPrompt: string | null = null): PromptBundle {
+  return {
+    systemPrompt,
+    userTemplate: '{{input}}',
+    modelConfig: { provider: 'groq', model, temperature: 0 },
+  };
+}
+
 function request(body: Record<string, unknown>, signal?: AbortSignal): NextRequest {
   return new NextRequest('http://localhost/api/evals', {
     method: 'POST',
@@ -37,29 +53,43 @@ async function events(response: Response): Promise<unknown[]> {
 }
 
 function evaluationFixture() {
-  vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
-  vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
   const owner = `user_eval_${randomUUID()}`;
   vi.mocked(auth).mockResolvedValue({ userId: owner } as Awaited<ReturnType<typeof auth>>);
-  return { owner, storage: createPostgresStorage(owner) };
+  return { owner };
 }
 
-async function createEvalPrompt(fixture: ReturnType<typeof evaluationFixture>, split: 'dev' | 'held_out' = 'dev') {
-  const { owner, storage } = fixture;
-  const prompt = await storage.createPrompt({ name: randomUUID(), description: null, currentVersionId: null });
-  const version = await storage.insertVersion({
-    promptId: prompt.id, versionNumber: 1, bundle: null, content: '{{input}}',
-    variables: ['input'], createdBy: owner, commitMessage: null,
+async function createEvalPrompt(
+  fixture: ReturnType<typeof evaluationFixture>,
+  split: 'dev' | 'held_out' = 'dev'
+) {
+  const { owner } = fixture;
+  const prompt = await createPromptRecord(owner, { name: randomUUID(), description: null });
+  const version = await createVersionRecord(owner, {
+    promptId: prompt.id,
+    bundle: makeBundle(),
+    commitMessage: null,
   });
-  await storage.bulkCreateTestCases([{
-    promptId: prompt.id, name: 'First case', inputText: 'hello',
-    expectedCriteria: 'Say hello', split,
-  }]);
+  await bulkCreateTestCases(owner, [
+    {
+      promptId: prompt.id,
+      name: 'First case',
+      inputText: 'hello',
+      expectedCriteria: 'Say hello',
+      split,
+    },
+  ]);
   return {
-    prompt, version,
+    prompt,
+    version,
     body: {
-      promptId: prompt.id, versionId: version.id, runsPerCase: 1, split,
-      execProvider: 'groq', execModel: 'execute', judgeProvider: 'groq', judgeModel: 'judge',
+      promptId: prompt.id,
+      versionId: version.id,
+      runsPerCase: 1,
+      split,
+      execProvider: 'groq',
+      execModel: 'execute',
+      judgeProvider: 'groq',
+      judgeModel: 'judge',
     },
   };
 }
@@ -71,7 +101,7 @@ function reply(model: string) {
 
 it('rejects other evaluation routes for an active prompt and permits a different prompt', async () => {
   const fixture = evaluationFixture();
-  const { owner, storage } = fixture;
+  const { owner } = fixture;
   const { prompt, version, body } = await createEvalPrompt(fixture, 'held_out');
   const other = await createEvalPrompt(fixture);
   const gate = Promise.withResolvers<void>();
@@ -79,14 +109,34 @@ it('rejects other evaluation routes for an active prompt and permits a different
   let active: Response | undefined;
   const overlaps: Response[] = [];
   try {
-    const secondVersion = await storage.insertVersion({
-      promptId: prompt.id, versionNumber: 2, bundle: null, content: '{{input}}',
-      variables: ['input'], createdBy: owner, commitMessage: null,
+    const secondVersion = await createVersionRecord(owner, {
+      promptId: prompt.id,
+      bundle: makeBundle(),
+      commitMessage: null,
     });
-    await storage.bulkCreateTestCases([{
-      promptId: prompt.id, name: 'Dev case', inputText: 'hello',
-      expectedCriteria: 'Say hello', split: 'dev',
-    }]);
+    const [devCase] = await bulkCreateTestCases(owner, [
+      {
+        promptId: prompt.id,
+        name: 'Dev case',
+        inputText: 'hello',
+        expectedCriteria: 'Say hello',
+        split: 'dev',
+      },
+    ]);
+    const [labeledAttempt] = await db
+      .insert(attempts)
+      .values({
+        versionId: secondVersion.id,
+        testCaseId: devCase.id,
+        runNumber: 1,
+        status: 'pass',
+        actualOutput: 'hello',
+        judgeReason: 'ok',
+        execModel: 'groq/execute',
+        judgeModel: 'groq/judge',
+      })
+      .returning({ id: attempts.id });
+    await upsertHumanLabel(owner, labeledAttempt.id, 'pass');
     const provider = vi.fn(async (url: string, init: RequestInit) => {
       expect(url).toBe(GROQ_URL);
       const { model } = JSON.parse(String(init.body)) as { model: string };
@@ -100,21 +150,26 @@ it('rejects other evaluation routes for an active prompt and permits a different
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     active = await run(request(body));
     await entered.promise;
-    await db.update(evaluationLeases)
+    await db
+      .update(evaluationLeases)
       .set({ expiresAt: sql`clock_timestamp() + interval '10 seconds'` })
       .where(eq(evaluationLeases.promptId, prompt.id));
     vi.advanceTimersByTime(EVAL_LEASE_HEARTBEAT_MS);
     await vi.waitFor(async () => {
-      const [lease] = await db.select({ expiresAt: evaluationLeases.expiresAt })
-        .from(evaluationLeases).where(eq(evaluationLeases.promptId, prompt.id));
+      const [lease] = await db
+        .select({ expiresAt: evaluationLeases.expiresAt })
+        .from(evaluationLeases)
+        .where(eq(evaluationLeases.promptId, prompt.id));
       expect(lease.expiresAt.getTime()).toBeGreaterThan(Date.now() + 30_000);
     });
-    overlaps.push(...await Promise.all([
-      run(request(body)),
-      compare(request({ ...body, versionAId: version.id, versionBId: secondVersion.id })),
-      bisect(request({ ...body, goodVersionNumber: 1, badVersionNumber: 2 })),
-      judgeCheck(request(body)),
-    ]));
+    overlaps.push(
+      ...(await Promise.all([
+        run(request(body)),
+        compare(request({ ...body, versionAId: version.id, versionBId: secondVersion.id })),
+        bisect(request({ ...body, goodVersionNumber: 1, badVersionNumber: 2 })),
+        judgeCheck(request(body)),
+      ]))
+    );
     for (const response of overlaps) {
       expect(response.status).toBe(409);
       expect(await response.json()).toMatchObject({ error: expect.stringMatching(/already running/i) });
@@ -125,18 +180,21 @@ it('rejects other evaluation routes for an active prompt and permits a different
     expect(provider).toHaveBeenCalledTimes(3);
     gate.resolve();
     expect((await events(active)).at(-1)).toMatchObject({ type: 'done', remainingRuns: 0 });
-    expect(await storage.listCompareReports(prompt.id)).toHaveLength(0);
-    expect(await storage.listHeldOutRuns(prompt.id)).toHaveLength(1);
+    expect(await listCompareReports(owner, prompt.id)).toHaveLength(0);
+    expect(await listHeldOutRuns(owner, prompt.id)).toHaveLength(1);
     expect((await events(await run(request(body))))[0]).toMatchObject({
-      type: 'start', newCalls: { execution: 0, judge: 0 },
+      type: 'start',
+      newCalls: { execution: 0, judge: 0 },
     });
     expect(provider).toHaveBeenCalledTimes(4);
-    expect(await storage.listAttempts(version.id)).toHaveLength(1);
+    expect(await listAttempts(owner, version.id)).toHaveLength(1);
   } finally {
     gate.resolve();
-    await Promise.all([active, ...overlaps].map((response) =>
-      response && !response.bodyUsed ? response.text() : undefined
-    ));
+    await Promise.all(
+      [active, ...overlaps].map((response) =>
+        response && !response.bodyUsed ? response.text() : undefined
+      )
+    );
     await db.delete(prompts).where(eq(prompts.id, prompt.id));
     await db.delete(prompts).where(eq(prompts.id, other.prompt.id));
   }
@@ -144,6 +202,7 @@ it('rejects other evaluation routes for an active prompt and permits a different
 
 it.each(['abort', 'cancel'] as const)('resumes saved work after stream %s', async (interruption) => {
   const fixture = evaluationFixture();
+  const { owner } = fixture;
   const { prompt, version, body } = await createEvalPrompt(fixture);
   const controller = new AbortController();
   const entered = Promise.withResolvers<void>();
@@ -176,13 +235,13 @@ it.each(['abort', 'cancel'] as const)('resumes saved work after stream %s', asyn
       await active.body?.cancel();
     }
     expect(providerSignal?.aborted).toBe(true);
-    expect(await fixture.storage.listAttempts(version.id)).toHaveLength(1);
+    expect(await listAttempts(owner, version.id)).toHaveLength(1);
     pause = false;
     const result = await events(await run(request(resume)));
     expect(result[0]).toMatchObject({ type: 'start', newCalls: { execution: 1, judge: 1 } });
     expect(result.at(-1)).toMatchObject({ type: 'done', remainingRuns: 0 });
     expect(provider).toHaveBeenCalledTimes(5);
-    expect(await fixture.storage.listAttempts(version.id)).toHaveLength(2);
+    expect(await listAttempts(owner, version.id)).toHaveLength(2);
   } finally {
     controller.abort();
     if (active && !active.bodyUsed) await active.body?.cancel();
@@ -192,6 +251,7 @@ it.each(['abort', 'cancel'] as const)('resumes saved work after stream %s', asyn
 
 it('reclaims an expired lease and fences the displaced evaluation', async () => {
   const fixture = evaluationFixture();
+  const { owner } = fixture;
   const { prompt, version, body } = await createEvalPrompt(fixture);
   const first = Promise.withResolvers<void>();
   const firstEntered = Promise.withResolvers<void>();
@@ -218,7 +278,8 @@ it('reclaims an expired lease and fences the displaced evaluation', async () => 
     const stale = await run(request(body));
     streams.push(stale);
     await firstEntered.promise;
-    await db.update(evaluationLeases)
+    await db
+      .update(evaluationLeases)
       .set({ expiresAt: sql`clock_timestamp() - interval '1 second'` })
       .where(eq(evaluationLeases.promptId, prompt.id));
     const next = await run(request(body));
@@ -226,49 +287,43 @@ it('reclaims an expired lease and fences the displaced evaluation', async () => 
     expect(next.status).toBe(200);
     await successorEntered.promise;
     first.resolve();
-    expect((await events(stale)).at(-1)).toMatchObject({ type: 'error', error: expect.stringMatching(/lease expired/i) });
+    expect((await events(stale)).at(-1)).toMatchObject({
+      type: 'error',
+      error: expect.stringMatching(/lease expired/i),
+    });
     expect(provider).toHaveBeenCalledTimes(2);
-    expect(await fixture.storage.listAttempts(version.id)).toHaveLength(0);
+    expect(await listAttempts(owner, version.id)).toHaveLength(0);
     expect((await run(request(body))).status).toBe(409);
     successor.resolve();
     expect((await events(next)).at(-1)).toMatchObject({ type: 'done' });
     expect(provider).toHaveBeenCalledTimes(3);
-    expect(await fixture.storage.listAttempts(version.id)).toHaveLength(1);
+    expect(await listAttempts(owner, version.id)).toHaveLength(1);
   } finally {
     first.resolve();
     successor.resolve();
-    await Promise.all(streams.map((response) => !response.bodyUsed ? response.text() : undefined));
+    await Promise.all(
+      streams.map((response) => (!response.bodyUsed ? response.text() : undefined))
+    );
     await db.delete(prompts).where(eq(prompts.id, prompt.id));
   }
 });
 
 it('uses saved Web models, stops on quota, and backfills only eligible attempts', async () => {
-  vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
-  vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
   vi.stubEnv('EXECUTION_MODEL', 'wrong-env-model');
   vi.stubEnv('EVALUATION_MODEL', '');
   vi.stubEnv('EVALUATION_PROVIDER', '');
 
   const owner = `user_eval_${randomUUID()}`;
-  // Clerk is the identity boundary. Auth, routes, and storage below run normally.
   vi.mocked(auth).mockResolvedValue({ userId: owner } as Awaited<ReturnType<typeof auth>>);
-  const storage = createPostgresStorage(owner);
-  const prompt = await storage.createPrompt({ name: 'Resume test', description: null, currentVersionId: null });
+  const prompt = await createPromptRecord(owner, { name: 'Resume test', description: null });
   try {
-    const version = await storage.insertVersion({
+    const version = await createVersionRecord(owner, {
       promptId: prompt.id,
-      versionNumber: 1,
-      bundle: {
-        systemPrompt: 'Say answer',
-        userTemplate: '{{input}}',
-        modelConfig: { provider: 'groq', model: 'saved-exec', temperature: 0 },
-      },
-      content: '{{input}}',
+      bundle: makeBundle('saved-exec', 'Say answer'),
       commitMessage: null,
-      variables: ['input'],
-      createdBy: owner,
     });
-    const [first] = await storage.bulkCreateTestCases(
+    const [first] = await bulkCreateTestCases(
+      owner,
       ['first', 'second'].map((name) => ({
         promptId: prompt.id,
         name,
@@ -294,7 +349,7 @@ it('uses saved Web models, stops on quota, and backfills only eligible attempts'
       execDurationMs: null,
       judgeDurationMs: null,
     };
-    await storage.insertAttempts([
+    await db.insert(attempts).values([
       initial,
       { ...initial, runNumber: 2, status: 'error', errorMessage: 'old error' },
       { ...initial, runNumber: 3, execModel: 'ollama/saved-exec' },
@@ -303,14 +358,19 @@ it('uses saved Web models, stops on quota, and backfills only eligible attempts'
 
     let exhausted = true;
     const models: string[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
-      expect(url).toBe(GROQ_URL);
-      const { model } = JSON.parse(String(init.body)) as { model: string };
-      models.push(model);
-      if (exhausted) return Response.json({ error: { message: 'Daily quota exceeded' } }, { status: 429 });
-      const content = model === 'explicit-judge' ? '{"passed":true,"reason":"ok"}' : 'answer';
-      return Response.json({ model, choices: [{ message: { content } }] });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        expect(url).toBe(GROQ_URL);
+        const { model } = JSON.parse(String(init.body)) as { model: string };
+        models.push(model);
+        if (exhausted) {
+          return Response.json({ error: { message: 'Daily quota exceeded' } }, { status: 429 });
+        }
+        const content = model === 'explicit-judge' ? '{"passed":true,"reason":"ok"}' : 'answer';
+        return Response.json({ model, choices: [{ message: { content } }] });
+      })
+    );
 
     const body = { promptId: prompt.id, versionId: version.id, runsPerCase: 2, judgeModel: 'explicit-judge' };
     const firstRun = await events(await run(request(body)));
@@ -340,39 +400,43 @@ it('uses saved Web models, stops on quota, and backfills only eligible attempts'
     });
     expect(models.filter((model) => model === 'saved-exec')).toHaveLength(3);
     expect(models.filter((model) => model === 'explicit-judge')).toHaveLength(3);
-    const stored = await storage.listAttempts(version.id, first.id);
-    expect(stored.map(({ runNumber, status }) => [runNumber, status]))
-      .toEqual([[1, 'pass'], [2, 'error'], [3, 'pass'], [4, 'pass'], [5, 'error'], [6, 'pass']]);
+    const stored = await listAttempts(owner, version.id, first.id);
+    expect(stored.map(({ runNumber, status }) => [runNumber, status])).toEqual([
+      [1, 'pass'],
+      [2, 'error'],
+      [3, 'pass'],
+      [4, 'pass'],
+      [5, 'error'],
+      [6, 'pass'],
+    ]);
 
     models.length = 0;
-    const compared = await events(await compare(request({ ...body, versionAId: version.id, versionBId: version.id })));
+    const compared = await events(
+      await compare(request({ ...body, versionAId: version.id, versionBId: version.id }))
+    );
     expect(compared[0]).toMatchObject({ type: 'start', newCalls: { execution: 0, judge: 0 } });
     expect(compared.at(-1)).toMatchObject({ type: 'done', remainingRuns: 0 });
     expect(models).toEqual([]);
 
-    const different = await storage.insertVersion({
+    const different = await createVersionRecord(owner, {
       promptId: prompt.id,
-      versionNumber: 2,
-      bundle: {
-        systemPrompt: 'Say answer again',
-        userTemplate: '{{input}}',
-        modelConfig: { provider: 'groq', model: 'another-exec', temperature: 0 },
-      },
-      content: '{{input}}',
+      bundle: makeBundle('another-exec', 'Say answer again'),
       commitMessage: null,
-      variables: ['input'],
-      createdBy: owner,
     });
     const compareBody = { ...body, versionAId: version.id, versionBId: different.id };
-    expect(await events(await compare(request(compareBody)))).toEqual([{
-      type: 'error',
+    const mismatchResponse = await compare(request(compareBody));
+    expect(mismatchResponse.status).toBe(400);
+    await expect(mismatchResponse.json()).resolves.toMatchObject({
       error: expect.stringContaining('different execution or judge settings'),
-    }]);
+    });
     expect(models).toEqual([]);
 
     vi.stubEnv('GROQ_API_KEY', '');
-    expect((await events(await compare(request({ ...compareBody, execModel: 'saved-exec' })))).at(-1))
-      .toEqual({ type: 'error', error: 'GROQ_API_KEY is not configured' });
+    const missingKeyResponse = await compare(request({ ...compareBody, execModel: 'saved-exec' }));
+    expect(missingKeyResponse.status).toBe(400);
+    await expect(missingKeyResponse.json()).resolves.toEqual({
+      error: 'GROQ_API_KEY is not configured',
+    });
     expect(models).toEqual([]);
   } finally {
     await db.delete(prompts).where(eq(prompts.id, prompt.id));

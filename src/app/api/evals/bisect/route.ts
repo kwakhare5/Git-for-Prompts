@@ -2,20 +2,31 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   assertSameEvalModels,
-  modelIdentity,
   bisectVersions,
-  planAttemptBackfill,
-  ProviderDailyQuotaError,
   compareVersions,
   DEFAULT_RUNS_PER_CASE,
+  modelIdentity,
+  planAttemptBackfill,
+  ProviderDailyQuotaError,
   selectLatestAttempts,
   summarizeAttemptCosts,
   type Attempt,
-  type EvaluationQuota,
   type BisectStep,
+  type EvaluationQuota,
   type Version,
 } from '@gfp/core';
-import { createEvalProviders, providerOverrideSchema } from '@/lib/ai-provider';
+import {
+  getLatestJudgeCheck,
+  listAttempts,
+  listTestCases,
+  listVersions,
+} from '@/db/queries';
+import {
+  assertEvalCredentials,
+  createEvalProviders,
+  providerOverrideSchema,
+  resolveEvalProviderConfig,
+} from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
   runPlannedVersionAttempts,
@@ -38,7 +49,7 @@ export async function POST(req: NextRequest) {
   const auth = await authorizeEvalRequest(req, bisectRequestSchema);
   if (!auth.ok) return auth.response;
 
-  const { storage, data, headers } = auth;
+  const { userId, data, headers } = auth;
   if (data.goodVersionNumber >= data.badVersionNumber) {
     return NextResponse.json(
       {
@@ -49,8 +60,8 @@ export async function POST(req: NextRequest) {
   }
 
   const [allVersions, devCases] = await Promise.all([
-    storage.listVersions(data.promptId),
-    storage.listTestCases(data.promptId, 'dev'),
+    listVersions(userId, data.promptId),
+    listTestCases(userId, data.promptId, 'dev'),
   ]);
 
   if (devCases.length === 0) {
@@ -69,19 +80,47 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {
-    const candidates = allVersions.filter((version) =>
-      version.versionNumber >= data.goodVersionNumber && version.versionNumber <= data.badVersionNumber
+  const candidates = allVersions.filter(
+    (version) =>
+      version.versionNumber >= data.goodVersionNumber &&
+      version.versionNumber <= data.badVersionNumber
+  );
+
+  try {
+    const configs = candidates.map((version) => resolveEvalProviderConfig(data, version.bundle));
+    assertSameEvalModels(
+      configs,
+      'Choose the same execution provider and model for the version range under Advanced settings.'
     );
-    const allConfigs = candidates.map((version) => createEvalProviders(data, version.bundle, lease.providerRequest(signal)));
-    assertSameEvalModels(allConfigs.map(({ config }) => config),
-      'Choose the same execution provider and model for the version range under Advanced settings.');
-    const [providers] = allConfigs;
-    const latestJudgeCheck = await storage.getLatestJudgeCheck(data.promptId, modelIdentity(providers.config.judge));
-    const plans = new Map(await Promise.all(candidates.map(async (version) => [
-      version.id,
-      planAttemptBackfill(await storage.listAttempts(version.id), devCases, data.runsPerCase, data.fresh, providers.config),
-    ] as const)));
+    assertEvalCredentials(configs[0]);
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Model configuration is invalid.' },
+      { status: 400, headers }
+    );
+  }
+
+  return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {
+    const providers = createEvalProviders(data, candidates[0].bundle, lease.providerRequest(signal));
+    const latestJudgeCheck = await getLatestJudgeCheck(
+      userId,
+      data.promptId,
+      modelIdentity(providers.config.judge)
+    );
+    const plans = new Map(
+      await Promise.all(
+        candidates.map(async (version) => [
+          version.id,
+          planAttemptBackfill(
+            await listAttempts(userId, version.id),
+            devCases,
+            data.runsPerCase,
+            data.fresh,
+            providers.config
+          ),
+        ] as const)
+      )
+    );
     let remainingRuns = Array.from(plans.values()).reduce((sum, plan) => sum + plan.totalRuns, 0);
     const quota: EvaluationQuota = {};
 
@@ -111,7 +150,13 @@ export async function POST(req: NextRequest) {
       const plan = plans.get(version.id);
       if (!plan) throw new Error('Version is outside the planned bisect range.');
       const backfill = await runPlannedVersionAttempts({
-        storage, version, plan, providers, lease, quota, signal,
+        userId,
+        version,
+        plan,
+        providers,
+        lease,
+        quota,
+        signal,
         onAttemptSaved: () => emit({ type: 'attempt', versionNumber: version.versionNumber }),
       });
       remainingRuns -= plan.totalRuns - backfill.remainingRuns;

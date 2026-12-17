@@ -1,15 +1,10 @@
-/**
- * Providers — native fetch-based AIProvider implementations for Groq, OpenRouter, and Ollama.
- *
- * Delegates HTTP execution to `@gfp/core`'s `createOpenAICompatibleProvider` so
- * request shaping, OpenRouter fallbacks, tool-call outputs, token extraction,
- * and timeouts match the web runner.
- */
-
 import {
+  assertProviderApiKey,
   createOpenAICompatibleProvider,
   DEFAULT_AI_TIMEOUT_MS,
   GROQ_URL,
+  normalizeOllamaChatUrl,
+  OPENROUTER_HEADERS,
   OPENROUTER_URL,
   resolveEvalModels,
   type EvalModelConfig,
@@ -21,8 +16,7 @@ import type { GfpConfig } from './config.js';
 
 export type { SupportedProvider };
 
-export const DEFAULT_OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
-export const DEFAULT_OLLAMA_MODEL = 'llama3.2';
+const DEFAULT_OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
 
 export interface ProviderFlags {
   provider?: string;
@@ -33,7 +27,7 @@ export interface ProviderFlags {
   judgeApiKey?: string;
 }
 
-export interface ProviderSpec {
+interface ProviderSpec {
   providerName: SupportedProvider;
   model: string;
   apiKey: string | undefined;
@@ -49,38 +43,41 @@ export interface ResolvedEvalProviders {
   judgeProvider: AIProvider;
 }
 
-export function getEnvApiKeyForProvider(provider: SupportedProvider): string | undefined {
+function getEnvApiKeyForProvider(provider: SupportedProvider): string | undefined {
   if (provider === 'groq') return process.env.GROQ_API_KEY || undefined;
   if (provider === 'openrouter') return process.env.OPENROUTER_API_KEY || undefined;
   return undefined;
 }
 
-export function getApiKeyEnvVarName(provider: SupportedProvider): string | null {
+function getApiKeyEnvVarName(provider: SupportedProvider): string | null {
   if (provider === 'groq') return 'GROQ_API_KEY';
   if (provider === 'openrouter') return 'OPENROUTER_API_KEY';
   return null;
 }
 
-export function getProviderEndpoint(provider: SupportedProvider): string {
+function getProviderEndpoint(provider: SupportedProvider): string {
   if (provider === 'groq') return GROQ_URL;
   if (provider === 'openrouter') return OPENROUTER_URL;
-  const baseUrl = (process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL).replace(/\/+$/, '');
-  const normalizedBase = baseUrl.replace(/\/v1$/i, '');
-  return `${normalizedBase}/v1/chat/completions`;
+  return normalizeOllamaChatUrl(process.env.OLLAMA_BASE_URL, DEFAULT_OLLAMA_BASE_URL);
 }
 
 export function assertProviderCredentials(spec: ProviderSpec, role: 'execution' | 'judge'): void {
   if (!spec.requiresApiKey) return;
-  if (spec.apiKey && spec.apiKey.trim().length > 0) return;
-
   const envVar = getApiKeyEnvVarName(spec.providerName);
-  const flag = role === 'judge' ? '--judge-api-key' : '--api-key';
-  throw new Error(
-    `Missing API key for ${role} provider "${spec.providerName}". Pass ${flag} or set ${envVar}.`
-  );
+  try {
+    assertProviderApiKey(
+      spec.providerName,
+      envVar ? { [envVar]: spec.apiKey } : {}
+    );
+  } catch {
+    const flag = role === 'judge' ? '--judge-api-key' : '--api-key';
+    throw new Error(
+      `Missing API key for ${role} provider "${spec.providerName}". Pass ${flag} or set ${envVar}.`
+    );
+  }
 }
 
-export function createFetchAIProvider(
+function createFetchAIProvider(
   spec: ProviderSpec,
   role: 'execution' | 'judge' = 'execution'
 ): AIProvider {
@@ -91,12 +88,7 @@ export function createFetchAIProvider(
     model: spec.model,
     apiKey: spec.apiKey,
     requiresApiKey: spec.requiresApiKey,
-    headers: isOpenRouter
-      ? {
-          'HTTP-Referer': 'https://gitforprompts.vercel.app',
-          'X-Title': 'Git for Prompts',
-        }
-      : undefined,
+    headers: isOpenRouter ? { ...OPENROUTER_HEADERS } : undefined,
     timeoutMs: DEFAULT_AI_TIMEOUT_MS,
     max429Retries: spec.providerName === 'ollama' ? 0 : 3,
     maxRetryDelayMs: 30_000,
@@ -110,11 +102,6 @@ function nonEmpty(value: string | undefined): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-/**
- * Resolve separate execution and judge providers from CLI flags, environment variables,
- * and config defaults. Judge defaults to execution provider/model only when no
- * separate judge provider or model is configured.
- */
 export function resolveExecAndJudgeProviders(
   options: ProviderFlags = {},
   config: Partial<GfpConfig> = {},

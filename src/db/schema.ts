@@ -10,9 +10,7 @@ import {
   jsonb,
   index,
   uniqueIndex,
-  foreignKey,
 } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
 import type {
   AttemptStatus,
   CompareVerdict,
@@ -21,31 +19,23 @@ import type {
   TestSplit,
 } from '@gfp/core';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// prompts — top-level entity, metadata only. Content lives in versions.
-// ─────────────────────────────────────────────────────────────────────────────
 export const prompts = pgTable(
   'prompts',
   {
     id: uuid('id').defaultRandom().primaryKey(),
     name: varchar('name', { length: 255 }).notNull(),
     description: text('description'),
-    ownerId: varchar('owner_id', { length: 255 }).notNull(), // Clerk userId
-    isPublic: boolean('is_public').default(false).notNull(),
+    ownerId: varchar('owner_id', { length: 255 }).notNull(),
     currentVersionId: uuid('current_version_id'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
   (t) => [
     index('prompts_owner_id_idx').on(t.ownerId),
-    index('prompts_is_public_idx').on(t.isPublic),
     uniqueIndex('prompts_owner_name_unique').on(t.ownerId, t.name),
   ]
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// versions — immutable. Every save = new row. Never edit an existing version.
-// ─────────────────────────────────────────────────────────────────────────────
 export const evaluationLeases = pgTable('evaluation_leases', {
   promptId: uuid('prompt_id').primaryKey().references(() => prompts.id, { onDelete: 'cascade' }),
   token: uuid('token').notNull(),
@@ -60,12 +50,10 @@ export const versions = pgTable(
       .notNull()
       .references(() => prompts.id, { onDelete: 'cascade' }),
     versionNumber: integer('version_number').notNull(),
-    content: text('content').notNull(),
-    bundle: jsonb('bundle').$type<PromptBundle>(),
+    bundle: jsonb('bundle').$type<PromptBundle>().notNull(),
     commitMessage: varchar('commit_message', { length: 500 }),
     createdBy: varchar('created_by', { length: 255 }).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
-    variables: text('variables').array().default([]).notNull(),
   },
   (t) => [
     index('versions_prompt_id_idx').on(t.promptId),
@@ -73,15 +61,6 @@ export const versions = pgTable(
   ]
 );
 
-export const promptsCurrentVersionFk = foreignKey({
-  columns: [prompts.currentVersionId],
-  foreignColumns: [versions.id],
-  name: 'prompts_current_version_id_fk',
-}).onDelete('set null');
-
-// ─────────────────────────────────────────────────────────────────────────────
-// test_cases — what a prompt must do, split into dev or held_out.
-// ─────────────────────────────────────────────────────────────────────────────
 export const testCases = pgTable(
   'test_cases',
   {
@@ -101,9 +80,6 @@ export const testCases = pgTable(
   ]
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// attempts — append-only repeat evaluation attempts (pass | fail | error).
-// ─────────────────────────────────────────────────────────────────────────────
 export const attempts = pgTable(
   'attempts',
   {
@@ -135,9 +111,6 @@ export const attempts = pgTable(
   ]
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// human_labels — human pass/fail labels attached to saved attempts for F3.
-// ─────────────────────────────────────────────────────────────────────────────
 export const humanLabels = pgTable(
   'human_labels',
   {
@@ -151,9 +124,6 @@ export const humanLabels = pgTable(
   (t) => [uniqueIndex('human_labels_attempt_unique').on(t.attemptId)]
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// judge_checks — F3 calibration reports (agreement, Kappa, flip rates).
-// ─────────────────────────────────────────────────────────────────────────────
 export const judgeChecks = pgTable(
   'judge_checks',
   {
@@ -166,7 +136,6 @@ export const judgeChecks = pgTable(
     rawAgreement: doublePrecision('raw_agreement').notNull(),
     cohensKappa: doublePrecision('cohens_kappa').notNull(),
     orderSwapFlipRate: doublePrecision('order_swap_flip_rate').notNull(),
-    repeatFlipRate: doublePrecision('repeat_flip_rate').notNull(),
     tokensIn: integer('tokens_in'),
     tokensOut: integer('tokens_out'),
     durationMs: integer('duration_ms'),
@@ -175,9 +144,6 @@ export const judgeChecks = pgTable(
   (t) => [index('judge_checks_prompt_id_idx').on(t.promptId)]
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// compare_reports — F2 bootstrap comparisons between two versions.
-// ─────────────────────────────────────────────────────────────────────────────
 export const compareReports = pgTable(
   'compare_reports',
   {
@@ -208,9 +174,6 @@ export const compareReports = pgTable(
   (t) => [index('compare_reports_prompt_id_idx').on(t.promptId)]
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// held_out_runs — F5 audit log of held-out evaluations to prevent silent peeking.
-// ─────────────────────────────────────────────────────────────────────────────
 export const heldOutRuns = pgTable(
   'held_out_runs',
   {
@@ -228,53 +191,3 @@ export const heldOutRuns = pgTable(
   },
   (t) => [index('held_out_runs_prompt_id_idx').on(t.promptId)]
 );
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Relations — Drizzle relational query support
-// ─────────────────────────────────────────────────────────────────────────────
-export const promptsRelations = relations(prompts, ({ many }) => ({
-  versions: many(versions),
-  testCases: many(testCases),
-  judgeChecks: many(judgeChecks),
-  compareReports: many(compareReports),
-  heldOutRuns: many(heldOutRuns),
-}));
-
-export const versionsRelations = relations(versions, ({ one, many }) => ({
-  prompt: one(prompts, { fields: [versions.promptId], references: [prompts.id] }),
-  attempts: many(attempts),
-}));
-
-export const testCasesRelations = relations(testCases, ({ one, many }) => ({
-  prompt: one(prompts, { fields: [testCases.promptId], references: [prompts.id] }),
-  attempts: many(attempts),
-}));
-
-export const attemptsRelations = relations(attempts, ({ one }) => ({
-  version: one(versions, { fields: [attempts.versionId], references: [versions.id] }),
-  testCase: one(testCases, { fields: [attempts.testCaseId], references: [testCases.id] }),
-  humanLabel: one(humanLabels, { fields: [attempts.id], references: [humanLabels.attemptId] }),
-}));
-
-export const humanLabelsRelations = relations(humanLabels, ({ one }) => ({
-  attempt: one(attempts, { fields: [humanLabels.attemptId], references: [attempts.id] }),
-}));
-
-export const judgeChecksRelations = relations(judgeChecks, ({ one }) => ({
-  prompt: one(prompts, { fields: [judgeChecks.promptId], references: [prompts.id] }),
-}));
-
-export const compareReportsRelations = relations(compareReports, ({ one }) => ({
-  prompt: one(prompts, { fields: [compareReports.promptId], references: [prompts.id] }),
-  versionA: one(versions, { fields: [compareReports.versionAId], references: [versions.id] }),
-  versionB: one(versions, { fields: [compareReports.versionBId], references: [versions.id] }),
-}));
-
-export const heldOutRunsRelations = relations(heldOutRuns, ({ one }) => ({
-  prompt: one(prompts, { fields: [heldOutRuns.promptId], references: [prompts.id] }),
-  version: one(versions, { fields: [heldOutRuns.versionId], references: [versions.id] }),
-  compareReport: one(compareReports, {
-    fields: [heldOutRuns.compareReportId],
-    references: [compareReports.id],
-  }),
-}));

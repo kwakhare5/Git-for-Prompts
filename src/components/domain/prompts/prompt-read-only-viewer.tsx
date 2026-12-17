@@ -1,31 +1,33 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from 'sonner';
+import type { PromptBundle } from '@gfp/core';
 import { MonacoPromptEditor } from './monaco-prompt-editor';
 
 interface PromptReadOnlyViewerProps {
-  content: string;
-  systemPrompt?: string;
+  bundle: PromptBundle;
   height?: string;
 }
 
 export function PromptReadOnlyViewer({
-  content,
-  systemPrompt,
+  bundle,
   height = '500px',
 }: PromptReadOnlyViewerProps) {
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const systemPrompt = bundle.systemPrompt?.trim() ? bundle.systemPrompt : null;
+  const responseFormatType = bundle.responseFormat?.type ?? 'text';
 
   async function handleCopy() {
-    const textToCopy = systemPrompt ? `${systemPrompt}\n\n---\n\n${content}` : content;
+    const textToCopy = systemPrompt
+      ? `${systemPrompt}\n\n---\n\n${bundle.userTemplate}`
+      : bundle.userTemplate;
     try {
       await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      toast.success('Prompt copied to clipboard');
-      setTimeout(() => setCopied(false), 2000);
+      setCopyStatus('copied');
+      setTimeout(() => setCopyStatus('idle'), 2000);
     } catch {
-      toast.error('Unable to copy to clipboard');
+      setCopyStatus('error');
+      setTimeout(() => setCopyStatus('idle'), 2000);
     }
   }
 
@@ -51,13 +53,22 @@ export function PromptReadOnlyViewer({
             {systemPrompt ? 'User template' : 'Prompt content'}
           </span>
           <div className="flex items-center gap-2">
+            {responseFormatType !== 'text' && (
+              <span className="type-label font-mono text-xs text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-md">
+                {responseFormatType}
+              </span>
+            )}
             <button
               type="button"
               onClick={handleCopy}
               className="type-small text-blue-300 hover:text-blue-200 font-semibold tab-interactive cursor-pointer inline-flex items-center min-h-11 px-2"
               aria-label="Copy prompt to clipboard"
             >
-              {copied ? 'Copied' : 'Copy text'}
+              {copyStatus === 'copied'
+                ? 'Copied'
+                : copyStatus === 'error'
+                  ? 'Copy failed'
+                  : 'Copy text'}
             </button>
             <span className="type-label text-zinc-400 bg-bg-card border border-white/10 px-2 py-0.5 rounded-md">
               read-only
@@ -65,7 +76,7 @@ export function PromptReadOnlyViewer({
           </div>
         </div>
         <div role="region" aria-label="Prompt content (read-only)">
-          <MonacoPromptEditor value={content} height={height} readOnly />
+          <MonacoPromptEditor value={bundle.userTemplate} height={height} readOnly />
         </div>
       </div>
     </div>

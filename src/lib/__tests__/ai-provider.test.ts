@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_AI_TIMEOUT_MS,
   DEFAULT_GROQ_EXECUTION_MODEL,
   DEFAULT_OPENROUTER_EVALUATION_MODEL,
   DEFAULT_OPENROUTER_EXECUTION_MODEL,
   GROQ_URL,
+  OPENROUTER_HEADERS,
   OPENROUTER_URL,
 } from '@gfp/core';
 import {
-  createAIProvider,
+  assertEvalCredentials,
   createEvalProviders,
   resolveEvalProviderConfig,
 } from '../ai-provider';
@@ -30,8 +32,6 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
     delete process.env.EVALUATION_MODEL;
     delete process.env.OLLAMA_BASE_URL;
     delete process.env.OLLAMA_MODEL;
-    delete process.env.OPENROUTER_FALLBACK_EXECUTION_MODELS;
-    delete process.env.OPENROUTER_FALLBACK_EVALUATION_MODELS;
     process.env.GROQ_API_KEY = 'test-groq-key';
     process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
   });
@@ -42,7 +42,7 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
     vi.restoreAllMocks();
   });
 
-  describe('resolveEvalProviderConfig', () => {
+  describe('resolveEvalProviderConfig & assertEvalCredentials', () => {
     it('defaults judge to execution provider/model when no separate evaluation config is set', () => {
       process.env.EXECUTION_PROVIDER = 'openrouter';
       process.env.EXECUTION_MODEL = 'custom/exec-model';
@@ -93,6 +93,19 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
         judge: { provider: 'openrouter', model: 'custom/judge' },
       });
     });
+
+    it('validates provider API keys via assertEvalCredentials', () => {
+      delete process.env.GROQ_API_KEY;
+      const config = resolveEvalProviderConfig({
+        execProvider: 'ollama',
+        execModel: 'llama3.2',
+        judgeProvider: 'groq',
+        judgeModel: DEFAULT_GROQ_EXECUTION_MODEL,
+      });
+
+      expect(() => assertEvalCredentials(config, ['exec'])).not.toThrow();
+      expect(() => assertEvalCredentials(config, ['judge'])).toThrow('GROQ_API_KEY');
+    });
   });
 
   describe('Groq provider', () => {
@@ -106,9 +119,9 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
       );
       vi.stubGlobal('fetch', fetchMock);
 
-      const provider = createAIProvider({
-        provider: 'groq',
-        model: DEFAULT_GROQ_EXECUTION_MODEL,
+      const { execProvider: provider } = createEvalProviders({
+        execProvider: 'groq',
+        execModel: DEFAULT_GROQ_EXECUTION_MODEL,
       });
 
       const res = await provider.generate({
@@ -140,7 +153,10 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
 
     it('throws when GROQ_API_KEY is missing', async () => {
       delete process.env.GROQ_API_KEY;
-      const provider = createAIProvider({ provider: 'groq', model: 'llama-3.3-70b-versatile' });
+      const { execProvider: provider } = createEvalProviders({
+        execProvider: 'groq',
+        execModel: 'llama-3.3-70b-versatile',
+      });
 
       await expect(provider.generate({ userPrompt: 'hi' })).rejects.toThrow(
         'GROQ_API_KEY is not configured'
@@ -148,46 +164,15 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
     });
   });
 
-  describe('OpenRouter provider & fallbacks', () => {
-    it('falls back to OPENROUTER_FALLBACK_EXECUTION_MODELS on 429 or 5xx', async () => {
-      process.env.OPENROUTER_FALLBACK_EXECUTION_MODELS = 'fallback/model-1,fallback/model-2';
-
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValueOnce(jsonResponse({ error: { message: 'rate limited' } }, 429))
-        .mockResolvedValueOnce(jsonResponse({ error: { message: 'upstream error' } }, 503))
-        .mockResolvedValueOnce(
-          jsonResponse({
-            model: 'fallback/model-2',
-            choices: [{ message: { content: 'ok from fallback' } }],
-            usage: { prompt_tokens: 10, completion_tokens: 5 },
-          })
-        );
-      vi.stubGlobal('fetch', fetchMock);
-
-      const provider = createAIProvider({
-        provider: 'openrouter',
-        model: DEFAULT_OPENROUTER_EXECUTION_MODEL,
-        role: 'execution',
-      });
-
-      const res = await provider.generate({ userPrompt: 'hello' });
-      expect(fetchMock).toHaveBeenCalledTimes(3);
-
-      const firstUrl = fetchMock.mock.calls[0][0] as string;
-      expect(firstUrl).toBe(OPENROUTER_URL);
-
-      const thirdBody = JSON.parse(fetchMock.mock.calls[2][1].body as string) as {
-        model: string;
-      };
-      expect(thirdBody.model).toBe('fallback/model-2');
-      expect(res.text).toBe('ok from fallback');
-      expect(res.model).toBe('fallback/model-2');
-    });
-
-    it('keeps the selected model when an evaluation provider fails', async () => {
-      process.env.OPENROUTER_FALLBACK_EXECUTION_MODELS = 'fallback/model-1';
-      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ error: { message: 'upstream error' } }, 503));
+  describe('OpenRouter provider', () => {
+    it('sends OpenRouter headers and keeps the selected model without fallback', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(
+        jsonResponse({
+          model: 'selected/model',
+          choices: [{ message: { content: 'ok' } }],
+          usage: { prompt_tokens: 10, completion_tokens: 5 },
+        })
+      );
       vi.stubGlobal('fetch', fetchMock);
 
       const { execProvider } = createEvalProviders({
@@ -195,19 +180,41 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
         execModel: 'selected/model',
       });
 
-      await expect(execProvider.generate({ userPrompt: 'hello' })).rejects.toThrow(/selected\/model/);
+      const res = await execProvider.generate({ userPrompt: 'hello' });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe(OPENROUTER_URL);
+      expect(init.headers).toMatchObject(OPENROUTER_HEADERS);
+      expect(res.text).toBe('ok');
+      expect(res.model).toBe('selected/model');
+    });
+
+    it('does not fall back when the pinned OpenRouter model fails with 503', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(jsonResponse({ error: { message: 'upstream error' } }, 503));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { execProvider } = createEvalProviders({
+        execProvider: 'openrouter',
+        execModel: 'selected/model',
+      });
+
+      await expect(execProvider.generate({ userPrompt: 'hello' })).rejects.toThrow(
+        /selected\/model/
+      );
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it('does not retry fallbacks on non-retryable 400 error', async () => {
+    it('does not retry on non-retryable 400 error', async () => {
       const fetchMock = vi
         .fn()
         .mockResolvedValueOnce(jsonResponse({ error: { message: 'bad request' } }, 400));
       vi.stubGlobal('fetch', fetchMock);
 
-      const provider = createAIProvider({
-        provider: 'openrouter',
-        model: DEFAULT_OPENROUTER_EXECUTION_MODEL,
+      const { execProvider: provider } = createEvalProviders({
+        execProvider: 'openrouter',
+        execModel: DEFAULT_OPENROUTER_EXECUTION_MODEL,
       });
 
       await expect(provider.generate({ userPrompt: 'hello' })).rejects.toThrow(
@@ -228,7 +235,7 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
       );
       vi.stubGlobal('fetch', fetchMock);
 
-      const { execProvider, judgeProvider, config } = createEvalProviders({
+      const { execProvider, config } = createEvalProviders({
         execProvider: 'ollama',
         execModel: 'llama3.2',
         judgeProvider: 'groq',
@@ -244,33 +251,38 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
       expect(res.text).toBe('local output');
       expect(res.tokensIn).toBeNull();
       expect(res.tokensOut).toBeNull();
-      expect(judgeProvider).toBeDefined();
     });
   });
 
   describe('Errors and timeouts', () => {
     it('throws timeout error when fetch aborts', async () => {
-      const fetchMock = vi.fn().mockImplementation(
-        (_url: string, init?: RequestInit) =>
-          new Promise((_resolve, reject) => {
-            init?.signal?.addEventListener('abort', () => {
-              const err = new Error('The operation was aborted');
-              err.name = 'AbortError';
-              reject(err);
-            });
-          })
-      );
-      vi.stubGlobal('fetch', fetchMock);
+      vi.useFakeTimers();
+      try {
+        const fetchMock = vi.fn().mockImplementation(
+          (_url: string, init?: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () => {
+                const err = new Error('The operation was aborted');
+                err.name = 'AbortError';
+                reject(err);
+              });
+            })
+        );
+        vi.stubGlobal('fetch', fetchMock);
 
-      const provider = createAIProvider({
-        provider: 'groq',
-        model: 'llama-3.3-70b-versatile',
-        timeoutMs: 15,
-      });
+        const { execProvider } = createEvalProviders({
+          execProvider: 'groq',
+          execModel: 'llama-3.3-70b-versatile',
+        });
 
-      await expect(provider.generate({ userPrompt: 'slow' })).rejects.toThrow(
-        'groq request timed out after 15ms'
-      );
+        const expectation = expect(execProvider.generate({ userPrompt: 'slow' })).rejects.toThrow(
+          `groq request timed out after ${DEFAULT_AI_TIMEOUT_MS}ms`
+        );
+        await vi.advanceTimersByTimeAsync(DEFAULT_AI_TIMEOUT_MS);
+        await expectation;
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('throws when provider returns payload without message content', async () => {
@@ -282,9 +294,9 @@ describe('AI Provider & Exec/Judge Config Separation', () => {
       );
       vi.stubGlobal('fetch', fetchMock);
 
-      const provider = createAIProvider({
-        provider: 'groq',
-        model: 'llama-3.3-70b-versatile',
+      const { execProvider: provider } = createEvalProviders({
+        execProvider: 'groq',
+        execModel: 'llama-3.3-70b-versatile',
       });
 
       await expect(provider.generate({ userPrompt: 'hello' })).rejects.toThrow(

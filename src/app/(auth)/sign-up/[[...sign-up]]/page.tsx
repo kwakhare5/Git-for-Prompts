@@ -1,16 +1,20 @@
 import Link from 'next/link';
-import { ClerkAuthPanel } from '@/components/auth/clerk-auth-panel';
-import { LocalAuthFallback } from '@/components/auth/local-auth-fallback';
+import { SignUp } from '@clerk/nextjs';
 import { AuthCardShell } from '@/components/auth/auth-card-shell';
-import { getAuthUserId } from '@/lib/auth';
+import { getAuthUserId, isClerkConfigured } from '@/lib/auth';
+import { clerkAppearance } from '@/lib/clerk-appearance';
 
 export const metadata = { title: 'Get Started' };
 
-const hasClerkKeys = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
-
 export default async function SignUpPage() {
-  if (!hasClerkKeys) {
-    return <LocalAuthFallback mode="sign-up" />;
+  if (!isClerkConfigured()) {
+    return (
+      <AuthCardShell heading="Local dev mode" subtitle="Local dev mode — Clerk keys not configured">
+        <Link href="/dashboard" className="btn-primary w-full">
+          Open studio
+        </Link>
+      </AuthCardShell>
+    );
   }
 
   const userId = await getAuthUserId();
@@ -27,5 +31,13 @@ export default async function SignUpPage() {
     );
   }
 
-  return <ClerkAuthPanel mode="sign-up" />;
+  return (
+    <SignUp
+      appearance={clerkAppearance}
+      routing="path"
+      path="/sign-up"
+      signInUrl="/sign-in"
+      fallbackRedirectUrl="/dashboard"
+    />
+  );
 }

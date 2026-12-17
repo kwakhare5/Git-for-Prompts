@@ -44,9 +44,6 @@ describe('Test-Case Server Actions Integration Tests (Real DB)', () => {
   };
 
   beforeAll(async () => {
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
-
     const dbModule = await import('@/db');
     const schemaModule = await import('@/db/schema');
     const testCasesModule = await import('../test-cases');
@@ -212,12 +209,10 @@ describe('Test-Case Server Actions Integration Tests (Real DB)', () => {
         .sort();
       expect(firstHeldOutIds).toHaveLength(2);
 
-      // Re-splitting without force is rejected
       await expect(splitTestCases({ promptId: userPromptId, seed: 42 })).rejects.toThrow(
         'Test cases have already been split'
       );
 
-      // Re-splitting with force and same seed is deterministic
       const forceResult = await splitTestCases({
         promptId: userPromptId,
         seed: 42,
@@ -235,7 +230,6 @@ describe('Test-Case Server Actions Integration Tests (Real DB)', () => {
         .sort();
       expect(secondHeldOutIds).toEqual(firstHeldOutIds);
 
-      // New cases added after split default to dev (F5)
       const postSplitCase = await createTestCase({
         promptId: userPromptId,
         name: 'Post-split case',
@@ -244,7 +238,6 @@ describe('Test-Case Server Actions Integration Tests (Real DB)', () => {
       });
       expect(postSplitCase.split).toBe('dev');
 
-      // Delete owned test case
       const deleted = await deleteTestCase({ testCaseId: postSplitCase.id });
       expect(deleted).toEqual({ success: true });
     });

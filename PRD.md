@@ -1,50 +1,47 @@
-# Git for Prompts v1 — Product Requirements
+# Git for Prompts v1 product requirements
 
-## What this is
-A version control and evaluation tool for single-turn AI prompts across a local-first CLI (`gitforprompts`) and a Clerk + PostgreSQL web studio. Every edit snapshots prompt text and model settings together, repeats test cases to surface variance, compares versions with paired bootstrap confidence intervals, checks judge quality on labelled outputs, and bisects regressions.
+Git for Prompts is a version control and evaluation tool for single-turn AI prompts. It runs as a local-first CLI (`gitforprompts`) and a Clerk-authenticated Next.js + PostgreSQL web studio. Every edit snapshots prompt text, model parameters, and output format together, repeats test cases to expose variance, compares versions with bootstrap confidence intervals, checks judge quality against labelled outputs, and bisects regressions.
 
----
-
-## Six Kept Domains
+## Six core domains
 
 ### 1. Versioning with word-level diff
-Immutable numbered prompt snapshots (`versions`) paired with word-level and field-by-field diffs.
-- **Inputs:** system prompt, user template, detected `{{variables}}`, model settings (`provider`, `model`, `temperature`, `topP`, `maxTokens`), tools, response format, and commit message.
-- **Outputs:** append-only snapshot row and side-by-side/word-level diff (`@gfp/core` `diffBundles`, `diffVersions`, `diffWords`).
+Every save creates an immutable numbered snapshot (`versions`) paired with field-by-field and word-level diffs.
+- Inputs include system prompt, user template, model settings (`provider`, `model`, `temperature`, `topP`, `maxTokens`), response format (`text`, `json_object`, `json_schema`), and an optional commit message.
+- Outputs are an append-only `versions` row and a diff produced by `diffBundles` and `diffWords` in `@gfp/core`.
 
-### 2. Evaluation runs & statistical comparison
-Repeat-N execution and paired bootstrap A/B comparison across `dev` and `held_out` test splits.
-- **Repeat-N & error isolation:** Executes each case `N` times with a separate judge model. Timeouts, `429` rate limits, malformed judge JSON, Zod failures, and mismatched model identities are logged as `error` and excluded from pass rates; `>10%` errors mark a run or comparison `UNRELIABLE`.
-- **Paired bootstrap compare:** 2,000 case-level resamples (`95%` CI) returning `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`, enforcing a coverage floor of at least 10 paired cases and 90% of selected cases.
-- **Held-out split policy (warn + log):** Cases default to `dev`; `split` assigns 50/50 `dev` / `held_out`. Running `held_out` logs an entry in `held_out_runs`, and repeated held-out evaluations surface a caution banner in the studio and CLI.
+### 2. Evaluation runs and statistical comparison
+Test suites are split into `dev` and `held_out` sets, evaluated with repeat runs, and compared with paired bootstrap resampling.
+- Repeat-N runs execute each case `N` times and grade answers with a separate judge model. Timeouts, HTTP `429` limits, malformed judge JSON, Zod validation failures, and unexpected model names are stored as `error` and excluded from pass rates. Runs above 10% errors are marked `UNRELIABLE`.
+- Paired bootstrap comparisons run 2,000 case-level resamples (`95%` confidence interval) and return `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`. A decisive verdict requires at least 10 paired cases and 90% coverage of selected cases.
+- New test cases start in `dev`. Running `split` assigns half to `held_out`, and running a `held_out` check writes an entry to `held_out_runs` and triggers a caution banner on repeat runs.
 
 ### 3. Judge quality on labelled outputs
-Measures judge calibration against blind-labelled saved outputs (`pass` / `fail` / `skip`).
-- **Metrics:** Raw agreement, Cohen's kappa (`κ`, flagging weak judges below `0.40` with `weak_judge_warning`), and order-swap flip rate (`evaluateJudgeCalibrationItem` in normal and swapped order).
+Judges are calibrated against blind-labelled saved outputs (`pass`, `fail`, or `skip`).
+- `judge-check` grades each labelled output in normal and swapped criteria/output order (`evaluateJudgeCalibrationItem`).
+- Reports record raw agreement, Cohen's kappa (flagging judges below `0.40` with `weak_judge_warning`), and order-swap flip rate.
 
-### 4. Debugging & bisect
-Binary-search regression bisect (`bisect`) over `dev` version history.
-- Pairs each step with a bootstrap comparison and word-level diff, and stops cleanly when a comparison returns `CAN'T TELL` or `UNRELIABLE`.
+### 4. Debugging and bisect
+`bisect` runs binary search over `dev` version history using paired bootstrap comparisons.
+- It stops when a step returns `CAN'T TELL` or `UNRELIABLE` and prints the word-level diff of the culprit edit when a regression is isolated.
 
-### 5. Cost & latency tracking
-Execution and judge token counts (`tokensIn`, `tokensOut`) plus elapsed duration (`durationMs`) are recorded per attempt and summed across runs, compares, bisect steps, and judge checks.
+### 5. Cost and latency tracking
+Execution and judge token counts (`tokensIn`, `tokensOut`) plus elapsed duration (`durationMs`) are stored on every attempt and summed across evaluation runs, version comparisons, bisect steps, and judge checks.
 
-### 6. Grocer router proof (`studies/grocer`)
-40-case, 10-version (`v1`–`v10`, `v9` planted regression) grocery capability router benchmark split 50/50 (`20 dev` / `20 held_out`, `--seed 42`).
+### 6. Grocer router case study (`studies/grocer`)
+One end-to-end case study on a grocery capability router prompt with 100 cases (expanded from the initial 40-case split to 50 `dev` and 50 `held_out` with `--seed 42`) and 10 real prompt commits (`v1` through `v10`, with a planted regression in `v9`).
 
----
+## Surfaces and storage
 
-## Surfaces & Storage
-- **Local-first CLI (`packages/cli`):** Stores versions, test cases, attempts, and labelled outputs in `.gitforprompts/bundles.db` via WebAssembly SQLite (`sql.js`) with a single-writer project lock.
-- **Web Studio (`src/`):** Next.js 16 App Router workspace backed by PostgreSQL + Drizzle ORM, Clerk auth, Monaco editor, and streaming NDJSON eval endpoints (`/api/evals/run`, `/api/evals/compare`, `/api/evals/judge-check`, `/api/evals/bisect`) guarded by per-prompt `evaluation_leases`.
+- The local CLI (`packages/cli`) stores prompts, versions, test cases, attempts, and labelled outputs in `.gitforprompts/bundles.db` using `sql.js` SQLite and a single-writer project lock.
+- The web studio (`src/`) uses Next.js 16 App Router, PostgreSQL with Drizzle ORM (`src/db/queries.ts`), Clerk authentication, Monaco Editor, and streaming NDJSON routes (`/api/evals/run`, `/api/evals/compare`, `/api/evals/judge-check`, `/api/evals/bisect`) guarded by per-prompt `evaluation_leases`.
 
----
+## Study status and phases
 
-## Study Status & Phases
-- **Phase 1 (Complete):** Core versioning, repeat-N, bootstrap compare, judge calibration on labelled outputs, regression bisect, cost/latency tracking, and initial recorded Grocer runs (`v1`, `v8`, `v9`, `bisect v1..v9`, `v8` held-out, 20 blind-labelled outputs, and 10-case smoke check in [docs/f8-study.md](docs/f8-study.md)).
-- **Phase 2 (Next):** Complete the full 40-case / 10-version (`v1`–`v10`) Grocer evaluation sweep, run a paired held-out comparison, and collect 40 self-labelled outputs for final judge calibration.
+- Phase 1 (complete): Core versioning, repeat-N runs, bootstrap compare, judge calibration on labelled outputs, regression bisect, cost and latency tracking, and initial recorded Grocer runs (`v1`, `v8`, `v9`, `bisect v1..v9`, `v8` held-out, 20 blind-labelled outputs, and 10-case smoke check in [docs/f8-study.md](docs/f8-study.md)).
+- Phase 2 (next): Evaluate `v1` through `v10` on the expanded 100-case dataset, run a paired `held_out` comparison, and collect 40 self-labelled outputs for judge calibration.
 
-## Excluded Scope
-- Hosted REST API, API key management, and CLI cloud sync.
-- Plain repeat flip check in judge calibration.
+## Excluded scope
+
+- Hosted REST API, API keys, and CLI cloud sync.
+- Plain-repeat judge flip checks.
 - Secondary complaint-triage benchmark.

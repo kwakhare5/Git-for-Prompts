@@ -1,5 +1,12 @@
+import {
+  listAttempts,
+  listHeldOutRuns,
+  listHumanLabelsForPrompt,
+  listJudgeChecks,
+  listTestCases,
+  listVersions,
+} from '@/db/queries';
 import { resolveEvalProviderConfig } from '@/lib/ai-provider';
-import { createPostgresStorage } from '@/lib/db-storage';
 import { loadPromptPageWithUser, promptPageMetadata } from '@/lib/prompt-page';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
 import {
@@ -32,13 +39,12 @@ export default async function PromptJudgeCheckPage({
   if (!loaded) return null;
   const { prompt, userId } = loaded;
 
-  const storage = createPostgresStorage(userId);
   const [versions, testCases, humanLabels, judgeChecks, heldOutRuns] = await Promise.all([
-    storage.listVersions(id),
-    storage.listTestCases(id),
-    storage.listHumanLabelsForPrompt(id),
-    storage.listJudgeChecks(id),
-    storage.listHeldOutRuns(id),
+    listVersions(userId, id),
+    listTestCases(userId, id),
+    listHumanLabelsForPrompt(userId, id),
+    listJudgeChecks(userId, id),
+    listHeldOutRuns(userId, id),
   ]);
 
   const caseById = new Map(testCases.map((tc) => [tc.id, tc]));
@@ -47,7 +53,7 @@ export default async function PromptJudgeCheckPage({
     versionNumberById[v.id] = v.versionNumber;
   }
 
-  const attemptLists = await Promise.all(versions.map((v) => storage.listAttempts(v.id)));
+  const attemptLists = await Promise.all(versions.map((v) => listAttempts(userId, v.id)));
   const labelableAttempts: { item: LabelableAttemptItem; createdAt: string }[] = [];
 
   versions.forEach((version, idx) => {
@@ -71,9 +77,7 @@ export default async function PromptJudgeCheckPage({
     }
   });
 
-  labelableAttempts.sort(
-    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
-  );
+  labelableAttempts.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
   const defaultProviders = resolveEvalProviderConfig();
 

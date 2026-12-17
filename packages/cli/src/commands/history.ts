@@ -1,7 +1,4 @@
-/**
- * gitforprompts history — Show version history for a prompt.
- */
-
+import { extractBundleVariables } from '@gfp/core';
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
 
@@ -33,9 +30,10 @@ export async function cmdHistory(name: string): Promise<void> {
 
     for (const v of versions) {
       const current = v.id === prompt.currentVersionId ? ' \x1b[32m← current\x1b[0m' : '';
-      const model = v.bundle ? `\x1b[36m${v.bundle.modelConfig.provider}/${v.bundle.modelConfig.model}\x1b[0m` : '\x1b[90mtext-only\x1b[0m';
+      const model = `\x1b[36m${v.bundle.modelConfig.provider}/${v.bundle.modelConfig.model}\x1b[0m`;
       const msg = v.commitMessage ? ` — ${v.commitMessage}` : '';
-      const vars = v.variables.length > 0 ? ` [${v.variables.map(v => `{{${v}}}`).join(', ')}]` : '';
+      const variables = extractBundleVariables(v.bundle);
+      const vars = variables.length > 0 ? ` [${variables.map(name => `{{${name}}}`).join(', ')}]` : '';
 
       console.log(`  \x1b[33mv${v.versionNumber}\x1b[0m  ${v.createdAt}  ${model}${msg}${vars}${current}`);
     }

@@ -87,30 +87,44 @@ function loadCredentials() {
   return null;
 }
 
-/** Custom Clerk sign-in flow matching e2e/auth-helper.ts (OTP 424242 for +clerk_test). */
+/** Prebuilt Clerk <SignIn /> flow matching e2e/auth-helper.ts (OTP 424242 for +clerk_test). */
 async function signIn(page, base, credentials) {
   await page.goto(`${base}/sign-in`);
 
-  const emailField = page.getByLabel(/^email$/i);
-  await emailField.waitFor({ state: 'visible', timeout: 20_000 });
-  await emailField.fill(credentials.email);
+  const identifierField = page
+    .locator('input[name="identifier"]')
+    .or(page.getByLabel(/email/i))
+    .first();
+  await identifierField.waitFor({ state: 'visible', timeout: 20_000 });
+  await identifierField.fill(credentials.email);
 
-  const passwordField = page.getByLabel(/^password$/i);
-  await passwordField.waitFor({ state: 'visible', timeout: 10_000 });
+  const passwordField = page
+    .locator('input[name="password"]')
+    .or(page.getByLabel(/^password$/i))
+    .first();
+  if (!(await passwordField.isVisible())) {
+    await page.getByRole('button', { name: /^continue$/i }).click();
+    await passwordField.waitFor({ state: 'visible', timeout: 15_000 });
+  }
   await passwordField.fill(credentials.password);
 
-  await page.getByRole('button', { name: /^sign in$/i }).click();
+  await page.getByRole('button', { name: /^(continue|sign in)$/i }).first().click();
 
-  const codeField = page.getByLabel(/verification code/i);
+  const otpField = page
+    .locator('input[autocomplete="one-time-code"], input[name="code"], input[aria-label*="verification code" i]')
+    .first();
   await Promise.race([
     page.waitForURL((url) => url.pathname.startsWith('/dashboard'), { timeout: 20_000 }),
-    codeField.waitFor({ state: 'visible', timeout: 20_000 }),
+    otpField.waitFor({ state: 'visible', timeout: 20_000 }),
   ]);
 
-  if (await codeField.isVisible()) {
-    await page.waitForTimeout(1500);
-    await codeField.fill('424242');
-    await page.getByRole('button', { name: /^verify$/i }).click();
+  if (await otpField.isVisible()) {
+    await page.waitForTimeout(1000);
+    await otpField.fill('424242');
+    const verifyButton = page.getByRole('button', { name: /^(continue|verify)$/i }).first();
+    if (await verifyButton.isVisible().catch(() => false)) {
+      await verifyButton.click().catch(() => {});
+    }
     await page.waitForURL((url) => url.pathname.startsWith('/dashboard'), { timeout: 20_000 });
   }
 

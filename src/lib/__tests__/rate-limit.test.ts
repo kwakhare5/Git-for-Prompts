@@ -1,123 +1,59 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { checkRateLimit, inProcessCounts } from '../rate-limit';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkEvalRateLimit, getRateLimitHeaders } from '../rate-limit';
 
-describe('Rate Limiting & Deterministic Map Eviction', () => {
-  const originalEnv = process.env;
-
+describe('Evaluation Sliding-Window Rate Limiter', () => {
   beforeEach(() => {
-    vi.resetModules();
-    inProcessCounts.clear();
-    process.env = { ...originalEnv };
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
   });
 
   afterEach(() => {
-    process.env = originalEnv;
-    inProcessCounts.clear();
+    vi.useRealTimers();
   });
 
-  it('enforces standard rate limit (60 req/min)', async () => {
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
-
-    const key = 'api:standard_test_ip';
-    for (let i = 1; i <= 60; i++) {
-      const res = await checkRateLimit(key);
-      expect(res.success).toBe(true);
-      expect(res.remaining).toBe(60 - i);
-    }
-
-    const overflowRes = await checkRateLimit(key);
-    expect(overflowRes.success).toBe(false);
-    expect(overflowRes.remaining).toBe(0);
-  });
-
-  it('enforces expensive operation rate limit (20 req/min)', async () => {
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
-
-    const key = 'expensive:key_exp_test';
+  it('enforces 20 requests per minute per user and emits RFC rate-limit headers', () => {
+    const userId = `rl_user_${Math.random()}`;
     for (let i = 1; i <= 20; i++) {
-      const res = await checkRateLimit(key);
+      const res = checkEvalRateLimit(userId);
       expect(res.success).toBe(true);
+      expect(res.limit).toBe(20);
       expect(res.remaining).toBe(20 - i);
     }
 
-    const overflowRes = await checkRateLimit(key);
-    expect(overflowRes.success).toBe(false);
-    expect(overflowRes.remaining).toBe(0);
+    const blocked = checkEvalRateLimit(userId);
+    expect(blocked.success).toBe(false);
+    expect(blocked.remaining).toBe(0);
+
+    const headers = getRateLimitHeaders(blocked);
+    expect(headers['RateLimit-Limit']).toBe('20');
+    expect(headers['RateLimit-Remaining']).toBe('0');
+    expect(Number(headers['Retry-After'])).toBeGreaterThanOrEqual(1);
   });
 
-  it('maintains strict quota separation between standard and expensive limiters', async () => {
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  it('isolates quotas across different users', () => {
+    const userA = `rl_user_a_${Math.random()}`;
+    const userB = `rl_user_b_${Math.random()}`;
 
-    const stdKey = 'api:sep_user_1';
-    const expKey = 'expensive:sep_user_1';
-
-    // Exhaust standard quota completely
-    for (let i = 0; i < 60; i++) {
-      await checkRateLimit(stdKey);
+    for (let i = 0; i < 20; i++) {
+      expect(checkEvalRateLimit(userA).success).toBe(true);
     }
+    expect(checkEvalRateLimit(userA).success).toBe(false);
 
-    const stdBlocked = await checkRateLimit(stdKey);
-    expect(stdBlocked.success).toBe(false);
-
-    // Expensive quota remains fully available
-    const expRes = await checkRateLimit(expKey);
-    expect(expRes.success).toBe(true);
-    expect(expRes.remaining).toBe(19);
+    const userBRes = checkEvalRateLimit(userB);
+    expect(userBRes.success).toBe(true);
+    expect(userBRes.remaining).toBe(19);
   });
 
-  it('enforces fail-closed for expensive operations and local fallback for cheap reads during Redis outage', async () => {
-    process.env.UPSTASH_REDIS_REST_URL = 'https://fake-upstash-url.upstash.io';
-    process.env.UPSTASH_REDIS_REST_TOKEN = 'fake-token';
-
-    vi.doMock('@upstash/ratelimit', () => ({
-      Ratelimit: {
-        slidingWindow: vi.fn(),
-      },
-    }));
-    vi.doMock('@upstash/redis', () => ({
-      Redis: {
-        fromEnv: () => {
-          throw new Error('Redis connection timed out');
-        },
-      },
-    }));
-
-    const { checkRateLimit: checkRateLimitMocked } = await import('../rate-limit');
-
-    const cheapRes = await checkRateLimitMocked('api:127.0.0.1');
-    expect(cheapRes.success).toBe(true);
-
-    const expensiveRes = await checkRateLimitMocked('expensive:key_123');
-    expect(expensiveRes.success).toBe(false);
-    expect(expensiveRes.remaining).toBe(0);
-  });
-
-  it('performs deterministic eviction of expired entries when map size exceeds threshold', async () => {
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
-
-    const now = Date.now();
-
-    // Insert 300 expired entries
-    for (let i = 0; i < 300; i++) {
-      inProcessCounts.set(`expired_${i}`, { count: 5, resetAt: now - 1000 });
+  it('slides the window and allows requests again after 60 seconds', () => {
+    const userId = `rl_slide_${Math.random()}`;
+    for (let i = 0; i < 20; i++) {
+      checkEvalRateLimit(userId);
     }
+    expect(checkEvalRateLimit(userId).success).toBe(false);
 
-    // Insert 201 active entries
-    for (let i = 0; i < 201; i++) {
-      inProcessCounts.set(`active_${i}`, { count: 1, resetAt: now + 60_000 });
-    }
-
-    expect(inProcessCounts.size).toBe(501);
-
-    const triggerRes = await checkRateLimit('api:eviction_trigger');
-    expect(triggerRes.success).toBe(true);
-
-    expect(inProcessCounts.size).toBe(202);
-    expect(inProcessCounts.has('expired_0')).toBe(false);
-    expect(inProcessCounts.has('active_0')).toBe(true);
+    vi.advanceTimersByTime(60_001);
+    const recovered = checkEvalRateLimit(userId);
+    expect(recovered.success).toBe(true);
+    expect(recovered.remaining).toBe(19);
   });
 });

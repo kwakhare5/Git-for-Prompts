@@ -1,10 +1,3 @@
-/**
- * gitforprompts list — Show all locally saved prompt bundles.
- *
- * Usage:
- *   gitforprompts list
- */
-
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
 

@@ -8,7 +8,6 @@ function makeVersion(versionNumber: number, systemPrompt: string): Version {
     id: `ver-${versionNumber}`,
     promptId: 'prompt-1',
     versionNumber,
-    content: systemPrompt,
     bundle: {
       systemPrompt,
       userTemplate: 'Parse order: {{input}}',
@@ -19,7 +18,6 @@ function makeVersion(versionNumber: number, systemPrompt: string): Version {
       },
     },
     commitMessage: `v${versionNumber}`,
-    variables: ['input'],
     createdBy: 'user-1',
     createdAt: `2026-12-0${versionNumber}T00:00:00.000Z`,
   };
@@ -192,7 +190,6 @@ describe('@gfp/core Bisect Engine', () => {
         makeVersion(i + 1, `Prompt version ${i + 1}`)
       );
 
-      // Gradual slide: drops 2 cases (5pp) per version from 36/40 (90%) down to 22/40 (55%).
       const attemptsByVersion = new Map<string, Attempt[]>();
       versions.forEach((v, idx) => {
         attemptsByVersion.set(v.id, buildAttemptsForPassCount(v.id, cases, 36 - idx * 2, 5));
@@ -218,7 +215,28 @@ describe('@gfp/core Bisect Engine', () => {
       expect(result.steps.at(-1)?.result.verdict).toBe('CANT_TELL');
     });
 
-    it('stops at the first CANT_TELL even if the other midpoint comparison would report WORSE', async () => {
+    it('isolates the regression when earlier versions are a flat plateau (CANT_TELL) before the drop', async () => {
+      const versions = Array.from({ length: 8 }, (_, i) =>
+        makeVersion(i + 1, `Prompt v${i + 1}`)
+      );
+
+      const result = await bisectVersions({
+        versions,
+        goodVersionNumber: 1,
+        badVersionNumber: 8,
+        compareVersions: async (a, b) => {
+          const drop = a.versionNumber <= 5 && b.versionNumber >= 6 ? 'WORSE' : 'CANT_TELL';
+          return makeCompareStub(a, b, drop);
+        },
+      });
+
+      expect(result.status).toBe('found');
+      if (result.status !== 'found') return;
+      expect(result.prevVersion.versionNumber).toBe(5);
+      expect(result.culpritVersion.versionNumber).toBe(6);
+    });
+
+    it('stops with stopped_cant_tell when neither midpoint half reports WORSE', async () => {
       const versions = Array.from({ length: 8 }, (_, i) =>
         makeVersion(i + 1, `Prompt v${i + 1}`)
       );
@@ -231,14 +249,14 @@ describe('@gfp/core Bisect Engine', () => {
           if (a.versionNumber === 1 && b.versionNumber === 8) {
             return makeCompareStub(a, b, 'WORSE');
           }
-          return makeCompareStub(a, b, a.versionNumber === 1 ? 'CANT_TELL' : 'WORSE');
+          return makeCompareStub(a, b, 'CANT_TELL');
         },
       });
 
       expect(result.status).toBe('stopped_cant_tell');
       if (result.status !== 'stopped_cant_tell') return;
-      expect(result.stoppedAtVersion.versionNumber).toBe(4);
-      expect(result.steps).toHaveLength(2);
+      expect(result.stoppedAtVersion.versionNumber).toBe(8);
+      expect(result.steps).toHaveLength(3);
     });
 
     it('stops cleanly with stopped_cant_tell if initial (good, bad) pair is CANT_TELL', async () => {

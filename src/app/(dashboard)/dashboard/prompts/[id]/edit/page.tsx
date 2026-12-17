@@ -1,11 +1,8 @@
-import { db } from '@/db';
-import { versions } from '@/db/schema';
-import { desc, eq } from 'drizzle-orm';
+import type { Metadata } from 'next';
+import { getLatestVersion } from '@/db/queries';
 import { PromptEditor } from '@/components/domain/prompts/prompt-editor';
 import { PromptStudioHeader } from '@/components/domain/evals/prompt-studio-header';
-import { getTestCaseCount, loadPromptPage, promptPageMetadata } from '@/lib/prompt-page';
-import type { Metadata } from 'next';
-import type { PromptBundle } from '@gfp/core';
+import { getTestCaseCount, loadPromptPageWithUser, promptPageMetadata } from '@/lib/prompt-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,20 +25,14 @@ export default async function EditPromptPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const prompt = await loadPromptPage(id);
-  if (!prompt) return null;
+  const loaded = await loadPromptPageWithUser(id);
+  if (!loaded) return null;
+  const { prompt, userId } = loaded;
 
-  const [[latestVersion], testCaseCount] = await Promise.all([
-    db
-      .select()
-      .from(versions)
-      .where(eq(versions.promptId, id))
-      .orderBy(desc(versions.versionNumber))
-      .limit(1),
+  const [latestVersion, testCaseCount] = await Promise.all([
+    getLatestVersion(userId, id),
     getTestCaseCount(id),
   ]);
-
-  const initialContent = latestVersion?.content ?? '';
 
   return (
     <div className="space-y-6 font-sans">
@@ -60,8 +51,7 @@ export default async function EditPromptPage({
 
       <PromptEditor
         promptId={id}
-        initialContent={initialContent}
-        initialBundle={(latestVersion?.bundle as PromptBundle) ?? null}
+        initialBundle={latestVersion?.bundle ?? null}
       />
     </div>
   );

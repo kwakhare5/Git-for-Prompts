@@ -1,12 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import type { Version } from '@gfp/core';
 import { formatVersionLabel } from '@/lib/format-version-label';
 import { ChevronDown } from 'lucide-react';
-import type { InferSelectModel } from 'drizzle-orm';
-import type { versions } from '@/db/schema';
-
-type Version = InferSelectModel<typeof versions>;
 
 interface DiffVersionSelectorProps {
   promptId: string;

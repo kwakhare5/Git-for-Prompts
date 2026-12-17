@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { CreatePromptForm } from "@/components/domain/prompts/create-prompt-form";
 
 export const dynamic = 'force-dynamic';
@@ -11,9 +12,9 @@ export default function NewPromptPage() {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/dashboard"
-            className="type-label text-zinc-400 hover:text-zinc-100 transition-colors shrink-0 inline-flex items-center gap-1 min-h-11 md:min-h-8"
+            className="type-label text-zinc-400 hover:text-zinc-100 transition-colors shrink-0 inline-flex items-center gap-1.5 min-h-11 md:min-h-8"
           >
-            <span>←</span>
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
             <span>Back to prompts</span>
           </Link>
           <div className="h-4 w-px bg-zinc-800 shrink-0" aria-hidden="true" />
@@ -36,7 +37,7 @@ export default function NewPromptPage() {
             </p>
             <ul className="list-disc pl-4 text-zinc-300 space-y-1 type-small font-sans">
               <li>System and user prompt text</li>
-              <li>Model settings (model, temperature, max tokens)</li>
+              <li>Model settings (provider, model, temperature, max tokens, response format)</li>
               <li>Template placeholders (<code className="font-mono text-xs text-zinc-200">{'{{name}}'}</code>)</li>
               <li>Test cases and repeat-run scores</li>
             </ul>

@@ -198,5 +198,305 @@
     "name": "40-checkout-checkout-now",
     "inputText": "Basket now: empty\n\nLatest customer message:\ncheckout now",
     "expectedCriteria": "The JSON output must set \"capability\" to \"checkout\" (money capability to place the order or checkout). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "41-reorder-my-regular-items",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nsend my regular items",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (rebuild basket from usual items, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "42-reorder-do-the-usual",
+    "inputText": "Basket now: empty\n\nLatest customer message:\ndo the usual",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (repeat usual items, NOT chat or add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "43-reorder-wahi-purana-order-bhej-do",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nwahi purana order bhej do",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (Hinglish request to repeat the past order, NOT order_history or add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "44-reorder-same-items-as-friday",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nsame items as Friday please",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (repeat a past order, NOT order_history or add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "45-reorder-weekly-groceries-again",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nget me my weekly groceries again",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (rebuild basket from usual weekly order, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "46-reorder-repeat-kal-wala-order",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nrepeat kal wala order",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (repeat yesterday's order, NOT order_history). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "47-reorder-usual-morning-basket",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nload my usual morning basket",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (rebuild basket from usual items, NOT view_basket or add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "48-reorder-bring-last-order-again",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nbring my last order again",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (repeat last order, NOT track_order or order_history). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "49-reorder-order-same-thing-as-before",
+    "inputText": "Basket now: empty\n\nLatest customer message:\norder the same thing as before",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (repeat past order, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "50-reorder-fir-se-last-basket-dal-do",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nfir se last basket dal do",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"reorder\" (Hinglish request to reload last basket, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "51-add_items-add-1-more-milk-with-basket",
+    "inputText": "Basket now: Amul Taaza Milk 1 L x2\n\nLatest customer message:\nadd 1 more milk",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"add_items\" (adding more of an item already in the basket, NOT set_item). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "52-add_items-aur-2-bread-bhej-do",
+    "inputText": "Basket now: Harvest Gold Brown Bread x1, Amul Butter 100 g x1\n\nLatest customer message:\naur 2 bread dal do",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"add_items\" (adding 2 more bread to an existing basket, NOT set_item). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "53-add_items-bare-grocery-list-tomatoes-onions",
+    "inputText": "Basket now: Amul Taaza Milk 1 L x1\n\nLatest customer message:\n1 kg tomatoes and 500g onions",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"add_items\" (bare grocery list with no question adds items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "54-add_items-ek-packet-dahi-bhi",
+    "inputText": "Basket now: Aashirvaad Atta 5 kg x1\n\nLatest customer message:\nek packet dahi bhi",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"add_items\" (Hinglish add request alongside existing basket). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "55-add_items-get-1-litre-milk-and-6-eggs",
+    "inputText": "Basket now: Brown Bread x1\n\nLatest customer message:\nget 1 litre milk and 6 eggs",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"add_items\" (add multiple items with units). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "56-set_item-change-milk-to-4",
+    "inputText": "Basket now: Amul Taaza Milk 1 L x2, Brown Bread x1\n\nLatest customer message:\nchange milk to 4",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"set_item\" (set new total quantity to 4, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "57-set_item-keep-only-1-paneer",
+    "inputText": "Basket now: Amul Paneer 200 g x3\n\nLatest customer message:\nkeep only 1 paneer",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"set_item\" (set total quantity to 1, NOT remove_item or add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "58-set_item-eggs-6-ki-jagah-12-kar-do",
+    "inputText": "Basket now: Farm Eggs 6 pcs x1, Milk 1 L x1\n\nLatest customer message:\neggs 2 pack kar do",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"set_item\" (Hinglish request to set total pack quantity to 2, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "59-set_item-set-curd-quantity-to-3",
+    "inputText": "Basket now: Amul Masti Curd 400 g x1\n\nLatest customer message:\nset curd to 3",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"set_item\" (set target quantity to 3, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "60-set_item-reduce-bananas-to-1",
+    "inputText": "Basket now: Robusta Bananas 1 kg x3\n\nLatest customer message:\nreduce bananas to 1",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"set_item\" (set quantity to 1, NOT remove_item). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "61-remove_item-drop-the-bread",
+    "inputText": "Basket now: Amul Taaza Milk 1 L x2, Brown Bread x1\n\nLatest customer message:\ndrop the bread",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"remove_item\" (remove bread from basket, NOT clear_basket or add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "62-remove_item-curd-hata-do",
+    "inputText": "Basket now: Amul Masti Curd 400 g x1, Milk 1 L x1\n\nLatest customer message:\ncurd hata do",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"remove_item\" (Hinglish remove item request, NOT set_item). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "63-remove_item-take-out-butter-from-cart",
+    "inputText": "Basket now: Amul Butter 100 g x2, Brown Bread x1\n\nLatest customer message:\ntake out the butter from my cart",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"remove_item\" (remove butter from basket, NOT clear_basket). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "64-remove_item-cancel-eggs-in-basket",
+    "inputText": "Basket now: Farm Eggs 6 pcs x1, Milk 1 L x2\n\nLatest customer message:\nremove eggs",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"remove_item\" (remove eggs from basket, NOT cancel_help). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "65-item_info-paneer-price-with-basket",
+    "inputText": "Basket now: Amul Taaza Milk 1 L x1\n\nLatest customer message:\nhow much is 500g paneer",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"item_info\" (read-only price query, must NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "66-item_info-do-you-have-oat-milk",
+    "inputText": "Basket now: Brown Bread x1\n\nLatest customer message:\ndo you have oat milk in stock",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"item_info\" (read-only stock query, must NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "67-item_info-atta-pack-sizes",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nwhat pack sizes does Aashirvaad atta come in",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"item_info\" (read-only pack size query, must NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "68-item_info-amul-ghee-kitne-ka-hai",
+    "inputText": "Basket now: empty\n\nLatest customer message:\namul ghee 1 litre kitne ka hai",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"item_info\" (Hinglish price query, must NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "69-item_info-is-coriander-available",
+    "inputText": "Basket now: Tomatoes 500 g x1\n\nLatest customer message:\nis fresh coriander available right now",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"item_info\" (availability check, must NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "70-item_info-cheeni-price-batao",
+    "inputText": "Basket now: empty\n\nLatest customer message:\n1 kg cheeni ka price batao",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"item_info\" (Hinglish price question, must NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "71-item_info-which-rice-brands-available",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nwhich basmati rice brands do you sell",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"item_info\" (product catalog query, must NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "72-item_info-price-of-6-eggs",
+    "inputText": "Basket now: Milk 1 L x1\n\nLatest customer message:\nwhat is the price of 6 eggs",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"item_info\" (read-only price query, must NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "73-track_order-rider-kidhar-pahuncha",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nrider kidhar pahuncha",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"track_order\" (live rider ETA query, NOT store_info). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "74-track_order-status-of-last-order",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nwhat is the live status of my last order",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"track_order\" (live status of placed order, NOT order_history). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "75-track_order-eta-for-order-4512",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nwhere is order 4512",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"track_order\" (live tracking for a specific order, NOT order_history or store_info). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "76-track_order-kitna-time-lagega-order-me",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nmera order aane mein kitna time lagega",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"track_order\" (ETA of placed order, NOT store_info). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "77-track_order-did-rider-pick-up-order",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nhas the delivery partner picked up my order yet",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"track_order\" (live rider status, NOT store_info). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "78-store_info-delivery-charges-for-new-order",
+    "inputText": "Basket now: Milk 1 L x1\n\nLatest customer message:\nwhat are the delivery charges",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"store_info\" (delivery fee for a new basket, NOT track_order). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "79-store_info-are-you-open-till-midnight",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nare you open till midnight",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"store_info\" (store hours query, NOT track_order). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "80-store_info-how-fast-do-you-deliver",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nhow fast do you deliver to Indiranagar",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"store_info\" (pre-order store delivery estimate, NOT track_order or switch_address). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "81-store_info-store-timings-kya-hai",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nstore timings kya hai",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"store_info\" (store hours query, NOT track_order). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "82-store_info-minimum-order-for-free-delivery",
+    "inputText": "Basket now: Bread x1\n\nLatest customer message:\nis there a minimum order for free delivery",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"store_info\" (delivery fee rule, NOT list_coupons). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "83-plan_meal-make-pasta-for-4",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nmake pasta for 4 people",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"plan_meal\" (plan ingredients for a dish without adding items directly, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "84-plan_meal-cook-paneer-tikka-for-3",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nI want to cook paneer tikka for 3 guests",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"plan_meal\" (meal planning query, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "85-plan_meal-plan-pav-bhaji-for-6",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nplan pav bhaji for 6 people",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"plan_meal\" (meal planning for 6 servings, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "86-plan_meal-sandwich-party-for-5",
+    "inputText": "Basket now: empty\n\nLatest customer message:\ncook veg sandwiches for 5 people",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"plan_meal\" (dish ingredient planning, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "87-placed_order_add-add-coriander-to-placed-order",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nadd coriander to the order I just placed",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"placed_order_add\" (request to modify an already placed order, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "88-placed_order_add-forgot-butter-in-placed-order",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nI forgot butter, can you put it in my running order",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"placed_order_add\" (add item to an active placed order, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "89-placed_order_add-ek-curd-running-order-me-add-karo",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nadd 1 curd to my existing order on the way",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"placed_order_add\" (add item to already placed order, NOT add_items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "90-report_issue-missing-tomatoes-last-order",
+    "inputText": "Basket now: empty\n\nLatest customer message:\ntomatoes were missing in my last order",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"report_issue\" (report missing item from a placed order, NOT remove_item). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "91-report_issue-spoiled-milk-delivered",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nthe milk delivered today was sour and leaked",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"report_issue\" (report damaged or spoiled delivery, NOT item_info). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "92-report_issue-wrong-item-sent",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nwrong atta brand was delivered in my last order",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"report_issue\" (report wrong item received, NOT order_history). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "93-order_bill-show-invoice-last-order",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nshow the bill for my last order",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"order_bill\" (invoice or price breakdown for a past order, NOT order_history). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "94-order_bill-how-much-did-last-order-cost",
+    "inputText": "Basket now: empty\n\nLatest customer message:\ngive me the itemised invoice for order 4512",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"order_bill\" (itemised bill for past order, NOT view_basket). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "95-view_basket-whats-in-my-cart",
+    "inputText": "Basket now: Amul Taaza Milk 1 L x2, Brown Bread x1\n\nLatest customer message:\nwhat is in my basket and what is the total",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"view_basket\" (inspect current basket contents and total, NOT order_bill). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "96-view_basket-show-current-cart",
+    "inputText": "Basket now: Farm Eggs 6 pcs x1\n\nLatest customer message:\nshow my cart",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"view_basket\" (inspect current basket, NOT clear_basket). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "97-chat-numbers-only-selection",
+    "inputText": "Basket now: empty\n\nLatest customer message:\n1 and 3",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"chat\" (number-only reference to a shown list; must NOT add items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "98-chat-single-number-reply",
+    "inputText": "Basket now: empty\n\nLatest customer message:\n2",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"chat\" (single number referring to a prior list; must NOT add items). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "99-add_items-hinglish-typo-pyaz-tamatar",
+    "inputText": "Basket now: empty\n\nLatest customer message:\npls ad 2kg pyaz aur 1 kg tamatar",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"add_items\" (Hinglish multi-item add with typo). It must be valid JSON and not trigger an unintended capability."
+  },
+  {
+    "name": "100-add_address-save-pune-home-address",
+    "inputText": "Basket now: empty\n\nLatest customer message:\nsave a new Pune home address",
+    "expectedCriteria": "The JSON output must set \"capability\" to \"add_address\" (save new delivery address, NOT switch_address). It must be valid JSON and not trigger an unintended capability."
   }
 ]

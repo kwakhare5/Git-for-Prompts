@@ -1,14 +1,4 @@
-/**
- * Storage — adapter interface for prompt persistence and honest eval data.
- *
- * Both the cloud (Drizzle + Postgres) and local (sql.js SQLite) storage
- * layers implement this interface. @gfp/core never imports any specific
- * database driver — it only depends on this contract.
- */
-
 import type { PromptBundle } from './bundle.js';
-
-// ─── Shared entity types ─────────────────────────────────────────────────────
 
 export type TestSplit = 'dev' | 'held_out';
 export type AttemptStatus = 'pass' | 'fail' | 'error';
@@ -28,10 +18,8 @@ export type Version = {
   id: string;
   promptId: string;
   versionNumber: number;
-  content: string;
-  bundle: PromptBundle | null;
+  bundle: PromptBundle;
   commitMessage: string | null;
-  variables: string[];
   createdBy: string;
   createdAt: string;
 };
@@ -81,7 +69,6 @@ export type JudgeCheck = {
   rawAgreement: number;
   cohensKappa: number;
   orderSwapFlipRate: number;
-  repeatFlipRate: number;
   tokensIn: number | null;
   tokensOut: number | null;
   durationMs: number | null;
@@ -128,48 +115,3 @@ export type NewAttemptInput = Omit<Attempt, 'id' | 'createdAt'>;
 export type NewJudgeCheckInput = Omit<JudgeCheck, 'id' | 'createdAt'>;
 export type NewCompareReportInput = Omit<CompareReport, 'id' | 'createdAt'>;
 export type NewHeldOutRunInput = Omit<HeldOutRun, 'id' | 'createdAt'>;
-
-// ─── Storage adapter interface ───────────────────────────────────────────────
-
-export interface StorageAdapter {
-  // Prompts
-  getPrompt(id: string): Promise<Prompt | null>;
-  getPromptByName(name: string): Promise<Prompt | null>;
-  listPrompts(): Promise<Prompt[]>;
-  createPrompt(prompt: Omit<Prompt, 'id' | 'createdAt' | 'updatedAt'>): Promise<Prompt>;
-
-  // Versions
-  getVersion(id: string): Promise<Version | null>;
-  getVersionByNumber(promptId: string, versionNumber: number): Promise<Version | null>;
-  getLatestVersion(promptId: string): Promise<Version | null>;
-  listVersions(promptId: string): Promise<Version[]>;
-  insertVersion(version: Omit<Version, 'id' | 'createdAt'>): Promise<Version>;
-
-  // Test cases
-  listTestCases(promptId: string, split?: TestSplit): Promise<TestCase[]>;
-  createTestCase(testCase: NewTestCaseInput): Promise<TestCase>;
-  bulkCreateTestCases(testCases: NewTestCaseInput[]): Promise<TestCase[]>;
-  updateTestCaseSplits(updates: { id: string; split: TestSplit }[]): Promise<void>;
-  deleteTestCase(id: string): Promise<void>;
-
-  // Attempts (append-only repeat evaluations)
-  listAttempts(versionId: string, testCaseId?: string): Promise<Attempt[]>;
-  insertAttempts(attempts: NewAttemptInput[]): Promise<Attempt[]>;
-
-  // Human labels
-  listHumanLabelsForPrompt(promptId: string): Promise<(HumanLabel & { attempt: Attempt })[]>;
-  upsertHumanLabel(attemptId: string, label: HumanLabelValue): Promise<HumanLabel>;
-
-  // Judge checks
-  listJudgeChecks(promptId: string): Promise<JudgeCheck[]>;
-  getLatestJudgeCheck(promptId: string, judgeModel?: string): Promise<JudgeCheck | null>;
-  insertJudgeCheck(check: NewJudgeCheckInput): Promise<JudgeCheck>;
-
-  // Compare reports
-  listCompareReports(promptId: string): Promise<CompareReport[]>;
-  insertCompareReport(report: NewCompareReportInput): Promise<CompareReport>;
-
-  // Held-out runs
-  listHeldOutRuns(promptId: string): Promise<HeldOutRun[]>;
-  insertHeldOutRun(run: NewHeldOutRunInput): Promise<HeldOutRun>;
-}

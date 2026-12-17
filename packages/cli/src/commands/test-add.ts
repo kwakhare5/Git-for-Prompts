@@ -1,13 +1,3 @@
-/**
- * gitforprompts test-add — Add a test case to a local prompt.
- *
- * Usage:
- *   gitforprompts test-add <name> --test-name "Happy path" --input "user message" --criteria "should respond politely"
- *
- * After adding test cases, run:
- *   gitforprompts run <name> --provider groq --api-key gsk_...
- */
-
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
 

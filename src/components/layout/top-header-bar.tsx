@@ -2,16 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronRight, Menu, Search } from 'lucide-react';
+import { ChevronRight, Menu } from 'lucide-react';
 import { useMobileSidebar } from './dashboard-sidebar';
 
-export function TopHeaderBar({ pathnameOverride }: { pathnameOverride?: string }) {
-  const currentPath = usePathname();
-  const pathname = pathnameOverride ?? currentPath;
-  const { isMobileSidebarOpen, openMobileSidebar, triggerRef, openCommandPalette } =
-    useMobileSidebar();
+export function TopHeaderBar() {
+  const pathname = usePathname();
+  const { isMobileSidebarOpen, openMobileSidebar, triggerRef } = useMobileSidebar();
 
-  // Split pathname into breadcrumb segments
   const segments = pathname ? pathname.split('/').filter(Boolean) : [];
 
   const breadcrumbs = segments.map((seg, idx) => {
@@ -36,7 +33,6 @@ export function TopHeaderBar({ pathnameOverride }: { pathnameOverride?: string }
   return (
     <header className="min-h-14 md:min-h-12 border-b border-white/10 bg-bg-card px-4 md:px-5 flex items-center justify-between gap-3 text-xs text-zinc-400 select-none z-30 sticky top-0">
       <div className="flex items-center gap-1.5 min-w-0 flex-1">
-        {/* Mobile Navigation Trigger (<md only) */}
         <button
           ref={triggerRef}
           type="button"
@@ -50,7 +46,6 @@ export function TopHeaderBar({ pathnameOverride }: { pathnameOverride?: string }
           <Menu className="w-5 h-5" strokeWidth={1.5} />
         </button>
 
-        {/* Breadcrumb Path Trail */}
         <nav
           className="flex items-center gap-1.5 min-w-0 overflow-x-auto type-label"
           aria-label="Breadcrumb"
@@ -75,20 +70,6 @@ export function TopHeaderBar({ pathnameOverride }: { pathnameOverride?: string }
           })}
         </nav>
       </div>
-
-      {/* Subtle ⌘K Command Jump Button */}
-      <button
-        type="button"
-        onClick={openCommandPalette}
-        aria-label="Jump to prompt or view (Command K)"
-        className="min-h-11 md:min-h-8 px-2.5 rounded-lg bg-bg-panel border border-white/10 hover:border-white/20 text-zinc-300 hover:text-zinc-100 inline-flex items-center gap-2 type-label transition-colors cursor-pointer shrink-0"
-      >
-        <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" strokeWidth={1.5} />
-        <span className="hidden sm:inline text-zinc-400">Jump to...</span>
-        <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg-card border border-white/10 text-zinc-300">
-          ⌘K
-        </kbd>
-      </button>
     </header>
   );
 }

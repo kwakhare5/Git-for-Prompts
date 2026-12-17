@@ -1,7 +1,3 @@
-/**
- * gitforprompts compare — Paired case-level bootstrap comparison between two versions.
- */
-
 import {
   DEFAULT_RUNS_PER_CASE,
   assertSameEvalModels,
@@ -29,9 +25,9 @@ import {
   parseSplitFlag,
   parseVersionFlag,
   printHeldOutWarning,
-} from './run.js';
+} from '../eval-helpers.js';
 
-export interface CompareOptions extends ProviderFlags {
+interface CompareOptions extends ProviderFlags {
   runs?: string | number;
   split?: string;
   fresh?: boolean;

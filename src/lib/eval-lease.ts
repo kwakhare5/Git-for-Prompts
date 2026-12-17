@@ -12,7 +12,6 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function claimEvaluationLease(promptId: string): Promise<EvaluationLease | null> {
   const token = randomUUID();
-  // This statement claims the lease and commits before any provider runs.
   const [claim] = await db.insert(evaluationLeases)
     .values({ promptId, token, expiresAt: leaseDeadline })
     .onConflictDoUpdate({

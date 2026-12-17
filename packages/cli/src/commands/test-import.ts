@@ -1,13 +1,9 @@
-/**
- * gitforprompts test-import — Bulk import test cases from JSON or CSV into local SQLite.
- */
-
 import { existsSync, readFileSync } from 'fs';
 import { parseTestCasesImport, type ImportFormat } from '@gfp/core';
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
 
-export interface TestImportOptions {
+interface TestImportOptions {
   format?: ImportFormat;
 }
 

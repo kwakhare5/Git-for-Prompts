@@ -1,22 +1,15 @@
 # @gfp/core
 
-The framework-agnostic core domain engine for **Git for Prompts**. Pure TypeScript, zero framework dependencies, with Zod runtime validation.
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-
----
+The core evaluation and versioning library for Git for Prompts. It runs in pure TypeScript with Zod validation and zero database or framework dependencies.
 
 ## Capabilities
 
-- **Bundle Validation**: Validates structured prompt snapshots (system prompts, user templates with `{{variable}}` placeholders, model hyperparameters, tools, and response format schemas).
-- **Structural Diff Engine**: Semantic diffing (`diffBundles`, `diffVersions`) and word-level diffs (`diffWords`) across prompt text, model configs, tools, and response schemas.
-- **Variable Engine**: Extracts template variables (`extractVariables`, `extractBundleVariables`) and interpolates runtime values (`interpolateVariables`, `interpolateBundle`) with `Object.hasOwn` prototype guards.
-- **Repeat-N Eval Engine**: Executes repeat evaluation attempts (`runEvaluation`, `planAttemptBackfill`, `summarizeAttempts`), counts errors honestly (`UNRELIABLE` above 10% errors), and supports OpenAI-compatible providers (`createOpenAICompatibleProvider`).
-- **Statistics & Regression Bisect**: Runs seeded dev/held-out splitting (`splitTestCases`), bootstrap version comparisons (`compareVersions`), Cohen's Kappa + judge flip checks (`computeJudgeAgreement`, `computeFlipRate`), and binary-search regression bisect (`bisectVersions`).
-- **Bulk Test Case Importer**: Parses JSON and CSV test suites (`parseTestCasesImport`).
-- **Storage Adapter Contract**: Defines the `StorageAdapter` interface implemented by local SQLite (`gitforprompts` CLI) and PostgreSQL (`DbStorageAdapter`).
-
----
+- Bundle validation parses structured prompt snapshots (`systemPrompt`, `userTemplate`, `modelConfig`, and `responseFormat`) and wraps plain text into bundles with `wrapTextAsBundle`.
+- Structural diffing compares bundles field by field with `diffBundles`, and `diffWords` produces word-level text diffs.
+- Variable extraction (`extractVariables`, `extractBundleVariables`) and interpolation (`interpolateVariables`, `interpolateBundle`) read `{{variable}}` placeholders using `Object.hasOwn` checks.
+- Evaluation execution plans missing repeat attempts with `planAttemptBackfill`, runs execution and judge models with `executeAttemptBackfill`, records provider or parse failures as `error`, and sums token counts and duration with `summarizeAttempts`.
+- Statistical checks split test suites with `splitTestCases`, compare versions with 2,000 paired bootstrap resamples (`compareVersions`), measure judge agreement and order-swap flips (`computeJudgeAgreement`, `computeFlipRate`), and search version history with `bisectVersions`.
+- Bulk test import parses JSON and CSV files with `parseTestCasesImport`.
 
 ## Workspace setup
 
@@ -25,78 +18,76 @@ pnpm install
 pnpm --filter @gfp/core build
 ```
 
----
-
 ## Core API
 
-### 1. Bundle Validation & Schema
+### Bundle validation
 
 ```typescript
-import { validateBundle, promptBundleSchema, type PromptBundle } from '@gfp/core';
+import { validateBundle, type PromptBundle } from '@gfp/core';
 
-const rawInput = {
-  systemPrompt: "You are a concise code reviewer.",
-  userTemplate: "Review this diff: {{diff}}",
+const bundle: PromptBundle = validateBundle({
+  systemPrompt: 'You are a concise code reviewer.',
+  userTemplate: 'Review this diff: {{diff}}',
   modelConfig: {
-    provider: "groq",
-    model: "openai/gpt-oss-20b",
+    provider: 'groq',
+    model: 'openai/gpt-oss-20b',
     temperature: 0.2,
     maxTokens: 2048,
   },
-};
-
-const bundle: PromptBundle = validateBundle(rawInput);
+});
 ```
 
-### 2. Variable Extraction & Interpolation
+### Variable extraction and interpolation
 
 ```typescript
 import { extractBundleVariables, interpolateBundle } from '@gfp/core';
 
-// Extract all {{variable}} placeholders
 const variables = extractBundleVariables(bundle);
-// => ["diff"]
-
-// Render template with runtime values
-const rendered = interpolateBundle(bundle, { diff: "const x = 1;" });
+const rendered = interpolateBundle(bundle, { diff: 'const x = 1;' });
 console.log(rendered.userTemplate);
-// => "Review this diff: const x = 1;"
 ```
 
-### 3. Structural Diffing
+### Structural diffing
 
 ```typescript
 import { diffBundles } from '@gfp/core';
 
-const bundleV2 = { ...bundle, userTemplate: "Review this change: {{diff}}" };
-const diff = diffBundles(bundle, bundleV2);
-console.log(diff.hasChanges);
-console.log(diff.fields);
-console.log(diff.summary);
+const nextBundle = { ...bundle, userTemplate: 'Review this change: {{diff}}' };
+const diff = diffBundles(bundle, nextBundle);
+console.log(diff.hasChanges, diff.summary);
 ```
 
-### 4. Running Repeat Evaluations & Statistics
+### Repeat evaluations
 
 ```typescript
-import { runEvaluation, type AIProvider, type EvalTestCase } from '@gfp/core';
+import {
+  executeAttemptBackfill,
+  planAttemptBackfill,
+  type AIProvider,
+  type Attempt,
+  type EvalTestCase,
+} from '@gfp/core';
 
-// Supply providers and saved cases from your application.
 declare const execProvider: AIProvider;
 declare const judgeProvider: AIProvider;
 declare const testCases: EvalTestCase[];
+declare const existingAttempts: Attempt[];
 declare const versionId: string;
 
-const summary = await runEvaluation({
-  bundle,
-  versionId,
+const plan = planAttemptBackfill({
   testCases,
-  execProvider,
-  judgeProvider,
+  existingAttempts,
   runsPerCase: 5,
 });
-```
 
----
+const attempts = await executeAttemptBackfill({
+  versionId,
+  bundle,
+  plan,
+  execProvider,
+  judgeProvider,
+});
+```
 
 ## License
 

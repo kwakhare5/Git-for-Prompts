@@ -1,12 +1,12 @@
 <div align="center">
 
   <a href="https://gitforprompts.vercel.app">
-    <img src="public/icon.svg" alt="Git for Prompts Logo" width="64" height="64" />
+    <img src="public/icon.svg" alt="Git for Prompts logo" width="64" height="64" />
   </a>
 
   # Git for Prompts
 
-  ### *Prompt version control, repeat evaluations, judge calibration, and regression bisecting.*
+  ### Prompt version control, repeat evaluations, judge calibration, and regression bisect.
 
   ![Version](https://img.shields.io/badge/version-1.0.0-blue?style=for-the-badge)
   ![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)
@@ -15,37 +15,29 @@
 
 </div>
 
----
+A local-first CLI and web studio for versioning single-turn AI prompts and evaluating edits with statistics. Every save stores prompt text, model parameters, and output format together. Evaluations repeat each test case, isolate provider errors from failures, compare versions with bootstrap confidence intervals, check judge agreement against labelled outputs, and bisect regressions.
 
-A local-first prompt version control CLI and web studio for single-turn AI prompts. Version prompt templates alongside model parameters, run repeat evaluations, calibrate your AI judge against labelled outputs, and bisect regressions.
+Live demo: [gitforprompts.vercel.app](https://gitforprompts.vercel.app). This is a portfolio and engineering demo, not a public SaaS.
 
-Live demo: [gitforprompts.vercel.app](https://gitforprompts.vercel.app) — portfolio project and resume demo, not a public SaaS.
+## Core capabilities
 
----
+- Immutable prompt bundles store system prompt, user template, model config (`provider`, `model`, `temperature`, `topP`, `maxTokens`), and response format in one version, with word-level and side-by-side diffs.
+- Repeat-N evaluation runs execute each case multiple times (`-n 5`) and record provider or judge failures as `error`. Pass rates exclude errors, and runs above 10% errors are marked `UNRELIABLE`.
+- Paired bootstrap comparisons run 2,000 case-level resamples to produce a 95% confidence interval and return `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`.
+- Judge calibration measures raw agreement, Cohen's kappa, and order-swap flip rates against blind-labelled outputs, while a 50/50 split reserves half the test cases as `held_out`.
+- Regression bisect binary-searches `dev` version history using the same bootstrap verdict, stops when results are uncertain, and prints the word diff of the culprit edit.
+- Cost and latency tracking records execution and judge token counts plus elapsed duration on every attempt, and sums them per run, compare, bisect, and judge check.
 
-## Key Features
+## Tech stack
 
-- **Immutable Prompt Bundles**: Every save snapshots system prompt, user template, `{{variables}}`, model config (`provider`, `model`, `temperature`, `topP`, `maxTokens`), tools, and response format.
-- **Local-First CLI (`gitforprompts`)**: Stores versions, test cases, attempts, and labels in `.gitforprompts/bundles.db` via WebAssembly SQLite (`sql.js`). Groq and OpenRouter evaluations send requests to those providers.
-- **Repeat-N Evals & Error Isolation**: Runs each case `N` times (`-n 5`), stores every attempt separately, and logs API/judge failures as `error` (excluded from pass rates; `>10%` errors marked `UNRELIABLE`).
-- **Bootstrap Version Comparison**: Runs 2,000 paired case-level bootstrap resamples (`95%` CI) and reports `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`.
-- **Judge Calibration & 50/50 Split Guard**: Measures agreement and Cohen's Kappa against labelled outputs, and checks judge consistency with order-swap testing. The split reserves half the cases for held-out evaluations.
-- **Regression Bisect & Cost Tracking**: Searches version history on `dev` and shows a word diff when comparisons identify a bad edit, while recording token counts and latency per attempt.
+- Web studio uses Next.js 16.3.1 (App Router), React 19.2.8, TypeScript 6.0, Tailwind CSS v4, and Monaco Editor.
+- Workspace packages include `@gfp/core` (pure TypeScript engine) and `gitforprompts` (local CLI backed by `sql.js` SQLite).
+- Backend uses PostgreSQL 16 with Drizzle ORM, Clerk auth, and an in-memory evaluation rate limit.
+- Model providers support Groq, OpenRouter, and local Ollama. Tests run with Vitest 4.1.11 and Playwright.
 
----
+## Quickstart (web studio)
 
-## Tech Stack
-
-- **Web App**: Next.js 16.3.1 (App Router + Turbopack), React 19.2.8, TypeScript 6.0, Tailwind CSS v4, Monaco Editor
-- **Packages**: pnpm workspace (`@gfp/core` engine + `gitforprompts` CLI with `sql.js`)
-- **Backend & Auth**: PostgreSQL 16 + Drizzle ORM, Clerk auth, Upstash Redis rate limiting (with in-memory fallback)
-- **Providers & Testing**: Groq, OpenRouter, or local Ollama; Vitest 4.1.11 + Playwright
-
----
-
-## Quickstart (Web Studio)
-
-Use Node.js 22.13 or later, pnpm 11.20.0, and Docker for local PostgreSQL on port `5432`.
+You need Node.js 22.13 or later, pnpm 11.20.0, and Docker for local PostgreSQL on port `5432`.
 
 ```bash
 git clone https://github.com/kwakhare5/git-for-prompts.git
@@ -54,7 +46,7 @@ pnpm install
 cp .env.example .env.local
 ```
 
-Set `DATABASE_URL` in `.env.local` to `postgresql://postgres:postgres@localhost:5432/git_for_prompts` and add your Clerk development keys. Leave `DATABASE_URL_UNPOOLED` empty for this local setup. Start PostgreSQL, set up the local schema, build the shared package, and start the dev server.
+Set `DATABASE_URL` in `.env.local` to `postgresql://postgres:postgres@localhost:5432/git_for_prompts` and add your Clerk development keys. Leave `DATABASE_URL_UNPOOLED` empty locally. Then start PostgreSQL, push the schema, build `@gfp/core`, and start the dev server.
 
 ```bash
 docker run -d --name gfp-postgres \
@@ -68,11 +60,9 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
----
-
 ## Quickstart (CLI)
 
-Build the CLI from this checkout to use the commands and behavior documented here. The version on npm is a separate release.
+Build the CLI from this checkout to run the local commands below. The package on npm is an older release.
 
 ```bash
 pnpm --filter @gfp/core build
@@ -85,69 +75,54 @@ node packages/cli/dist/index.js split grocer-router --seed 42
 node packages/cli/dist/index.js diff grocer-router 1 2
 ```
 
-For daily edits, use the [10-case Grocer smoke check](studies/grocer/README.md). Its preview uses zero model calls. For a formal run, choose an execution model and judge you have quota for, set the provider keys in your shell, then run `node packages/cli/dist/index.js compare grocer-router 1 2 --runs 3 --concurrency 1`. See the [CLI guide](packages/cli/README.md) for overrides.
+For quick checks during edits, run the [10-case Grocer smoke script](studies/grocer/README.md). To run a formal comparison, set your provider keys and run `node packages/cli/dist/index.js compare grocer-router 1 2 --runs 3 --concurrency 1`. See the [CLI guide](packages/cli/README.md) for override flags.
 
-Compare requires at least 10 paired cases and 90% coverage for a decisive verdict. It reports `UNRELIABLE` for more than 10% errors or when there are no usable pairs. A new comparison on 20 cases with three repeats and two versions may need 240 provider calls. Compatible completed attempts lower that count. Save held-out cases for the final check.
+Comparisons require at least 10 paired cases and 90% coverage for a decisive verdict. A run with more than 10% errors returns `UNRELIABLE`. Reruns reuse compatible completed attempts rather than repeating work.
 
-The CLI allows one writer per project. The web studio allows one active evaluation per prompt across Run, Compare, Bisect, and Judge Check. Retry after the active command finishes to reuse compatible saved attempts.
-
----
-
-## Environment Variables
+## Environment variables
 
 | Variable | Required | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string (`postgresql://postgres:postgres@localhost:5432/git_for_prompts`) |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | Clerk public key |
 | `CLERK_SECRET_KEY` | Yes | Clerk secret key |
-| `DATABASE_URL_UNPOOLED` | For a pooled Neon URL | Direct Neon URL for `drizzle-kit` |
-| `GROQ_API_KEY` / `OPENROUTER_API_KEY` | For the selected hosted providers | Provider credentials for execution or judging |
-| `EXECUTION_PROVIDER` / `EXECUTION_MODEL` | Optional | Fallback execution settings when the request and saved version lack a setting |
-| `EVALUATION_PROVIDER` / `EVALUATION_MODEL` | Optional | Default judge settings |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Optional | Ollama server and fallback model |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | Distributed rate limiting, with an in-memory fallback when unset |
+| `DATABASE_URL_UNPOOLED` | For pooled Neon URLs | Direct Neon URL for `drizzle-kit` |
+| `GROQ_API_KEY` / `OPENROUTER_API_KEY` | For hosted providers | Credentials for execution or judge models |
+| `EXECUTION_PROVIDER` / `EXECUTION_MODEL` | Optional | Default execution provider and model |
+| `EVALUATION_PROVIDER` / `EVALUATION_MODEL` | Optional | Default judge provider and model |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Optional | Ollama server URL and fallback model |
 | `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` | Optional | Local Playwright Clerk test user |
 
----
+## Verification and scripts
 
-## Verification & Scripts
-
-Integration tests run against real local PostgreSQL only (`vitest.config.ts` and Playwright configs refuse Neon or non-local hosts).
-
-Build `@gfp/core` before running tests or type checks after a fresh checkout or after updating its source. Authenticated browser tests require the dedicated Clerk test account in the [E2E guide](e2e/README.md).
+Integration tests run only against local PostgreSQL (`vitest.config.ts` and the Playwright configs reject Neon and non-local hosts). Build `@gfp/core` after changing its source before running tests or typechecks. See the [E2E guide](e2e/README.md) for Playwright credentials.
 
 | Command | Action |
 |---|---|
-| `pnpm test` | Run Vitest unit, security, and real-Postgres integration suite |
+| `pnpm test` | Run Vitest unit, security, and local PostgreSQL integration tests |
 | `pnpm lint` | Run ESLint across the workspace |
 | `pnpm exec tsc --noEmit` | Run strict TypeScript check |
-| `pnpm build` | Build `@gfp/core` and Next.js production app |
-| `pnpm test:e2e` | Run Playwright E2E against a dev server on `:3100` |
-| `pnpm exec playwright test --config playwright.prod.config.ts` | Run Playwright E2E against the production build on port 3100 after `pnpm build` |
-| `pnpm db:push` | Set up the schema in the disposable local database |
+| `pnpm build` | Build `@gfp/core` and the Next.js production app |
+| `pnpm test:e2e` | Run Playwright E2E against a dev server on port 3100 |
+| `pnpm exec playwright test --config playwright.prod.config.ts` | Run Playwright E2E against the production build on port 3100 |
+| `pnpm db:push` | Sync Drizzle schema to local PostgreSQL |
 
----
-
-## Project Layout
+## Project layout
 
 ```text
-├── packages/core/       # @gfp/core shared bundle, diff, stats, eval, and bisect engine
-├── packages/cli/        # gitforprompts CLI + local sql.js SQLite storage
-├── src/                 # Next.js studio app, eval routes (/api/evals/*), Drizzle schema
-├── studies/             # Grocer router dataset & version bundles (grocer/)
+├── packages/core/       # @gfp/core bundle, diff, stats, eval, and bisect engine
+├── packages/cli/        # gitforprompts CLI and local sql.js SQLite storage
+├── src/                 # Next.js studio app, /api/evals/* routes, Drizzle schema and queries
+├── studies/             # Grocer router dataset and 10 version bundles (grocer/)
 ├── docs/                # api-security-matrix.md, threat-model.md, f8-study.md
 └── e2e/                 # Playwright E2E specs
 ```
 
----
+## Grocer router case study
 
-## Grocer Router Study & Prior Art
+The Grocer study holds 100 grocery routing cases in [studies/grocer/cases.json](studies/grocer/cases.json) and 10 real prompt commits (`v1` through `v10`, with a planted regression in `v9`). In the recorded initial 40-case runs (3 repeats per dev case), `v8` passed 60 of 60 attempts (`100.0%`) and `v9` passed 55 of 58 valid attempts (`94.8%`, 2 provider errors), giving `CAN'T TELL` (-5.0 points, 95% CI -15.0 to 0.0). On rerun, `v1` to `v8` returned `BETTER` (+20.0 points, CI +6.7 to +36.7), `v8` held-out passed 56 of 56 valid attempts (4 errors), and `judge-check` on 20 blind-labelled outputs scored 100.0% agreement (1.000 kappa, 0.0% order-swap flip). A 10-case smoke check caught `v9` routing a reorder request as `chat`.
 
-In the recorded Grocer router study, `v8` passed `60 / 60` dev attempts (`100.0%`) and `v9` (planted regression) passed `55 / 58` valid dev attempts (`94.8%`, `2` errors), yielding `CAN'T TELL` (`-5.0` pts, `95%` CI `-15.0` to `0.0`). On rerun, `compare v1 -> v8` returned `BETTER` (`+20.0` pts, CI `+6.7` to `+36.7`), `v8` held-out passed `56 / 56` valid attempts (`4 / 60` errors), and `judge-check` on `20` blind-labelled outputs scored `100.0%` agreement (`1.000` kappa, `0.0%` order-swap flip). A separate 10-case smoke check caught `v9` routing a reorder as `chat`.
-
-Evaluating `v2`–`v7` and `v10`, a paired held-out comparison, and `40` self-labelled outputs remain for Phase 2. [Grocer study report](docs/f8-study.md)
-
----
+Running `v1` through `v10` on the expanded 100-case set, running a paired held-out comparison, and collecting 40 self-labelled outputs remain for Phase 2. See the [Grocer study report](docs/f8-study.md).
 
 ## License
 

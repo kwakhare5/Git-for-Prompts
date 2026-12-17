@@ -4,7 +4,7 @@ import { Activity, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
 import { PromptRepositoriesList, type PromptWithStats } from './prompt-repositories-list';
 import { getKappaDisplayMeta } from '@/components/domain/evals/eval-ui';
 
-export interface DashboardStats {
+interface DashboardStats {
   nonErrorPassRate: string;
   nonErrorPassed: number;
   nonErrorTotal: number;

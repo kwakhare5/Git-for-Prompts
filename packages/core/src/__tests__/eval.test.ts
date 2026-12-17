@@ -6,6 +6,7 @@ import {
   evaluateWithJudge,
   runEvaluation,
   planAttemptBackfill,
+  executeAttemptBackfill,
   summarizeAttemptCosts,
   summarizeAttempts,
   sumNullable,
@@ -14,7 +15,7 @@ import {
   type AIExecuteParams,
   type AIResponse,
 } from '../eval.js';
-import type { PromptBundle } from '../bundle.js';
+import { wrapTextAsBundle, type PromptBundle } from '../bundle.js';
 import type { NewAttemptInput } from '../storage.js';
 
 function makeProvider(
@@ -32,16 +33,16 @@ function makeProvider(
 
 describe('@gfp/core Eval Engine', () => {
   describe('renderPromptForCase', () => {
-    it('interpolates {{input}} and {{inputText}} in plain content', () => {
+    it('interpolates {{input}} and {{inputText}} in PromptBundle', () => {
       const rendered1 = renderPromptForCase({
-        content: 'Parse order: {{input}}',
+        bundle: wrapTextAsBundle('Parse order: {{input}}'),
         inputText: '2 kg onions',
       });
       expect(rendered1.systemPrompt).toBeNull();
       expect(rendered1.userPrompt).toBe('Parse order: 2 kg onions');
 
       const rendered2 = renderPromptForCase({
-        content: 'Parse order: {{inputText}}',
+        bundle: wrapTextAsBundle('Parse order: {{inputText}}'),
         inputText: '1 L milk',
       });
       expect(rendered2.userPrompt).toBe('Parse order: 1 L milk');
@@ -49,7 +50,7 @@ describe('@gfp/core Eval Engine', () => {
 
     it('appends inputText when userPrompt has no matching placeholders', () => {
       const rendered = renderPromptForCase({
-        content: 'Extract grocery items as JSON.',
+        bundle: wrapTextAsBundle('Extract grocery items as JSON.'),
         inputText: '2 kg onions and a litre of milk',
       });
       expect(rendered.userPrompt).toBe(
@@ -57,15 +58,15 @@ describe('@gfp/core Eval Engine', () => {
       );
     });
 
-    it('uses inputText directly when content is empty', () => {
+    it('uses inputText directly when userTemplate is empty', () => {
       const rendered = renderPromptForCase({
-        content: '',
+        bundle: wrapTextAsBundle(''),
         inputText: '2 kg onions',
       });
       expect(rendered.userPrompt).toBe('2 kg onions');
     });
 
-    it('interpolates JSON object string fields in PromptBundle and preserves modelConfig/tools/responseFormat', () => {
+    it('interpolates JSON object string fields in PromptBundle and preserves modelConfig/responseFormat', () => {
       const bundle: PromptBundle = {
         systemPrompt: 'Store: {{store}}',
         userTemplate: 'Customer {{customer}} wants {{order}}',
@@ -77,7 +78,6 @@ describe('@gfp/core Eval Engine', () => {
           topP: 0.9,
         },
         responseFormat: { type: 'json_object' },
-        tools: [{ name: 'lookup', description: 'Lookup item', parameters: {} }],
       };
 
       const rendered = renderPromptForCase({
@@ -96,7 +96,6 @@ describe('@gfp/core Eval Engine', () => {
       expect(rendered.maxTokens).toBe(512);
       expect(rendered.topP).toBe(0.9);
       expect(rendered.responseFormat).toEqual({ type: 'json_object' });
-      expect(rendered.tools).toHaveLength(1);
     });
 
     it('still appends inputText to userPrompt when only systemPrompt had a placeholder', () => {
@@ -279,7 +278,7 @@ describe('@gfp/core Eval Engine', () => {
     const answer = { model: 'llama3.2:latest', tokensIn: null, tokensOut: null, durationMs: 1 };
     const result = await runEvaluation({
       versionId: 'v1',
-      content: '{{input}}',
+      bundle: wrapTextAsBundle('{{input}}'),
       testCases: [{ id: 'c1', name: 'case', inputText: 'input', expectedCriteria: 'valid' }],
       runsPerCase: 1,
       models: { exec: model, judge: model },
@@ -305,12 +304,10 @@ describe('@gfp/core Eval Engine', () => {
         durationMs: 300,
       }));
 
-      // Deterministic: c1 passes 4/5 (run 5 fails), c2 passes 2/5 (runs 1,2 pass; 3,4,5 fail)
       let judgeCalls = 0;
       const judgeProvider = makeProvider((params) => {
         judgeCalls += 1;
         const isCase1 = params.userPrompt.includes('input 1');
-        // Note: concurrency=1 here makes order deterministic for counting per-case calls
         const passed = isCase1 ? judgeCalls <= 4 : judgeCalls <= 7;
         return {
           text: JSON.stringify({ passed, reason: passed ? 'ok' : 'bad' }),
@@ -325,7 +322,7 @@ describe('@gfp/core Eval Engine', () => {
 
       const summary = await runEvaluation({
         versionId: 'v1',
-        content: 'Process: {{input}}',
+        bundle: wrapTextAsBundle('Process: {{input}}'),
         testCases: cases,
         concurrency: 1,
         execProvider,
@@ -357,7 +354,6 @@ describe('@gfp/core Eval Engine', () => {
       expect(summary.attempts[0].execModel).toBe('exec-llama-70b');
       expect(summary.attempts[0].judgeModel).toBe('judge-gpt-4o-mini');
 
-      // F6 totals: 10 * (100+50) in, 10 * (40+15) out, 10 * (300+120) ms
       expect(summary.totalTokensIn).toBe(1500);
       expect(summary.totalTokensOut).toBe(550);
       expect(summary.totalDurationMs).toBe(4200);
@@ -380,7 +376,7 @@ describe('@gfp/core Eval Engine', () => {
 
       const summary = await runEvaluation({
         versionId: 'v1',
-        content: '{{input}}',
+        bundle: wrapTextAsBundle('{{input}}'),
         testCases: [cases[0]],
         runsPerCase: 2,
         execProvider: sharedProvider,
@@ -417,7 +413,7 @@ describe('@gfp/core Eval Engine', () => {
 
       const summary = await runEvaluation({
         versionId: 'v1',
-        content: '{{input}}',
+        bundle: wrapTextAsBundle('{{input}}'),
         testCases: [cases[0]],
         runsPerCase: 2,
         concurrency: 1,
@@ -425,7 +421,7 @@ describe('@gfp/core Eval Engine', () => {
         judgeProvider,
       });
 
-      expect(judgeCalled).toBe(true); // called for run 2, not run 1
+      expect(judgeCalled).toBe(true);
       expect(summary.attempts[0]).toMatchObject({
         status: 'error',
         actualOutput: null,
@@ -440,9 +436,7 @@ describe('@gfp/core Eval Engine', () => {
         judgeDurationMs: null,
       });
       expect(summary.attempts[1].status).toBe('pass');
-      // Pass rate excludes error: 1 pass / 1 valid = 1.0
       expect(summary.passRate).toBe(1);
-      // 1 of 2 errored = 50% > 10% -> unreliable
       expect(summary.errorCount).toBe(1);
       expect(summary.errorRate).toBe(0.5);
       expect(summary.unreliable).toBe(true);
@@ -467,7 +461,6 @@ describe('@gfp/core Eval Engine', () => {
         judgeDurationMs: null,
       });
 
-      // Exactly 10% errors (1 of 10): NOT unreliable (> 0.1 required)
       const tenPercent = [
         makeAttempt(1, 'error'),
         makeAttempt(2, 'pass'),
@@ -483,16 +476,13 @@ describe('@gfp/core Eval Engine', () => {
       const summary10 = summarizeAttempts('v1', [cases[0]], tenPercent, 10);
       expect(summary10.errorRate).toBeCloseTo(0.1);
       expect(summary10.unreliable).toBe(false);
-      // 6 passed / 9 valid (error excluded)
       expect(summary10.passRate).toBeCloseTo(6 / 9);
 
-      // 20% errors (2 of 10): unreliable
       const twentyPercent = [makeAttempt(1, 'error'), makeAttempt(2, 'error'), ...tenPercent.slice(2)];
       const summary20 = summarizeAttempts('v1', [cases[0]], twentyPercent, 10);
       expect(summary20.errorRate).toBeCloseTo(0.2);
       expect(summary20.unreliable).toBe(true);
 
-      // All errors -> passRate is null
       const allErrors = [makeAttempt(1, 'error'), makeAttempt(2, 'error')];
       const summaryAllErr = summarizeAttempts('v1', [cases[0]], allErrors, 2);
       expect(summaryAllErr.passRate).toBeNull();
@@ -517,7 +507,7 @@ describe('@gfp/core Eval Engine', () => {
 
       const summary = await runEvaluation({
         versionId: 'v1',
-        content: '{{input}}',
+        bundle: wrapTextAsBundle('{{input}}'),
         testCases: [cases[0]],
         runsPerCase: 2,
         execProvider,
@@ -563,9 +553,9 @@ describe('@gfp/core Eval Engine', () => {
 
       await runEvaluation({
         versionId: 'v1',
-        content: '{{input}}',
+        bundle: wrapTextAsBundle('{{input}}'),
         testCases: cases,
-        runsPerCase: 4, // 8 tasks total
+        runsPerCase: 4,
         concurrency: 2,
         execProvider,
         judgeProvider,
@@ -591,7 +581,7 @@ describe('@gfp/core Eval Engine', () => {
       await expect(
         runEvaluation({
           versionId: 'v1',
-          content: '{{input}}',
+          bundle: wrapTextAsBundle('{{input}}'),
           testCases: cases,
           runsPerCase: 3,
           concurrency: 1,
@@ -705,13 +695,76 @@ describe('@gfp/core Eval Engine', () => {
       }));
       const summary = await runEvaluation({
         versionId: 'v1',
-        content: '{{input}}',
+        bundle: wrapTextAsBundle('{{input}}'),
         testCases: [cases[1]],
         runsPerCase: 3,
         runNumberOffsets: backfill.runNumberOffsets,
         execProvider: provider,
       });
       expect(summary.attempts.map((a) => a.runNumber)).toEqual([3, 4, 5]);
+    });
+
+    it('executeAttemptBackfill reuses prior valid attempts and appends only needed runs', async () => {
+      const testCases = [
+        { id: 'c1', name: 'case-1', inputText: 'a', expectedCriteria: 'x' },
+        { id: 'c2', name: 'case-2', inputText: 'b', expectedCriteria: 'y' },
+      ];
+      const reusable: NewAttemptInput[] = [
+        {
+          versionId: 'v1',
+          testCaseId: 'c1',
+          runNumber: 1,
+          status: 'pass',
+          actualOutput: 'cached',
+          judgeReason: 'ok',
+          errorMessage: null,
+          execModel: 'groq/openai/gpt-oss-20b',
+          judgeModel: 'groq/openai/gpt-oss-20b',
+          execTokensIn: 10,
+          execTokensOut: 5,
+          judgeTokensIn: 5,
+          judgeTokensOut: 2,
+          execDurationMs: 10,
+          judgeDurationMs: 10,
+        },
+      ];
+      const plan = planAttemptBackfill(reusable, testCases, 2, false);
+      expect(plan.totalRuns).toBe(3);
+
+      const saved: NewAttemptInput[] = [];
+      const execProvider = makeProvider(() => ({
+        text: 'fresh',
+        model: 'openai/gpt-oss-20b',
+        tokensIn: 10,
+        tokensOut: 5,
+        durationMs: 10,
+      }));
+      const judgeProvider = makeProvider(() => ({
+        text: '{"passed": true, "reason": "ok"}',
+        model: 'openai/gpt-oss-20b',
+        tokensIn: 5,
+        tokensOut: 2,
+        durationMs: 10,
+      }));
+
+      const result = await executeAttemptBackfill(
+        plan,
+        {
+          versionId: 'v1',
+          bundle: wrapTextAsBundle('{{input}}'),
+          execProvider,
+          judgeProvider,
+        },
+        async (attempt) => {
+          saved.push(attempt);
+          return attempt;
+        }
+      );
+
+      expect(saved).toHaveLength(3);
+      expect(result.attempts).toHaveLength(4);
+      expect(result.remainingRuns).toBe(0);
+      expect(result.quotaError).toBeUndefined();
     });
   });
 });
