@@ -175,7 +175,9 @@ function createNdjsonStreamResponse(
             closed = true;
             try {
               controller.close();
-            } catch {}
+            } catch {
+              // Stream may already be cancelled/closed by the client.
+            }
           }
         }
       })();

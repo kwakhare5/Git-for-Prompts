@@ -86,7 +86,7 @@ No hover lift on data cards; hover changes border color only (`hover:border-whit
 - **Spacing scale**: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 56. Card padding 16–20px (`p-4`/`p-5`), compact rows 10–12px, grid gaps 16–20px.
 - **Radii**. Studio panels use 12px (`rounded-xl`), controls use 8px (`rounded-lg`), and status chips use 6px (`rounded-md`). Landing feature cards use 16px (`rounded-2xl`).
 - **Surfaces**: one fill (`bg-bg-card` `#111113`) and one 1px border (`border-white/10`) per element.
-- **Primitives**: `.panel`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger` in `src/app/globals.css`, plus `shadcn/ui` Radix primitives (`radix-ui`, `cmdk`, `cva`) in `src/components/ui/`.
+- **Primitives**: `.panel`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger` in `src/app/globals.css`, plus `shadcn/ui` Radix primitives (`radix-ui`, `cva`) in `src/components/ui/`.
 - **Eval Charts & Shared Controls**: pure inline SVG + Tailwind components in `src/components/domain/evals/eval-charts.tsx` (`BootstrapForestPlot`, `KappaGauge`, `AttemptStackBar`, `BisectStepRail`) paired with `src/components/domain/evals/eval-ui.tsx`.
 - **Dashboard & Studio Surfaces**:
   - **Dashboard Overview** (`src/components/domain/dashboard/dashboard-overview.tsx`): 4-card Eval Health Strip above the repository list.

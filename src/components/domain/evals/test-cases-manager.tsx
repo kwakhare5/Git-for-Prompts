@@ -436,7 +436,7 @@ export function TestCasesManager({
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-md border font-mono text-xs font-semibold tabular-nums ${
                             validCount === 0
-                              ? 'bg-zinc-500/10 border-zinc-700 text-zinc-300'
+                              ? 'bg-zinc-500/10 border-white/10 text-zinc-300'
                               : caseSummary.passed === validCount
                                 ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
                                 : caseSummary.passed === 0

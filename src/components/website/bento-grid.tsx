@@ -71,11 +71,11 @@ export function BentoGrid() {
         </div>
 
         <div className="rounded-xl border border-white/10 bg-bg-panel p-4 space-y-2.5">
-          <div className="flex items-center justify-between gap-2 font-mono text-xs">
+          <div className="flex items-center justify-between gap-2 type-number text-xs">
             <span className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300">
               v8 · 100%
             </span>
-            <span className="text-zinc-500">-&gt;</span>
+            <span className="text-zinc-500" aria-hidden="true">→</span>
             <span className="px-2.5 py-1 rounded bg-zinc-500/15 text-zinc-200">
               v9 · 94.8%
             </span>

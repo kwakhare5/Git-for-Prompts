@@ -23,7 +23,9 @@ export async function consumeNdjsonStream<TEvent extends { type: string }>(
       if (typeof payload.error === 'string' && payload.error.length > 0) {
         message = payload.error;
       }
-    } catch {}
+    } catch {
+      // Non-JSON error bodies fall back to the HTTP status message above.
+    }
     throw new Error(message);
   }
 

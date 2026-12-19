@@ -72,16 +72,6 @@ const REPLICA_PROMPTS = [
   },
 ] as const;
 
-const STUDIO_TABS = [
-  { num: '1', name: 'Overview', detail: 'Versions and changes', tone: 'text-zinc-100' },
-  { num: '2', name: 'Editor', detail: 'Prompt & model settings', tone: 'text-blue-300' },
-  { num: '3', name: 'Diff', detail: 'See what changed', tone: 'text-purple-300' },
-  { num: '4', name: 'Tests', detail: 'Add, split, and run tests', tone: 'text-emerald-300' },
-  { num: '5', name: 'Compare', detail: 'See which version won', tone: 'text-pink-300' },
-  { num: '6', name: 'Judge check', detail: 'Check the AI grader', tone: 'text-orange-300' },
-  { num: '7', name: 'Bisect', detail: 'Find what broke it', tone: 'text-yellow-300' },
-] as const;
-
 export function HeroEvalPreview() {
   return (
     <div className="space-y-8 min-w-0">
@@ -274,7 +264,7 @@ export function HeroEvalPreview() {
                           <div className="type-number text-xs text-zinc-200">
                             {row.passed}/{row.passed + row.failed}
                           </div>
-                          <div className="type-label text-[11px] text-zinc-400">
+                          <div className="type-label text-xs text-zinc-400">
                             {row.errorLabel}
                           </div>
                         </div>

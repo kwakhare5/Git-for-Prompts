@@ -5,34 +5,21 @@ import {
   type EvalModelConfig,
   type ModelEndpoint,
 } from './ai-config.js';
-import { ProviderDailyQuotaError, type EvaluationQuota } from './provider-client.js';
+import {
+  ProviderDailyQuotaError,
+  type AIExecuteParams,
+  type AIProvider,
+  type AIResponse,
+  type EvaluationQuota,
+} from './provider-types.js';
+
+export type { AIExecuteParams, AIProvider, AIResponse };
 import type { PromptBundle } from './bundle.js';
 import type { AttemptStatus, NewAttemptInput, TestCase } from './storage.js';
 import { extractVariables, interpolateBundle } from './variables.js';
 
 export const DEFAULT_RUNS_PER_CASE = 5;
 const UNRELIABLE_ERROR_RATE_THRESHOLD = 0.1;
-
-export type AIResponse = {
-  text: string;
-  model: string;
-  tokensIn: number | null;
-  tokensOut: number | null;
-  durationMs: number | null;
-};
-
-export type AIExecuteParams = {
-  systemPrompt?: string | null;
-  userPrompt: string;
-  temperature?: number;
-  maxTokens?: number;
-  topP?: number;
-  responseFormat?: PromptBundle['responseFormat'];
-};
-
-export type AIProvider = {
-  generate(params: AIExecuteParams, quota?: EvaluationQuota): Promise<AIResponse>;
-};
 
 export type RenderPromptInput = {
   bundle: PromptBundle;

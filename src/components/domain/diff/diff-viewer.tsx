@@ -90,7 +90,7 @@ export function DiffViewer({
     <div className="flex flex-col font-sans panel overflow-hidden">
       <div className="flex items-center gap-4 border-b border-white/10 bg-bg-panel px-4 py-2.5 min-h-11">
         {stats === null ? (
-          <span className="type-small text-zinc-500 animate-pulse">Computing diff…</span>
+          <span className="type-small text-zinc-500">Computing diff…</span>
         ) : noChanges ? (
           <span className="type-small text-zinc-400">Identical — no changes between these versions</span>
         ) : (

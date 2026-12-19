@@ -165,7 +165,7 @@ interface KappaGaugeProps {
   weakColor?: string;
 }
 
-export function KappaGauge({ kappa, band, className, weakColor = '#ec4899' }: KappaGaugeProps) {
+export function KappaGauge({ kappa, band, className, weakColor = '#ef4444' }: KappaGaugeProps) {
   const clipId = useId();
   const safeKappa = safeFinite(kappa);
   const clampedForPin = Math.max(0, Math.min(1, safeKappa));

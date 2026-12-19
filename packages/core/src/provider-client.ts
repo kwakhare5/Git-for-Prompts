@@ -1,15 +1,13 @@
 import { DEFAULT_AI_TIMEOUT_MS } from './ai-config.js';
-import type { AIExecuteParams, AIProvider, AIResponse } from './eval.js';
+import {
+  ProviderDailyQuotaError,
+  type AIExecuteParams,
+  type AIProvider,
+  type AIResponse,
+  type EvaluationQuota,
+} from './provider-types.js';
 
-export class ProviderDailyQuotaError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ProviderDailyQuotaError';
-  }
-}
-
-/** Shared by all execution and judge calls in one command/request. */
-export type EvaluationQuota = { error?: ProviderDailyQuotaError };
+export { ProviderDailyQuotaError, type EvaluationQuota };
 
 function isDailyQuotaError(status: number, detail: string): boolean {
   return status === 429 &&
