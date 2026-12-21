@@ -6,7 +6,7 @@
 
 <p align="center">Prompt version control, repeat evaluations, judge calibration, and regression bisect.</p>
 
-- **Demo:** https://gitforprompts.vercel.app *(portfolio & engineering demo, not a public SaaS)*
+- **Demo:** https://gitforprompts.vercel.app
 - **License:** MIT
 
 ## What it does
