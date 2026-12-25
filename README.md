@@ -1,13 +1,21 @@
 <p align="center">
-  <img src="public/icon.svg" alt="Git for Prompts logo" width="64" height="64">
+  <img src="public/icon.svg" alt="Git for Prompts logo" width="80" height="80">
 </p>
 
 <h1 align="center">Git for Prompts</h1>
 
-<p align="center">Prompt version control, repeat evaluations, judge calibration, and regression bisect.</p>
+<p align="center"><b>Prompt version control, repeat evaluations, judge calibration, and regression bisect.</b></p>
 
-- **Demo:** https://gitforprompts.vercel.app
-- **License:** MIT
+<p align="center">
+  <a href="https://gitforprompts.vercel.app"><img src="https://img.shields.io/badge/Demo-gitforprompts.vercel.app-000?style=flat-square" alt="Demo"></a>
+  <img src="https://img.shields.io/badge/License-MIT-brightgreen?style=flat-square" alt="License MIT">
+</p>
+
+## Architecture
+
+<p align="center">
+  <img src="docs/architecture.svg?v=1" alt="Git for Prompts architecture flow" width="100%">
+</p>
 
 ## What it does
 
@@ -17,16 +25,6 @@
 - **Judge calibration:** Raw agreement, Cohen's kappa, and order-swap flip rates on blind-labelled outputs, with a 50/50 `held_out` split.
 - **Regression bisect:** Binary-searches `dev` history with the same bootstrap verdict and prints the culprit word diff.
 - **Cost & latency tracking:** Logs token counts and elapsed duration on every attempt.
-
-## Architecture
-
-<p align="center">
-  <img src="docs/architecture.svg?v=1" alt="Git for Prompts architecture flow" width="100%">
-</p>
-
-## Stack
-
-Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS v4 · Monaco Editor · `@gfp/core` · `gitforprompts` CLI (`sql.js` SQLite) · PostgreSQL 16 + Drizzle ORM · Clerk · Groq / OpenRouter / Ollama · Vitest · Playwright.
 
 ## Case study
 
