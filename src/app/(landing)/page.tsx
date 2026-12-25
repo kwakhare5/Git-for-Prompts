@@ -11,14 +11,14 @@ import { CLI_QUICKSTART_URL } from '@/lib/project-info';
 export const dynamic = 'force-static';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
-const CLI_SESSION = `$ gitforprompts diff grocer-router 8 9
-- Repeating a past order ... is reorder, never add_items.
+const CLI_SESSION = `$ gitforprompts diff grocer-router 11 12
++ Never infer quantity from pack sizes (500ml, 1L, pack of 4).
 
-$ gitforprompts run grocer-router -v 9 -n 3
-55/58 valid passed (94.8%). 2/60 errors.
+$ gitforprompts history grocer-router
+12 real versions (v01-0ed6eab..v12-2f543f4) · 36 holdout cases
 
-$ gitforprompts compare grocer-router 8 9 -n 3
-CAN'T TELL · -5.0 pts (95% CI -15.0..0.0)`;
+$ # Latest recorded live Groq eval (D:\\Swiggy/docs/test-log.md)
+35/36 passed (97.2%) · 0 write leaks · 0 provider errors`;
 
 const FAQS = [
   {

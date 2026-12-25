@@ -18,9 +18,9 @@ export function BentoGrid() {
 
         <pre className="bg-bg-panel border border-white/10 rounded-xl p-4 font-mono text-xs leading-relaxed text-zinc-300 overflow-x-auto">
           <code>
-            <span className="block text-zinc-400 mb-1.5">grocer-router · v8 -&gt; v9</span>
-            <span className="block px-2 py-1 rounded bg-rose-500/15 text-rose-200">
-              - Repeating a past order is reorder, never add_items.
+            <span className="block text-zinc-400 mb-1.5">grocer-router · v11 -&gt; v12</span>
+            <span className="block px-2 py-1 rounded bg-emerald-500/15 text-emerald-200">
+              + Never infer quantity from pack sizes (500ml, 1L, pack of 4).
             </span>
           </code>
         </pre>
@@ -35,12 +35,12 @@ export function BentoGrid() {
         </div>
 
         <div className="bg-bg-panel border border-white/10 rounded-xl p-4 space-y-2.5">
-          <p className="type-label text-zinc-400">Grocer v9 · dev run</p>
-          <AttemptStackBar passed={55} failed={3} errors={2} height={10} />
+          <p className="type-label text-zinc-400">Grocer v12 · 36 holdout cases</p>
+          <AttemptStackBar passed={35} failed={1} errors={0} height={10} />
           <div className="flex flex-wrap items-center justify-between gap-2 type-number text-xs text-zinc-400">
-            <span className="text-emerald-300">55 pass</span>
-            <span className="text-rose-300">3 fail</span>
-            <span className="text-orange-300">2 error</span>
+            <span className="text-emerald-300">35 pass</span>
+            <span className="text-rose-300">1 fail</span>
+            <span className="text-zinc-400">0 error</span>
           </div>
         </div>
       </article>
@@ -72,16 +72,16 @@ export function BentoGrid() {
 
         <div className="rounded-xl border border-white/10 bg-bg-panel p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2 type-number text-xs">
-            <span className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300">
-              v8 · 100%
+            <span className="px-2.5 py-1 rounded bg-orange-500/15 text-orange-300">
+              Quota hit · 29 err
             </span>
             <span className="text-zinc-500" aria-hidden="true">→</span>
-            <span className="px-2.5 py-1 rounded bg-zinc-500/15 text-zinc-200">
-              v9 · 94.8%
+            <span className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300">
+              Re-run · 35/36
             </span>
           </div>
           <p className="type-label text-zinc-400">
-            Stops early when uncertain instead of blaming the wrong edit.
+            Isolates API quota errors from real prompt regressions.
           </p>
         </div>
       </article>

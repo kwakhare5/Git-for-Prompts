@@ -43,7 +43,7 @@
 
 ## Case study
 
-The [Grocer router study](docs/f8-study.md) tracks 10 real prompt commits (`v1`–`v10`, with a planted regression in `v9`) across 100 cases in [studies/grocer/cases.json](studies/grocer/cases.json).
+The [Grocer router study](docs/f8-study.md) tracks 12 real prompt commits (`v01-0ed6eab`–`v12-2f543f4`) from `D:\Swiggy` across 36 live holdout cases in [studies/grocer/cases.json](studies/grocer/cases.json) (`35/36` passing, `0` write leaks).
 
 ## Docs
 

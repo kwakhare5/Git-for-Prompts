@@ -28,7 +28,7 @@ Judges are calibrated against blind-labelled saved outputs (`pass`, `fail`, or `
 Execution and judge token counts (`tokensIn`, `tokensOut`) plus elapsed duration (`durationMs`) are stored on every attempt and summed across evaluation runs, version comparisons, bisect steps, and judge checks.
 
 ### 6. Grocer router case study (`studies/grocer`)
-One end-to-end case study on a grocery capability router prompt with 100 cases (expanded from the initial 40-case split to 50 `dev` and 50 `held_out` with `--seed 42`) and 10 real prompt commits (`v1` through `v10`, with a planted regression in `v9`).
+One end-to-end case study extracted from `D:\Swiggy` (`app/conversation.py` and `scripts/eval_groq.py`): 12 real prompt versions (`v01-0ed6eab` through `v12-2f543f4`, 5 to 15 intents) and 36 live holdout cases split `18 dev` / `18 held_out` with `--seed 42`.
 
 ## Surfaces and storage
 
@@ -37,8 +37,8 @@ One end-to-end case study on a grocery capability router prompt with 100 cases (
 
 ## Study status and phases
 
-- Phase 1 (complete): Core versioning, repeat-N runs, bootstrap compare, judge calibration on labelled outputs, regression bisect, cost and latency tracking, and initial recorded Grocer runs (`v1`, `v8`, `v9`, `bisect v1..v9`, `v8` held-out, 20 blind-labelled outputs, and 10-case smoke check in [docs/f8-study.md](docs/f8-study.md)).
-- Phase 2 (in progress): Run `v1`, `v8`, `v9`, `v10`, and `bisect 1 10` on the expanded 100-case dataset (`50 dev` / `50 held_out`), calibrate against 40 blind self-labelled outputs, run paired `held_out` comparisons (`v1->v8`, `v8->v9`), and sync landing-page metrics ([docs/f8-study.md](docs/f8-study.md)).
+- Core versioning, repeat-N runs, bootstrap compare, judge calibration, regression bisect, and cost/latency tracking are complete and verified.
+- Dataset updated to the latest `D:\Swiggy` router history (`12` versions, `36` cases; live baseline `35/36`, `97.2%`, `0` write leaks recorded in [docs/f8-study.md](docs/f8-study.md)). Repeat-N CLI `compare`, `bisect`, and `judge-check` runs await Groq's rolling 24h `100 RPD` window.
 
 ## Excluded scope
 

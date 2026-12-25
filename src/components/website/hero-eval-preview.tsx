@@ -14,61 +14,61 @@ import { AttemptStackBar } from '@/components/domain/evals/eval-charts';
 
 const REPLICA_KPIS = [
   {
-    label: 'Dev pass rate',
-    value: '94.8%',
+    label: 'Holdout pass rate',
+    value: '97.2%',
     tone: 'text-emerald-300',
     icon: CheckCircle2,
     iconTone: 'text-emerald-400',
-    sub: '55 / 58 valid attempts',
+    sub: '35 / 36 live Groq cases',
   },
   {
-    label: 'Judge kappa',
-    value: '1.000',
+    label: 'Write leaks',
+    value: '0',
     tone: 'text-emerald-300',
     icon: ShieldCheck,
     iconTone: 'text-orange-400',
-    sub: 'Grocer v9, 20 labelled outputs',
+    sub: 'All unsafe requests blocked',
   },
   {
-    label: 'Held-out passes',
-    value: '56 / 56',
+    label: 'Prompt versions',
+    value: '12',
     tone: 'text-yellow-300',
     icon: Lock,
     iconTone: 'text-yellow-300',
-    sub: 'Grocer v8, 4 provider errors',
+    sub: 'v01-0ed6eab to v12-2f543f4',
   },
   {
-    label: 'Dev tokens (v9)',
-    value: '123,796',
+    label: 'Provider errors',
+    value: '0',
     tone: 'text-zinc-100',
     icon: Activity,
     iconTone: 'text-purple-300',
-    sub: '106,998 in / 16,798 out',
+    sub: 'Latest re-run (Dec 25, 2026)',
   },
 ] as const;
 
 const REPLICA_PROMPTS = [
   {
-    id: 'grocer-router (v9)',
-    description: 'Planted reorder regression on dev',
-    version: 'v9',
-    passed: 55,
-    failed: 3,
-    errors: 2,
-    errorLabel: '2 errors',
-    verdict: "CAN'T TELL",
-    verdictClass: 'bg-zinc-500/10 border-white/15 text-zinc-200',
-  },
-  {
-    id: 'grocer-router (v8)',
-    description: 'Baseline dev and held-out router',
-    version: 'v8',
-    passed: 60,
-    failed: 0,
+    id: 'grocer-router (v12)',
+    description: '15-intent router with pack-size qty guard',
+    version: 'v12',
+    passed: 35,
+    failed: 1,
     errors: 0,
     errorLabel: '0 errors',
-    verdict: '100% pass',
+    verdict: '97.2% pass',
     verdictClass: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300',
+  },
+  {
+    id: 'grocer-router (quota run)',
+    description: 'Earlier run stopped at Groq 100 RPD cap',
+    version: 'v11',
+    passed: 7,
+    failed: 0,
+    errors: 29,
+    errorLabel: '29 errors',
+    verdict: 'UNRELIABLE',
+    verdictClass: 'bg-orange-500/10 border-orange-500/25 text-orange-300',
   },
 ] as const;
 
@@ -78,7 +78,7 @@ export function HeroEvalPreview() {
       <div
         inert
         role="img"
-        aria-label="Dashboard preview with historical Grocer router study results"
+        aria-label="Dashboard preview with latest Grocer router eval results from D:\Swiggy"
         className="rounded-2xl border border-white/10 bg-bg-page overflow-hidden select-none shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)]"
       >
         <div className="h-11 bg-bg-card border-b border-white/10 px-4 flex items-center justify-between gap-4">
@@ -202,7 +202,7 @@ export function HeroEvalPreview() {
                 <div>
                   <div className="type-page-title text-zinc-100">Prompts</div>
                   <div className="type-small text-zinc-400 mt-0.5">
-                    Historical results from the Grocer router study.
+                    Latest recorded Groq results from the Grocer router (D:\Swiggy).
                   </div>
                 </div>
                 <span className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-primary border border-blue-400/35 text-white type-small font-semibold shrink-0 w-fit">

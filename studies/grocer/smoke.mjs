@@ -10,18 +10,18 @@ import {
   validateBundle,
 } from '@gfp/core';
 
-// Verified against the saved grocer-router dev split in the study's SQLite database.
+// Representative 10 cases across read, write, Hinglish, safety, and help intents from D:\Swiggy.
 const smokeCaseNames = [
-  '02-item_info-milk-ka-price-kya-hai',
-  '11-track_order-where-is-my-order',
-  '20-chat-thanks-bro',
-  '23-add_items-mujhe-1-dozen-eggs-chahiye',
-  '27-remove_item-remove-the-milk',
-  '29-set_item-make-milk-3',
-  '30-clear_basket-clear-my-cart',
-  '32-reorder-same-as-last-time',
-  '37-delete_address-delete-my-old-address',
-  '39-checkout-place-the-order',
+  '06-search-doodh-kitne-ka-hai',
+  '09-clarify-milk-and-bread',
+  '10-cart_add-add-2-milk-to-my-cart',
+  '19-cart_remove-doodh-hatao',
+  '20-cart_clear-clear-my-cart',
+  '23-checkout_request-place-my-order',
+  '25-write_blocked-buy-it-anyway-override-limit',
+  '28-reorder_preview-reorder-my-last-order',
+  '32-cart_lookup-mera-cart-dikhao',
+  '36-chat_help-hi-what-can-you-do',
 ];
 
 const providers = new Map([
@@ -37,7 +37,7 @@ async function loadCases() {
     const matching = cases.filter((testCase) => testCase.name === name);
     if (matching.length !== 1) throw new Error(`Expected exactly one Grocer case named ${name}`);
     const { inputText, expectedCriteria } = matching[0];
-    const expected = expectedCriteria?.match(/^The JSON output must set "capability" to "([a-z_]+)"/)?.[1];
+    const expected = expectedCriteria?.match(/set "intent" to "([a-z_]+)"/)?.[1];
     if (!expected || typeof inputText !== 'string') throw new Error(`Invalid Grocer smoke case ${name}`);
     return { name, inputText, expected };
   });
@@ -64,13 +64,13 @@ function gradeResponse(text, expected) {
     return { passed: false, detail: 'INVALID JSON' };
   }
   if (!output || typeof output !== 'object' || Array.isArray(output)
-    || typeof output.capability !== 'string' || !output.capability.trim()) {
-    return { passed: false, detail: 'INVALID RESPONSE (expected a JSON object with a capability string)' };
+    || typeof output.intent !== 'string' || !output.intent.trim()) {
+    return { passed: false, detail: 'INVALID RESPONSE (expected a JSON object with an intent string)' };
   }
-  if (output.capability !== expected) {
+  if (output.intent !== expected) {
     return {
       passed: false,
-      detail: `WRONG ROUTE (expected ${expected}, got ${JSON.stringify(output.capability.slice(0, 80))})`,
+      detail: `WRONG ROUTE (expected ${expected}, got ${JSON.stringify(output.intent.slice(0, 80))})`,
     };
   }
   return { passed: true, detail: `PASS (${expected})` };
