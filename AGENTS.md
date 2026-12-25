@@ -3,7 +3,7 @@
 Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds project-specific rules. It can make global limits stricter, never looser. Do not repeat global rules here.
 
 ## 1. What this is
-- One-line promise: Honest AI prompt engineering studio: version control, repeat-N evaluations, bootstrap comparisons, judge calibration, and regression bisect. Portfolio project and resume demo, not a public SaaS.
+- One-line promise: Honest AI prompt engineering studio: version control, repeat-N evaluations, bootstrap comparisons, judge calibration, and regression bisect.
 - What is out of scope: Mock databases in integration runs; ungrounded UI/product claims without stored attempts.
 
 ## 2. Stack and commands
