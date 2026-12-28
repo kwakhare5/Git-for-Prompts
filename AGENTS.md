@@ -17,6 +17,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`. No secrets or values.
 
 ## 3. Project rules
+- Copy style: Simple, YC-style copy everywhere (all pages, whole project): use short, plain sentences and limited words so any visitor understands it in seconds. No unnecessary jargon, model names, internal flags, or dense technical terms unless essential.
 - Data contract: Drizzle ORM in `src/db/schema.ts` (`prompts`, `versions`, `test_cases`, `attempts`, `human_labels`, `judge_checks`, `compare_reports`, `held_out_runs`, `evaluation_leases`).
 - Invariants and gotchas:
   - Strict Auth & Isolation Guards: Server-action DB mutations assert `getAuthUserId()` (`src/lib/auth.ts`) and scope queries by `ownerId`. Evaluations use fixed Groq/OpenRouter endpoints or the configured Ollama endpoint.
