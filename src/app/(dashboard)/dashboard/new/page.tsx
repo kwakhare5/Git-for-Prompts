@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { CreatePromptForm } from "@/components/domain/prompts/create-prompt-form";
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: "New Prompt" };
+export const metadata = { title: "Create prompt" };
 
 export default function NewPromptPage() {
   return (

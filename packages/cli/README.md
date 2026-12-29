@@ -7,7 +7,7 @@ Local-first prompt version control and statistical evaluation CLI backed by `sql
 
 ## Quickstart
 
-Use Node.js 22.13 or later and pnpm 11.20.0. From the repository root, build both workspace packages (`pnpm --filter @gfp/core build` and `pnpm --filter gitforprompts build`). Replace `gitforprompts` below with `node packages/cli/dist/index.js` when running directly from source.
+Use Node.js 22.12 or later and pnpm 11.20.0. From the repository root, build both workspace packages (`pnpm --filter @gfp/core build` and `pnpm --filter gitforprompts build`). Replace `gitforprompts` below with `node packages/cli/dist/index.js` when running directly from source.
 
 ```bash
 gitforprompts init

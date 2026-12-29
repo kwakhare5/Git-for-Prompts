@@ -188,11 +188,10 @@ export function HeldOutWarningBanner({ count }: { count: number }) {
     <Alert className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4 text-yellow-200">
       <AlertTriangle className="w-5 h-5 text-yellow-300" strokeWidth={1.5} />
       <AlertTitle className="type-small font-semibold text-yellow-200">
-        Final test set checked {count} times — may overfit
+        Final tests checked {count} times — results may skew
       </AlertTitle>
       <AlertDescription className="type-small text-yellow-300/90 mt-1">
-        Checking the held-out split more than once lets test answers guide your edits. Keep tuning
-        on the dev split and save held-out for your final check.
+        Keep tuning on dev tests. Save final tests for the end so the score stays honest.
       </AlertDescription>
     </Alert>
   );

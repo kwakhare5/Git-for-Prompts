@@ -10,7 +10,7 @@ import {
   validateBundle,
 } from '@gfp/core';
 
-// Representative 10 cases across read, write, Hinglish, safety, and help intents from D:\Swiggy.
+// Representative 10 cases across read, write, Hinglish, safety, and help intents.
 const smokeCaseNames = [
   '06-search-doodh-kitne-ka-hai',
   '09-clarify-milk-and-bread',

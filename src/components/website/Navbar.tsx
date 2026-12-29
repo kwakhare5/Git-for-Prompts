@@ -122,7 +122,7 @@ function NavbarShell({ showSignIn, showUserAvatar }: { showSignIn: boolean; show
                 </Link>
               )}
               <a
-                href="https://github.com/kwakhare5/Git-for-Prompts"
+                href="https://github.com/kwakhare5/git-for-prompts"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-secondary flex-1 justify-center"

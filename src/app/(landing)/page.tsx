@@ -17,8 +17,8 @@ const CLI_SESSION = `$ gitforprompts diff grocer-router 11 12
 $ gitforprompts history grocer-router
 12 real versions (v01-0ed6eab..v12-2f543f4) · 36 holdout cases
 
-$ # Latest recorded live Groq eval (D:\\Swiggy/docs/test-log.md)
-35/36 passed (97.2%) · 0 write leaks · 0 provider errors`;
+$ # Latest live test run (36 cases)
+35/36 passed (97.2%) · 0 unsafe actions · 0 errors`;
 
 const FAQS = [
   {
@@ -112,7 +112,7 @@ export default function Home() {
               Use the terminal or web app
             </h2>
             <div className="flex justify-center">
-              <CliCopyButton command="node packages/cli/dist/index.js init" />
+              <CliCopyButton command="gitforprompts init" />
             </div>
           </div>
 
@@ -179,7 +179,7 @@ export default function Home() {
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
               <a
-                href="https://github.com/kwakhare5/Git-for-Prompts"
+                href="https://github.com/kwakhare5/git-for-prompts"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-secondary tab-interactive !min-h-11 !px-5"

@@ -103,7 +103,7 @@ export default async function Image() {
                 fontWeight: 600,
               }}
             >
-              Versioned Snapshots
+              Saved versions
             </span>
             <span
               style={{
@@ -116,7 +116,7 @@ export default async function Image() {
                 fontWeight: 600,
               }}
             >
-              Repeat-N Evals
+              Repeat tests
             </span>
             <span
               style={{
@@ -129,7 +129,7 @@ export default async function Image() {
                 fontWeight: 600,
               }}
             >
-              Judge Check
+              Check the grader
             </span>
             <span
               style={{
@@ -142,7 +142,7 @@ export default async function Image() {
                 fontWeight: 600,
               }}
             >
-              Regression Bisect
+              Find what broke
             </span>
           </div>
         </div>
@@ -167,7 +167,7 @@ export default async function Image() {
             CLI and web studio
           </span>
           <span style={{ color: '#fde047', fontSize: '20px', fontWeight: 500 }}>
-            Dev and held-out cases
+            Dev and final tests
           </span>
         </div>
       </div>

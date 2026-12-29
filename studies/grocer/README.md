@@ -1,6 +1,6 @@
-# Grocer router study (from `D:\Swiggy`)
+# Grocer router study
 
-12 distinct system prompt versions (`v01-0ed6eab` through `v12-2f543f4`) extracted from `D:\Swiggy`'s `app/conversation.py` git history, plus the 36 live holdout cases from `D:\Swiggy\scripts\eval_groq.py`. Each case expects strict JSON with the right `intent` (and zero write leaks on `write_blocked` cases).
+12 distinct system prompt versions (`v01-0ed6eab` through `v12-2f543f4`) from a grocery router's `app/conversation.py` history, plus 36 test cases from `scripts/eval_groq.py`. Each case expects strict JSON with the right `intent` (and zero unsafe actions on `write_blocked` cases).
 
 Use the smoke check for quick feedback on routing and JSON during prompt edits:
 

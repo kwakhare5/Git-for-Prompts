@@ -33,7 +33,7 @@ export default function RootNotFound() {
             </li>
             <li>
               <a
-                href="https://github.com/kwakhare5/Git-for-Prompts"
+                href="https://github.com/kwakhare5/git-for-prompts"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:underline inline-flex items-center min-h-11"

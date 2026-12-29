@@ -14,7 +14,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Build: `pnpm build`
 - Lint: `pnpm lint`; typecheck: `pnpm exec tsc --noEmit`
 - Database schema sync: `pnpm db:push`
-- Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`. No secrets or values.
+- Environment variable names: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_MAX_CONNECTIONS`, `TEST_DATABASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `EXECUTION_PROVIDER`, `EXECUTION_MODEL`, `EVALUATION_PROVIDER`, `EVALUATION_MODEL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`. No secrets or values.
 
 ## 3. Project rules
 - Copy style: Simple, YC-style copy everywhere (all pages, whole project): use short, plain sentences and limited words so any visitor understands it in seconds. No unnecessary jargon, model names, internal flags, or dense technical terms unless essential.

@@ -24,7 +24,7 @@ interface DashboardOverviewProps {
 
 function getKappaSubtitle(kappa: number | null): { text: string; tone: string } {
   if (kappa === null) {
-    return { text: 'Needs ~40 graded answers', tone: 'text-zinc-400' };
+    return { text: 'Needs ~40 labeled answers', tone: 'text-zinc-400' };
   }
   const meta = getKappaDisplayMeta(kappa);
   return { text: meta.rangeLabel, tone: meta.textClass };
@@ -34,20 +34,20 @@ function getHeldOutDisplay(count: number): { value: string; subtitle: string; to
   if (count === 0) {
     return {
       value: 'Clean',
-      subtitle: '0 final check runs used',
+      subtitle: '0 runs used',
       tone: 'text-emerald-300',
     };
   }
   if (count === 1) {
     return {
       value: '1 run',
-      subtitle: '1 final check done',
+      subtitle: '1 run used',
       tone: 'text-zinc-100',
     };
   }
   return {
     value: `${count} runs (caution)`,
-    subtitle: 'Re-running final tests can skew results',
+    subtitle: 'Re-running can skew results',
     tone: 'text-yellow-300',
   };
 }
@@ -64,18 +64,18 @@ export function DashboardOverview({
 
   const cards = [
     {
-      label: 'Pass rate (valid runs)',
+      label: 'Pass rate',
       value: stats.nonErrorPassRate,
       tone: stats.nonErrorPassRate === '—' ? 'text-zinc-100' : 'text-emerald-300',
       icon: CheckCircle2,
       iconTone: 'text-emerald-400',
       subtitle:
         stats.nonErrorTotal > 0
-          ? `${stats.nonErrorPassed} / ${stats.nonErrorTotal} valid runs`
+          ? `${stats.nonErrorPassed} / ${stats.nonErrorTotal} passed`
           : 'No runs on latest version',
     },
     {
-      label: 'Judge agreement',
+      label: 'Grader match',
       value: stats.latestJudgeKappa !== null ? stats.latestJudgeKappa.toFixed(2) : 'Not checked',
       tone: kappaMeta.tone,
       icon: ShieldCheck,
@@ -83,7 +83,7 @@ export function DashboardOverview({
       subtitle: kappaMeta.text,
     },
     {
-      label: 'Final test set',
+      label: 'Final tests',
       value: heldOutMeta.value,
       tone: heldOutMeta.tone,
       icon: Lock,
@@ -91,7 +91,7 @@ export function DashboardOverview({
       subtitle: heldOutMeta.subtitle,
     },
     {
-      label: 'Total runs and tokens',
+      label: 'Total runs',
       value: stats.totalAttempts.toLocaleString(),
       tone: 'text-zinc-100',
       icon: Activity,

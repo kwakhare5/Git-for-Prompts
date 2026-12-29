@@ -22,7 +22,7 @@ const REPLICA_KPIS = [
     sub: '35 / 36 live Groq cases',
   },
   {
-    label: 'Write leaks',
+    label: 'Unsafe actions',
     value: '0',
     tone: 'text-emerald-300',
     icon: ShieldCheck,
@@ -50,23 +50,25 @@ const REPLICA_KPIS = [
 const REPLICA_PROMPTS = [
   {
     id: 'grocer-router (v12)',
-    description: '15-intent router with pack-size qty guard',
+    description: '15-intent router with quantity guard',
     version: 'v12',
     passed: 35,
     failed: 1,
     errors: 0,
+    countLabel: '35/36',
     errorLabel: '0 errors',
     verdict: '97.2% pass',
     verdictClass: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300',
   },
   {
-    id: 'grocer-router (quota run)',
-    description: 'Earlier run stopped at Groq 100 RPD cap',
+    id: 'grocer-router (rate-limited run)',
+    description: 'Earlier run stopped by daily API limit',
     version: 'v11',
     passed: 7,
     failed: 0,
     errors: 29,
-    errorLabel: '29 errors',
+    countLabel: '7/36',
+    errorLabel: '29 API errors',
     verdict: 'UNRELIABLE',
     verdictClass: 'bg-orange-500/10 border-orange-500/25 text-orange-300',
   },
@@ -78,7 +80,7 @@ export function HeroEvalPreview() {
       <div
         inert
         role="img"
-        aria-label="Dashboard preview with latest Grocer router eval results from D:\Swiggy"
+        aria-label="Dashboard preview showing real test results across 12 prompt versions"
         className="rounded-2xl border border-white/10 bg-bg-page overflow-hidden select-none shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)]"
       >
         <div className="h-11 bg-bg-card border-b border-white/10 px-4 flex items-center justify-between gap-4">
@@ -202,7 +204,7 @@ export function HeroEvalPreview() {
                 <div>
                   <div className="type-page-title text-zinc-100">Prompts</div>
                   <div className="type-small text-zinc-400 mt-0.5">
-                    Latest recorded Groq results from the Grocer router (D:\Swiggy).
+                    Real results from 12 prompt versions and 36 test cases.
                   </div>
                 </div>
                 <span className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-primary border border-blue-400/35 text-white type-small font-semibold shrink-0 w-fit">
@@ -262,7 +264,7 @@ export function HeroEvalPreview() {
                         />
                         <div className="leading-tight shrink-0">
                           <div className="type-number text-xs text-zinc-200">
-                            {row.passed}/{row.passed + row.failed}
+                            {row.countLabel}
                           </div>
                           <div className="type-label text-xs text-zinc-400">
                             {row.errorLabel}

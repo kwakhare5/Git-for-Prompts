@@ -28,7 +28,7 @@ Judges are calibrated against blind-labelled saved outputs (`pass`, `fail`, or `
 Execution and judge token counts (`tokensIn`, `tokensOut`) plus elapsed duration (`durationMs`) are stored on every attempt and summed across evaluation runs, version comparisons, bisect steps, and judge checks.
 
 ### 6. Grocer router case study (`studies/grocer`)
-One end-to-end case study extracted from `D:\Swiggy` (`app/conversation.py` and `scripts/eval_groq.py`): 12 real prompt versions (`v01-0ed6eab` through `v12-2f543f4`, 5 to 15 intents) and 36 live holdout cases split `18 dev` / `18 held_out` with `--seed 42`.
+One end-to-end case study from a grocery router app (`app/conversation.py` and `scripts/eval_groq.py`): 12 real prompt versions (`v01-0ed6eab` through `v12-2f543f4`, 5 to 15 intents) and 36 test cases split `18 dev` / `18 held_out` with `--seed 42`.
 
 ## Surfaces and storage
 
@@ -38,7 +38,7 @@ One end-to-end case study extracted from `D:\Swiggy` (`app/conversation.py` and 
 ## Study status and phases
 
 - Core versioning, repeat-N runs, bootstrap compare, judge calibration, regression bisect, and cost/latency tracking are complete and verified.
-- Dataset updated to the latest `D:\Swiggy` router history (`12` versions, `36` cases; live baseline `35/36`, `97.2%`, `0` write leaks recorded in [docs/f8-study.md](docs/f8-study.md)). Repeat-N CLI `compare`, `bisect`, and `judge-check` runs await Groq's rolling 24h `100 RPD` window.
+- Dataset updated to the latest router history (`12` versions, `36` cases; live baseline `35/36`, `97.2%`, `0` unsafe actions; live smoke `10/10` on `v11` and `10/10` on `v12` recorded in [docs/f8-study.md](docs/f8-study.md)).
 
 ## Excluded scope
 

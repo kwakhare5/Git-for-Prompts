@@ -4,7 +4,7 @@ import { AuthCardShell } from '@/components/auth/auth-card-shell';
 import { getAuthUserId, isClerkConfigured } from '@/lib/auth';
 import { clerkAppearance } from '@/lib/clerk-appearance';
 
-export const metadata = { title: 'Get Started' };
+export const metadata = { title: 'Sign up' };
 
 export default async function SignUpPage() {
   if (!isClerkConfigured()) {

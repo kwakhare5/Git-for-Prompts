@@ -43,10 +43,10 @@
 
 ## Case study
 
-The [Grocer router study](docs/f8-study.md) tracks 12 real prompt commits (`v01-0ed6eab`–`v12-2f543f4`) from `D:\Swiggy` across 36 live holdout cases in [studies/grocer/cases.json](studies/grocer/cases.json) (`35/36` passing, `0` write leaks).
+The [Grocer router study](docs/f8-study.md) tracks 12 real prompt commits (`v01-0ed6eab`–`v12-2f543f4`) across 36 test cases in [studies/grocer/cases.json](studies/grocer/cases.json) (`35/36` passing, `0` unsafe actions).
 
 ## Docs
 
-- [CLI guide](packages/cli/README.md) · [Grocer smoke script](studies/grocer/README.md) · [E2E guide](e2e/README.md) · [Architecture](ARCHITECTURE.md)
+- [CLI guide](packages/cli/README.md) · [Core library](packages/core/README.md) · [Grocer smoke script](studies/grocer/README.md) · [E2E guide](e2e/README.md) · [Architecture](ARCHITECTURE.md) · [PRD](PRD.md) · [Design](DESIGN.md) · [Security](docs/api-security-matrix.md)
 
 MIT © [Karan Wakhare](https://github.com/kwakhare5)

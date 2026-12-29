@@ -56,8 +56,8 @@ export function BentoGrid() {
         <div className="bg-bg-panel border border-white/10 rounded-xl p-4 space-y-3">
           <BootstrapForestPlot gapPoints={-5} ciLow={-15} ciHigh={0} verdict="CANT_TELL" />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 type-label text-zinc-400">
-            <span>Grocer v8 to v9 · 20 cases</span>
-            <span className="text-zinc-200 type-number">95% CI -15.0..0.0</span>
+            <span>Sample compare · range crosses 0</span>
+            <span className="text-zinc-200 type-number">CAN&apos;T TELL</span>
           </div>
         </div>
       </article>

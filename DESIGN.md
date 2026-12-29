@@ -30,7 +30,7 @@
 - **`BETTER` / Pass / Clean Held-Out / Added Diff (Green / Emerald)**: `#10b981` (`emerald-300` text on `bg-emerald-500/10 border-emerald-500/20`).
 - **Held-Out Caution / Split Guard / Bisect Tab (Yellow)**: `#fde047` (`yellow-300` text on `bg-yellow-500/10 border-yellow-500/20`).
 - **Errors (`UNRELIABLE`) / Judge Calibration / CLI Highlights (Orange)**: `#f97316` (`orange-300` text on `bg-orange-500/10 border-orange-500/20`).
-- **A/B Comparison Accent**. The studio Compare tab uses `pink-300`. The landing preview and comparison step use red accents, and the landing calibration gauge uses red for its weak band.
+- **A/B Comparison Accent**: The studio Compare tab uses `pink-300`.
 - **Failures, `WORSE` Verdicts, Weak Judges & Culprit Edits (Red)**: `#ef4444` (`red-300` on `bg-red-500/10 border-red-500/25`) paired with `#f43f5e` (`rose-300`) for test failures, removed diff lines, bisect culprits, and destructive actions.
 - **`CAN'T TELL` & Structural Chrome (Zinc)**: neutral `zinc-100` / `zinc-300` / `zinc-400` on `bg-bg-panel border-white/10`.
 

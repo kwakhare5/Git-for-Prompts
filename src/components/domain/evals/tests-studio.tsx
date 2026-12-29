@@ -195,8 +195,8 @@ export function TestsStudio({
               >
                 <Play className="w-4 h-4" strokeWidth={1.5} />
                 <span>
-                  Run {runsPerCase}x on {split === 'held_out' ? 'Held-out' : 'Dev'} (
-                  {activeCases.length * runsPerCase} attempts)
+                  Run {runsPerCase}x on {split === 'held_out' ? 'Final tests' : 'Dev tests'} (
+                  {activeCases.length * runsPerCase} runs)
                 </span>
               </button>
             )}
@@ -264,8 +264,8 @@ export function TestsStudio({
           <Alert className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3.5 text-yellow-200">
             <AlertTriangle className="w-4 h-4 text-yellow-300" strokeWidth={1.5} />
             <AlertDescription className="type-small text-yellow-200">
-              Caution: this prompt already has {heldOutRunCount} final (held-out) run
-              {heldOutRunCount === 1 ? '' : 's'}. Running it again can overfit to your final check.
+              Caution: final tests already ran {heldOutRunCount} time
+              {heldOutRunCount === 1 ? '' : 's'}. Running them again can skew your score.
             </AlertDescription>
           </Alert>
         )}
@@ -355,7 +355,7 @@ export function TestsStudio({
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-lg border border-white/10 bg-white/10 overflow-hidden">
               <div className="bg-bg-panel p-3.5">
-                <div className="type-label text-zinc-400">Pass rate (valid runs)</div>
+                <div className="type-label text-zinc-400">Pass rate</div>
                 <div className="type-number text-2xl text-emerald-300 mt-1">
                   {formatPercent(displayedSummary.passRate)}
                 </div>

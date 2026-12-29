@@ -353,9 +353,9 @@ export function JudgeCheckStudio({
       <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="space-y-1">
-            <h2 className="type-h3 text-zinc-100">Held-Out Run Log ({heldOutRuns.length})</h2>
+            <h2 className="type-h3 text-zinc-100">Final Tests Log ({heldOutRuns.length})</h2>
             <p className="type-small text-zinc-400">
-              Tracks every time you checked the final (held-out) test set.
+              Every time you ran your final tests.
             </p>
           </div>
           {heldOutRuns.length > 1 && (
@@ -367,7 +367,7 @@ export function JudgeCheckStudio({
 
         {heldOutRuns.length === 0 ? (
           <p className="type-small text-zinc-500 border-t border-white/10 pt-4">
-            No held-out evaluations have been run yet. Keep tuning on dev until ready for final verification.
+            No final tests have run yet. Keep tuning on dev tests first.
           </p>
         ) : (
           <div className="border border-white/10 rounded-lg overflow-hidden">

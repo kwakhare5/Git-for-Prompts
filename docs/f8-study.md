@@ -1,6 +1,6 @@
 # Grocer router study report
 
-Prompt history and holdout evaluation cases extracted directly from the live `D:\Swiggy` grocery concierge project (`app/conversation.py` and `scripts/eval_groq.py`).
+Prompt history and test cases from a live grocery router project (`app/conversation.py` and `scripts/eval_groq.py`).
 
 ## Setup and split
 - **Versions:** 12 distinct real system prompt commits (`v01-0ed6eab` through `v12-2f543f4`) in [studies/grocer/versions](../studies/grocer/versions), growing from 5 intents to 15 intents.
@@ -8,7 +8,7 @@ Prompt history and holdout evaluation cases extracted directly from the live `D:
 - **CLI split:** Imported into `.gitforprompts/bundles.db` and split with `--seed 42` (`18 dev`, `18 held_out`).
 - **Execution model:** `groq/openai/gpt-oss-120b` (`temperature: 0.0`, `json_object`).
 
-## 1. Recorded live Groq evaluations (from `D:\Swiggy/docs/test-log.md`)
+## 1. Recorded live Groq evaluations (from the router test log)
 
 | Phase / run | Date | Cases | Valid pass rate | Write leaks | Provider errors | Notes |
 |---|---|---:|---:|---:|---:|---|
