@@ -505,7 +505,7 @@ describe('run command', () => {
     expect(plainLogs(capture)).not.toContain('spoiled');
 
     await cmdRun('grocer', { runs: '1', split: 'held-out', provider: 'groq', apiKey: 'gsk_test' });
-    expect(plainLogs(capture)).toContain('held-out set for "grocer" has been run 2 times');
+    expect(plainLogs(capture)).toContain('final tests for "grocer" ran 2 times');
 
     await withAdapter(project.gfpDir, async (adapter) => {
       const prompt = await adapter.getPromptByName('grocer');

@@ -1,7 +1,7 @@
 # Dashboard & prompts
 
 ## Sub-features
-- Dashboard overview strip (`DashboardOverview`) showing pass rate, judge kappa, held-out runs, and token totals across the signed-in user's prompts.
+- Dashboard overview strip (`DashboardOverview`) showing pass rate, grader match, final tests, and total runs across the signed-in user's prompts.
 - Prompt repositories list (`PromptRepositoriesList` + `prompt-repo-parts.tsx`) with table/grid views, search, and column sorting.
 - Create prompt flow (`/dashboard/new`) and delete prompt flow (both before v1 is saved and from version timeline) with native confirmation.
 - Prompt overview (`/dashboard/prompts/[id]`) with 7-tab `PromptSubnav`.

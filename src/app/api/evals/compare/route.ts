@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
 
   const splitCases = await listTestCases(userId, data.promptId, data.split);
   if (splitCases.length === 0) {
-    const label = data.split === 'held_out' ? 'held-out' : 'dev';
+    const label = data.split === 'held_out' ? 'final' : 'dev';
     return NextResponse.json(
       { error: `No ${label} test cases found for this prompt.` },
       { status: 400, headers }

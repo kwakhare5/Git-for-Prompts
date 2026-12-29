@@ -142,7 +142,7 @@ export function BisectStudio({
       <div className="panel border-white/10 p-8 text-center space-y-3">
         <h2 className="type-h3 text-zinc-100">No dev test cases found</h2>
         <p className="type-small text-zinc-400">
-          Bisect runs exclusively on the dev split so held-out data stays untouched. Add test cases
+          Bisect runs only on dev tests so final tests stay untouched. Add test cases
           in Tests first.
         </p>
         <Link href={`/dashboard/prompts/${promptId}/tests`} className="btn-primary">

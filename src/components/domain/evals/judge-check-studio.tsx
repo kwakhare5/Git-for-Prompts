@@ -179,7 +179,7 @@ export function JudgeCheckStudio({
       <section className="panel border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="type-h3 text-zinc-100">Judge Agreement &amp; Consistency Check</h2>
+            <h2 className="type-h3 text-zinc-100">Grader Match Check</h2>
             <p className="type-small text-zinc-400">
               Re-grades your labelled outputs in normal and swapped order to measure agreement (κ) and
               order-swap flip rate.

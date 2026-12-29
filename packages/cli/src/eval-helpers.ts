@@ -67,7 +67,7 @@ export function renderWordDiff(segments: WordDiffSegment[]): string {
 
 export function printHeldOutWarning(promptName: string, totalRuns: number): void {
   console.log(
-    `\x1b[33mWarning:\x1b[0m held-out set for "${promptName}" has been run ${totalRuns} times and may be spoiled or overfit.`
+    `\x1b[33mWarning:\x1b[0m final tests for "${promptName}" ran ${totalRuns} times — results may skew.`
   );
 }
 

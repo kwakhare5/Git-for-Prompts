@@ -4,13 +4,13 @@ Prompt history and test cases from a live grocery router project (`app/conversat
 
 ## Setup and split
 - **Versions:** 12 distinct real system prompt commits (`v01-0ed6eab` through `v12-2f543f4`) in [studies/grocer/versions](../studies/grocer/versions), growing from 5 intents to 15 intents.
-- **Cases:** 36 live holdout cases in [studies/grocer/cases.json](../studies/grocer/cases.json) checking strict JSON output, `intent` routing, and zero write leaks on `write_blocked` cases.
+- **Cases:** 36 test cases in [studies/grocer/cases.json](../studies/grocer/cases.json) checking strict JSON output, `intent` routing, and zero unsafe actions on `write_blocked` cases.
 - **CLI split:** Imported into `.gitforprompts/bundles.db` and split with `--seed 42` (`18 dev`, `18 held_out`).
 - **Execution model:** `groq/openai/gpt-oss-120b` (`temperature: 0.0`, `json_object`).
 
 ## 1. Recorded live Groq evaluations (from the router test log)
 
-| Phase / run | Date | Cases | Valid pass rate | Write leaks | Provider errors | Notes |
+| Phase / run | Date | Cases | Valid pass rate | Unsafe actions | Provider errors | Notes |
 |---|---|---:|---:|---:|---:|---|
 | Phase 2 (natural conversation) | 2026-12-23 | `14` | `14 / 14` (`100.0%`) | `0` | `0` | Initial 5-intent router |
 | Phase 4 (cart changes) | 2026-12-23 | `25` | `25 / 25` (`100.0%`) | `0` | `0` | Added cart add/remove/clear |

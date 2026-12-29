@@ -78,7 +78,7 @@ test.describe('Eval Studio — Tests, Compare, Judge Check, Bisect', () => {
     await expect(page.getByText('Grocer case 4', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: /50\/50 split/i }).click();
-    await expect(page.getByText(/Split locked \(2 dev · 2 held-out\)/i)).toBeVisible({
+    await expect(page.getByText(/Split locked \(2 dev · 2 final\)/i)).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByText(/Up to 10 execution calls and 10 judge calls/i)).toBeVisible();

@@ -93,7 +93,7 @@ export function SplitToggle({
               : 'text-zinc-400 hover:text-zinc-100'
           }`}
         >
-          Held-out ({heldOutCount})
+          Final tests ({heldOutCount})
         </button>
       </div>
     </div>

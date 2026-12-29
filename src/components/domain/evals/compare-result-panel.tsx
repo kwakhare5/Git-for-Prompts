@@ -50,7 +50,7 @@ export function CompareResultPanel({
           <p className="type-small text-zinc-400">
             v{versionMap.get(activeResult.versionAId)?.versionNumber ?? '?'} vs v
             {versionMap.get(activeResult.versionBId)?.versionNumber ?? '?'} on{' '}
-            {activeResult.split === 'held_out' ? 'held-out' : 'dev'} ({activeResult.pairedCases}/
+            {activeResult.split === 'held_out' ? 'final tests' : 'dev tests'} ({activeResult.pairedCases}/
             {activeResult.totalCases} paired cases, {activeResult.runsPerCase} runs/case)
           </p>
           {activeResult.insufficientCoverage && (
@@ -251,7 +251,7 @@ export function CompareHistorySection({
                       v{vA?.versionNumber ?? '?'} → v{vB?.versionNumber ?? '?'} ({report.runsPerCase}x)
                     </TableCell>
                     <TableCell className="p-3.5 text-zinc-400 whitespace-nowrap">
-                      {report.split === 'held_out' ? 'held-out' : 'dev'}
+                      {report.split === 'held_out' ? 'final' : 'dev'}
                     </TableCell>
                     <TableCell className="p-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-2">

@@ -68,7 +68,7 @@ function SplitBadge({ split }: { split: TestSplit }) {
   if (split === 'held_out') {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-yellow-500/10 border-yellow-500/20 text-yellow-300 text-xs font-medium">
-        held-out
+        final tests
       </span>
     );
   }
@@ -189,7 +189,7 @@ export function TestCasesManager({
       try {
         const result = await splitTestCases({ promptId });
         onActionSuccess(
-          `Split ${result.total} test cases: ${result.devCount} dev and ${result.heldOutCount} held-out.`
+          `Split ${result.total} test cases: ${result.devCount} dev and ${result.heldOutCount} final.`
         );
         router.refresh();
       } catch (err) {
@@ -219,11 +219,11 @@ export function TestCasesManager({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="type-h3 text-zinc-100">
-            Test cases ({activeCases.length} in {split === 'held_out' ? 'held-out' : 'dev'})
+            Test cases ({activeCases.length} in {split === 'held_out' ? 'final tests' : 'dev tests'})
           </h2>
           <p className="type-small text-zinc-400">
             {hasBeenSplit
-              ? `Split locked (${devCount} dev · ${heldOutCount} held-out). New cases go to dev.`
+              ? `Split locked (${devCount} dev · ${heldOutCount} final). New cases go to dev.`
               : 'All test cases start in dev. Split 50/50 once to lock a clean final check.'}
           </p>
         </div>
@@ -378,7 +378,7 @@ export function TestCasesManager({
           <p className="type-small text-zinc-400">
             {testCases.length === 0
               ? 'No test cases yet. Add a case manually or import a JSON/CSV dataset to start evaluating.'
-              : `No test cases in the ${split === 'held_out' ? 'held-out' : 'dev'} split yet.`}
+              : `No test cases in ${split === 'held_out' ? 'final tests' : 'dev tests'} yet.`}
           </p>
           {testCases.length === 0 && (
             <button
