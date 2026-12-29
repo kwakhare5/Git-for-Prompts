@@ -22,18 +22,18 @@ import {
 } from '@/db/schema';
 import type { EvaluationLease } from '@/lib/eval-lease';
 
-export type PromptRow = InferSelectModel<typeof prompts>;
-export type VersionRow = InferSelectModel<typeof versions>;
-export type TestCaseRow = InferSelectModel<typeof testCases>;
-export type AttemptRow = InferSelectModel<typeof attempts>;
-export type HumanLabelRow = InferSelectModel<typeof humanLabels>;
-export type JudgeCheckRow = InferSelectModel<typeof judgeChecks>;
-export type CompareReportRow = InferSelectModel<typeof compareReports>;
-export type HeldOutRunRow = InferSelectModel<typeof heldOutRuns>;
+type PromptRow = InferSelectModel<typeof prompts>;
+type VersionRow = InferSelectModel<typeof versions>;
+type TestCaseRow = InferSelectModel<typeof testCases>;
+type AttemptRow = InferSelectModel<typeof attempts>;
+type HumanLabelRow = InferSelectModel<typeof humanLabels>;
+type JudgeCheckRow = InferSelectModel<typeof judgeChecks>;
+type CompareReportRow = InferSelectModel<typeof compareReports>;
+type HeldOutRunRow = InferSelectModel<typeof heldOutRuns>;
 
-export type DbClient = typeof db;
+type DbClient = typeof db;
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-export type DbExecutor = DbClient | Tx;
+type DbExecutor = DbClient | Tx;
 
 export function mapPrompt(row: PromptRow): Prompt {
   return {

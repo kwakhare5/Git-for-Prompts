@@ -1,5 +1,4 @@
 import {
-  DEFAULT_RUNS_PER_CASE,
   assertSameEvalModels,
   modelIdentity,
   compareVersions,
@@ -21,10 +20,11 @@ import {
   formatSignedPoints,
   formatSplitLabel,
   formatVerdictText,
-  parsePositiveIntFlag,
+  parseEvalRunFlags,
   parseSplitFlag,
   parseVersionFlag,
   printHeldOutWarning,
+  requirePromptByName,
 } from '../eval-helpers.js';
 
 interface CompareOptions extends ProviderFlags {
@@ -68,12 +68,9 @@ export async function cmdCompare(
     return;
   }
 
-  const runsPerCase = parsePositiveIntFlag(options.runs, DEFAULT_RUNS_PER_CASE);
-  if (runsPerCase === null) {
-    console.error('\x1b[31mError:\x1b[0m --runs must be a positive integer.');
-    process.exitCode = 1;
-    return;
-  }
+  const runFlags = parseEvalRunFlags(options);
+  if (!runFlags) return;
+  const { runsPerCase, concurrency } = runFlags;
 
   const split = parseSplitFlag(options.split);
   if (split === null) {
@@ -82,29 +79,12 @@ export async function cmdCompare(
     return;
   }
 
-  let concurrency: number | undefined;
-  if (options.concurrency !== undefined) {
-    const parsedConcurrency = parsePositiveIntFlag(options.concurrency);
-    if (parsedConcurrency === null) {
-      console.error('\x1b[31mError:\x1b[0m --concurrency must be a positive integer.');
-      process.exitCode = 1;
-      return;
-    }
-    concurrency = parsedConcurrency;
-  }
-
   const dbPath = getDbPath();
   const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
-    const prompt = await adapter.getPromptByName(name);
-    if (!prompt) {
-      console.error(
-        `\x1b[31mError:\x1b[0m Prompt "${name}" not found. Run: gitforprompts add ${name} [content]`
-      );
-      process.exitCode = 1;
-      return;
-    }
+    const prompt = await requirePromptByName(adapter, name);
+    if (!prompt) return;
 
     const verA = await adapter.getVersionByNumber(prompt.id, vANum);
     if (!verA) {

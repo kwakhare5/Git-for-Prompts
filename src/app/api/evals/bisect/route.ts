@@ -29,6 +29,7 @@ import {
 } from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
+  evalConfigErrorResponse,
   runPlannedVersionAttempts,
   withEvaluationLease,
 } from '@/lib/eval-server';
@@ -94,10 +95,7 @@ export async function POST(req: NextRequest) {
     );
     assertEvalCredentials(configs[0]);
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Model configuration is invalid.' },
-      { status: 400, headers }
-    );
+    return evalConfigErrorResponse(error, 'Model configuration is invalid.', headers);
   }
 
   return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {

@@ -23,6 +23,8 @@ import {
 } from '@/lib/ai-provider';
 import {
   authorizeEvalRequest,
+  emptySplitResponse,
+  evalConfigErrorResponse,
   logHeldOutRun,
   runPlannedVersionAttempts,
   withEvaluationLease,
@@ -66,11 +68,7 @@ export async function POST(req: NextRequest) {
 
   const splitCases = await listTestCases(userId, data.promptId, data.split);
   if (splitCases.length === 0) {
-    const label = data.split === 'held_out' ? 'final' : 'dev';
-    return NextResponse.json(
-      { error: `No ${label} test cases found for this prompt.` },
-      { status: 400, headers }
-    );
+    return emptySplitResponse(data.split, headers);
   }
 
   const sameVersion = versionA.id === versionB.id;
@@ -85,10 +83,7 @@ export async function POST(req: NextRequest) {
     }
     assertEvalCredentials(configA);
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Model configuration is invalid.' },
-      { status: 400, headers }
-    );
+    return evalConfigErrorResponse(error, 'Model configuration is invalid.', headers);
   }
 
   return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {

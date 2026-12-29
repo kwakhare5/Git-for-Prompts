@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { getAuthUserId, isClerkConfigured } from '@/lib/auth';
 
 interface AuthCardShellProps {
   heading: string;
@@ -30,4 +32,32 @@ export function AuthCardShell({ heading, subtitle, children, footer }: AuthCardS
       {footer && <div className="pt-1">{footer}</div>}
     </div>
   );
+}
+
+export async function renderAuthFallbackCard(): Promise<ReactNode | null> {
+  if (!isClerkConfigured()) {
+    return (
+      <AuthCardShell heading="Local dev mode" subtitle="Local dev mode — Clerk keys not configured">
+        <Link href="/dashboard" className="btn-primary w-full">
+          Open studio
+        </Link>
+      </AuthCardShell>
+    );
+  }
+
+  const userId = await getAuthUserId();
+  if (userId) {
+    return (
+      <AuthCardShell
+        heading="Already signed in"
+        subtitle="You are signed in. Open your prompts and test workspace."
+      >
+        <Link href="/dashboard" className="btn-primary w-full">
+          Open studio
+        </Link>
+      </AuthCardShell>
+    );
+  }
+
+  return null;
 }

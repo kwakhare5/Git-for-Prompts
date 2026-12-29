@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { vi } from 'vitest';
-import { getDbPath } from '../config.js';
+import { DEFAULT_GROQ_EXECUTION_MODEL, type NewAttemptInput } from '@gfp/core';
+import { getDbPath, initGfpDir } from '../config.js';
 import { createSqliteAdapter, type SqliteStorageAdapter } from '../db/sqlite.js';
 
 export interface TempProject {
@@ -148,4 +149,55 @@ export async function withAdapter<T>(
   } finally {
     adapter.close();
   }
+}
+
+export function setupEvalProject(
+  tempDirs: string[],
+  prefix?: string
+): { project: TempProject; capture: ConsoleCapture } {
+  const project = createTempProject(prefix);
+  tempDirs.push(project.dir);
+  stubCwd(project.dir);
+  initGfpDir(project.dir);
+  return { project, capture: captureConsole() };
+}
+
+export function makeChatCompletion(
+  content: string,
+  model: string,
+  usage?: { prompt_tokens?: number; completion_tokens?: number }
+) {
+  return {
+    id: 'chatcmpl-test',
+    model,
+    choices: [{ index: 0, message: { role: 'assistant', content } }],
+    ...(usage !== undefined ? { usage } : {}),
+  };
+}
+
+export function makeAttemptInput(
+  versionId: string,
+  testCaseId: string,
+  runNumber: number,
+  status: 'pass' | 'fail' | 'error',
+  overrides: Partial<NewAttemptInput> = {}
+): NewAttemptInput {
+  return {
+    versionId,
+    testCaseId,
+    runNumber,
+    status,
+    actualOutput: status === 'error' ? null : `output-${status}-${runNumber}`,
+    judgeReason: status === 'error' ? null : `reason-${status}`,
+    errorMessage: status === 'error' ? 'boom' : null,
+    execModel: `groq/${DEFAULT_GROQ_EXECUTION_MODEL}`,
+    judgeModel: `groq/${DEFAULT_GROQ_EXECUTION_MODEL}`,
+    execTokensIn: 10,
+    execTokensOut: 5,
+    judgeTokensIn: 20,
+    judgeTokensOut: 4,
+    execDurationMs: 50,
+    judgeDurationMs: 40,
+    ...overrides,
+  };
 }

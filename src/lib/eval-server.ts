@@ -252,3 +252,25 @@ export async function logHeldOutRun(params: {
     heldOutWarning: heldOutRunCount > 1,
   };
 }
+
+export function evalConfigErrorResponse(
+  error: unknown,
+  fallback: string,
+  headers: Record<string, string>
+): NextResponse {
+  return NextResponse.json(
+    { error: error instanceof Error ? error.message : fallback },
+    { status: 400, headers }
+  );
+}
+
+export function emptySplitResponse(
+  split: 'dev' | 'held_out',
+  headers: Record<string, string>
+): NextResponse {
+  const label = split === 'held_out' ? 'final' : 'dev';
+  return NextResponse.json(
+    { error: `No ${label} test cases found for this prompt.` },
+    { status: 400, headers }
+  );
+}

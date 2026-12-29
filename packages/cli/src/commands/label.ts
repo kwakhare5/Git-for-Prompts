@@ -2,7 +2,7 @@ import { createInterface } from 'readline';
 import type { Attempt, TestCase } from '@gfp/core';
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
-import { parseVersionFlag } from '../eval-helpers.js';
+import { parseVersionFlag, requirePromptByName } from '../eval-helpers.js';
 
 interface LabelOptions {
   promptLine?: (question: string) => Promise<string>;
@@ -44,14 +44,8 @@ export async function cmdLabel(
       }));
 
   try {
-    const prompt = await adapter.getPromptByName(name);
-    if (!prompt) {
-      console.error(
-        `\x1b[31mError:\x1b[0m Prompt "${name}" not found. Run: gitforprompts add ${name} [content]`
-      );
-      process.exitCode = 1;
-      return;
-    }
+    const prompt = await requirePromptByName(adapter, name);
+    if (!prompt) return;
 
     const testCases = await adapter.listTestCases(prompt.id);
     const testCaseMap = new Map<string, TestCase>(testCases.map((tc) => [tc.id, tc]));

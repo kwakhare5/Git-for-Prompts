@@ -1,5 +1,4 @@
 import {
-  DEFAULT_RUNS_PER_CASE,
   assertSameEvalModels,
   modelIdentity,
   bisectVersions,
@@ -23,9 +22,10 @@ import {
   printRemainingRuns,
   formatSignedPoints,
   formatVerdictText,
-  parsePositiveIntFlag,
+  parseEvalRunFlags,
   parseVersionFlag,
   renderWordDiff,
+  requirePromptByName,
 } from '../eval-helpers.js';
 
 interface BisectCmdOptions extends ProviderFlags {
@@ -64,37 +64,16 @@ export async function cmdBisect(
     return;
   }
 
-  const parsedRuns = parsePositiveIntFlag(options.runs, DEFAULT_RUNS_PER_CASE);
-  if (parsedRuns === null) {
-    console.error('\x1b[31mError:\x1b[0m --runs must be a positive integer.');
-    process.exitCode = 1;
-    return;
-  }
-  const runsPerCase: number = parsedRuns;
-
-  let concurrency: number | undefined;
-  if (options.concurrency !== undefined) {
-    const parsedConcurrency = parsePositiveIntFlag(options.concurrency);
-    if (parsedConcurrency === null) {
-      console.error('\x1b[31mError:\x1b[0m --concurrency must be a positive integer.');
-      process.exitCode = 1;
-      return;
-    }
-    concurrency = parsedConcurrency;
-  }
+  const runFlags = parseEvalRunFlags(options);
+  if (!runFlags) return;
+  const { runsPerCase, concurrency } = runFlags;
 
   const dbPath = getDbPath();
   const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
-    const prompt = await adapter.getPromptByName(name);
-    if (!prompt) {
-      console.error(
-        `\x1b[31mError:\x1b[0m Prompt "${name}" not found. Run: gitforprompts add ${name} [content]`
-      );
-      process.exitCode = 1;
-      return;
-    }
+    const prompt = await requirePromptByName(adapter, name);
+    if (!prompt) return;
 
     const versions = await adapter.listVersions(prompt.id);
     if (!versions.some((v) => v.versionNumber === goodNum)) {

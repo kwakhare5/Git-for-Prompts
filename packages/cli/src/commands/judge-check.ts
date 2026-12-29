@@ -15,6 +15,7 @@ import {
 } from '@gfp/core';
 import { getDbPath, loadConfig } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
+import { requirePromptByName } from '../eval-helpers.js';
 import {
   assertProviderCredentials,
   resolveExecAndJudgeProviders,
@@ -64,14 +65,8 @@ export async function cmdJudgeCheck(
   const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
-    const prompt = await adapter.getPromptByName(name);
-    if (!prompt) {
-      console.error(
-        `\x1b[31mError:\x1b[0m Prompt "${name}" not found. Run: gitforprompts add ${name} [content]`
-      );
-      process.exitCode = 1;
-      return;
-    }
+    const prompt = await requirePromptByName(adapter, name);
+    if (!prompt) return;
 
     const labels = await adapter.listHumanLabelsForPrompt(prompt.id);
     if (labels.length === 0) {

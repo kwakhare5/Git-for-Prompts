@@ -1,10 +1,12 @@
 import {
+  DEFAULT_RUNS_PER_CASE,
   executeAttemptBackfill,
   modelIdentity,
   type Attempt,
   type AttemptBackfillPlan,
   type CompareVerdict,
   type EvaluationQuota,
+  type Prompt,
   type TestCase,
   type TestSplit,
   type Version,
@@ -39,6 +41,46 @@ export function parseVersionFlag(raw: string | number): number | null {
   if (!/^\d+$/.test(cleaned)) return null;
   const num = parseInt(cleaned, 10);
   return num >= 1 ? num : null;
+}
+
+export function parseEvalRunFlags(options: {
+  runs?: string | number;
+  concurrency?: string | number;
+}): { runsPerCase: number; concurrency: number | undefined } | null {
+  const runsPerCase = parsePositiveIntFlag(options.runs, DEFAULT_RUNS_PER_CASE);
+  if (runsPerCase === null) {
+    console.error('\x1b[31mError:\x1b[0m --runs must be a positive integer.');
+    process.exitCode = 1;
+    return null;
+  }
+
+  let concurrency: number | undefined;
+  if (options.concurrency !== undefined) {
+    const parsedConcurrency = parsePositiveIntFlag(options.concurrency);
+    if (parsedConcurrency === null) {
+      console.error('\x1b[31mError:\x1b[0m --concurrency must be a positive integer.');
+      process.exitCode = 1;
+      return null;
+    }
+    concurrency = parsedConcurrency;
+  }
+
+  return { runsPerCase, concurrency };
+}
+
+export async function requirePromptByName(
+  adapter: SqliteStorageAdapter,
+  name: string
+): Promise<Prompt | null> {
+  const prompt = await adapter.getPromptByName(name);
+  if (!prompt) {
+    console.error(
+      `\x1b[31mError:\x1b[0m Prompt "${name}" not found. Run: gitforprompts add ${name} [content]`
+    );
+    process.exitCode = 1;
+    return null;
+  }
+  return prompt;
 }
 
 export function formatSplitLabel(split: TestSplit): string {

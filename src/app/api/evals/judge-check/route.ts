@@ -21,7 +21,11 @@ import {
   providerOverrideSchema,
   resolveEvalProviderConfig,
 } from '@/lib/ai-provider';
-import { authorizeEvalRequest, withEvaluationLease } from '@/lib/eval-server';
+import {
+  authorizeEvalRequest,
+  evalConfigErrorResponse,
+  withEvaluationLease,
+} from '@/lib/eval-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,10 +72,7 @@ export async function POST(req: NextRequest) {
       throw new Error('Judge provider and model must fit within 255 characters.');
     }
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Judge configuration is invalid.' },
-      { status: 400, headers }
-    );
+    return evalConfigErrorResponse(error, 'Judge configuration is invalid.', headers);
   }
 
   return withEvaluationLease(req, data.promptId, headers, (lease) => async (emit, signal) => {

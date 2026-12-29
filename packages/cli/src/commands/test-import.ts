@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'fs';
 import { parseTestCasesImport, type ImportFormat } from '@gfp/core';
 import { getDbPath } from '../config.js';
 import { createSqliteAdapter } from '../db/sqlite.js';
+import { requirePromptByName } from '../eval-helpers.js';
 
 interface TestImportOptions {
   format?: ImportFormat;
@@ -60,14 +61,8 @@ export async function cmdTestImport(
   const adapter = await createSqliteAdapter(dbPath, 'write');
 
   try {
-    const prompt = await adapter.getPromptByName(name);
-    if (!prompt) {
-      console.error(
-        `\x1b[31mError:\x1b[0m Prompt "${name}" not found. Run: gitforprompts add ${name} [content]`
-      );
-      process.exitCode = 1;
-      return;
-    }
+    const prompt = await requirePromptByName(adapter, name);
+    if (!prompt) return;
 
     const created = await adapter.bulkCreateTestCases(
       imported.map((tc) => ({
