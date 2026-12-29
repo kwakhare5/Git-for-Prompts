@@ -188,10 +188,10 @@ export function HeldOutWarningBanner({ count }: { count: number }) {
     <Alert className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4 text-yellow-200">
       <AlertTriangle className="w-5 h-5 text-yellow-300" strokeWidth={1.5} />
       <AlertTitle className="type-small font-semibold text-yellow-200">
-        Final tests checked {count} times — results may skew
+        Final tests ran {count} times. Running them again can skew the score.
       </AlertTitle>
       <AlertDescription className="type-small text-yellow-300/90 mt-1">
-        Keep tuning on dev tests. Save final tests for the end so the score stays honest.
+        Use dev tests while editing. Save final tests for one check before shipping.
       </AlertDescription>
     </Alert>
   );

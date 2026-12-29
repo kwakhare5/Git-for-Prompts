@@ -92,7 +92,7 @@ export function DiffViewer({
         {stats === null ? (
           <span className="type-small text-zinc-500">Computing diff…</span>
         ) : noChanges ? (
-          <span className="type-small text-zinc-400">Identical — no changes between these versions</span>
+          <span className="type-small text-zinc-400">No changes between these versions.</span>
         ) : (
           <>
             <span className="type-small type-number text-emerald-400">

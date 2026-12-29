@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, Terminal } from 'lucide-react';
+import { ChevronDown, Terminal } from 'lucide-react';
 import { BentoGrid } from '@/components/website/bento-grid';
 import { HeroEvalPreview } from '@/components/website/hero-eval-preview';
-import { HeroLensWave } from '@/components/website/hero-lens-wave';
 import { HowItWorksAnimated } from '@/components/website/how-it-works-animated';
 import { CliCopyButton, GithubIcon } from '@/components/website/ui-tokens';
 import { CLI_QUICKSTART_URL } from '@/lib/project-info';
@@ -12,30 +11,29 @@ export const dynamic = 'force-static';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const CLI_SESSION = `$ gitforprompts diff grocer-router 11 12
-+ Never infer quantity from pack sizes (500ml, 1L, pack of 4).
+grocer-router (v11 to v12)
 
-$ gitforprompts history grocer-router
-12 real versions (v01-0ed6eab..v12-2f543f4) · 36 holdout cases
+1 field changed
 
-$ # Latest live test run (36 cases)
-35/36 passed (97.2%) · 0 unsafe actions · 0 errors`;
+[MODIFIED] systemPrompt
+  ... {+Never infer quantity from pack sizes or titles (e.g. "500ml", "1L", "pack of 4", "6 eggs"). Leave quantity as null unless the user explicitly asks to add multiple units.+} ...`;
 
 const FAQS = [
   {
     q: 'Who is this for?',
-    a: 'Anyone building with AI prompts who wants to know for sure if an edit helped.',
+    a: 'Anyone editing AI prompts who wants test results before shipping a change.',
   },
   {
-    q: "Why does Compare sometimes say CAN'T TELL?",
-    a: 'If the test set is small or the gap is close, we tell you it is a toss-up instead of guessing.',
+    q: "Why does Compare say Can't tell?",
+    a: 'When the gap is small or the test set is short, the tool refuses to guess.',
   },
   {
-    q: 'Which models work?',
-    a: 'Groq or OpenRouter with your API key, or Ollama locally with the CLI.',
+    q: 'What is a Judge check?',
+    a: 'You mark saved outputs pass or fail. The tool checks how often the AI grader agrees with you and whether swapping text order changes its grade.',
   },
   {
     q: 'What runs locally?',
-    a: 'The CLI uses local SQLite with no account needed. The web app uses Postgres and Clerk.',
+    a: 'The CLI runs locally from this repo with SQLite and no account. The web app uses Postgres and Clerk.',
   },
 ] as const;
 
@@ -43,21 +41,19 @@ export default function Home() {
   return (
     <main className="bg-bg-page text-zinc-100 overflow-x-clip">
       <section className="hero-section relative overflow-hidden border-b border-white/10">
-        <HeroLensWave />
         <div className="section-shell relative z-10">
-          <div className="max-w-4xl mx-auto text-center space-y-4 animate-rise-in">
+          <div className="max-w-4xl mx-auto text-center space-y-4">
             <h1 className="font-serif type-landing-display text-zinc-100">
               Version control for AI prompts.
             </h1>
 
-            <p className="type-landing-lead text-zinc-400 max-w-2xl mx-auto animate-rise-in-delay-1">
-              Edit, test, compare, and find the exact change that broke it.
+            <p className="type-landing-lead text-zinc-400 max-w-2xl mx-auto">
+              Save prompt versions, repeat tests, compare changes, and find what broke.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2 animate-rise-in-delay-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link href="/dashboard" className="btn-primary btn-interactive !min-h-11 !px-6">
-                <span>Open studio</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                Open studio
               </Link>
               <a
                 href={CLI_QUICKSTART_URL}
@@ -70,10 +66,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div
-            id="studio-preview"
-            className="hero-preview-gap max-w-5xl mx-auto animate-rise-in-delay-2"
-          >
+          <div id="studio-preview" className="hero-preview-gap max-w-5xl mx-auto">
             <HeroEvalPreview />
           </div>
         </div>
@@ -81,13 +74,11 @@ export default function Home() {
 
       <section id="features" className="landing-section border-b border-white/10">
         <div className="section-shell">
-          <div className="max-w-2xl mx-auto text-center">
-            <h2 className="font-serif type-landing-h2 text-zinc-100">
-              Everything you need, nothing extra.
-            </h2>
+          <div className="max-w-2xl">
+            <h2 className="font-serif type-landing-h2 text-zinc-100">What it does</h2>
           </div>
 
-          <div className="mt-12">
+          <div className="mt-10">
             <BentoGrid />
           </div>
         </div>
@@ -95,49 +86,34 @@ export default function Home() {
 
       <section id="how-it-works" className="landing-section border-b border-white/10">
         <div className="section-shell">
-          <div className="max-w-2xl mx-auto text-center">
-            <h2 className="font-serif type-landing-h2 text-zinc-100">How it works</h2>
-          </div>
-
-          <div className="mt-12">
-            <HowItWorksAnimated />
-          </div>
+          <HowItWorksAnimated />
         </div>
       </section>
 
       <section id="cli" className="landing-section border-b border-white/10">
         <div className="section-shell">
           <div className="max-w-2xl mx-auto text-center space-y-4">
-            <h2 className="font-serif type-landing-h2 text-zinc-100">
-              Use the terminal or web app
-            </h2>
+            <h2 className="font-serif type-landing-h2 text-zinc-100">Local CLI</h2>
+            <p className="type-small text-zinc-400">
+              Runs locally from this repo with SQLite. No account needed.
+            </p>
             <div className="flex justify-center">
-              <CliCopyButton command="gitforprompts init" />
+              <CliCopyButton command="gitforprompts diff grocer-router 11 12" />
             </div>
           </div>
 
           <div className="mt-10 max-w-3xl mx-auto">
-            <div className="rounded-2xl border border-white/10 hover:border-white/20 transition-colors bg-bg-card overflow-hidden min-w-0 flex flex-col">
-              <div className="h-11 border-b border-white/10 bg-bg-panel px-4 flex items-center gap-3 shrink-0">
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400/60" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-yellow-400/60" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/60" />
-                </div>
+            <div className="rounded-2xl border border-white/10 bg-bg-card overflow-hidden min-w-0 flex flex-col">
+              <div className="h-11 border-b border-white/10 bg-bg-panel px-4 flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-orange-300 shrink-0" strokeWidth={1.5} />
                   <span className="type-small font-semibold text-zinc-100">CLI</span>
                 </div>
+                <span className="text-xs text-zinc-500">Example diff</span>
               </div>
 
-              <pre className="p-6 font-mono text-xs sm:text-[13px] leading-relaxed text-zinc-200 overflow-x-auto">
-                <code>
-                  {CLI_SESSION}
-                  <span
-                    aria-hidden="true"
-                    className="inline-block w-2 h-3.5 bg-emerald-300/80 align-middle ml-1 animate-cursor-blink"
-                  />
-                </code>
+              <pre className="p-6 font-mono text-xs sm:text-[13px] leading-relaxed text-zinc-200 overflow-x-auto whitespace-pre-wrap break-words">
+                <code>{CLI_SESSION}</code>
               </pre>
             </div>
           </div>
@@ -146,12 +122,12 @@ export default function Home() {
 
       <section id="faq" className="landing-section border-b border-white/10">
         <div className="section-shell">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-10 lg:gap-14 items-start">
-            <div className="lg:sticky lg:top-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-4 lg:sticky lg:top-24">
               <h2 className="font-serif type-landing-h2 text-zinc-100">Questions</h2>
             </div>
 
-            <div className="divide-y divide-white/10 border-t border-b border-white/10">
+            <div className="lg:col-span-8 divide-y divide-white/10 border-t border-b border-white/10">
               {FAQS.map((item) => (
                 <details key={item.q} className="group">
                   <summary className="list-none cursor-pointer py-5 min-h-14 flex items-center justify-between gap-6 text-[17px] font-medium text-zinc-100 hover:text-white leading-snug">
@@ -169,79 +145,54 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-24 lg:py-28 border-b border-white/10">
-        <div className="section-shell">
-          <div className="max-w-2xl mx-auto text-center space-y-6">
-            <h2 className="font-serif type-landing-h2 text-zinc-100">Ready to test your prompts?</h2>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <Link href="/dashboard" className="btn-primary btn-interactive !min-h-11 !px-6">
-                <span>Open studio</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-              </Link>
-              <a
-                href="https://github.com/kwakhare5/git-for-prompts"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-secondary tab-interactive !min-h-11 !px-5"
-              >
-                <GithubIcon className="w-4 h-4 text-zinc-300 shrink-0" />
-                <span>GitHub</span>
-              </a>
-            </div>
+      <section className="py-20 lg:py-24 border-b border-white/10">
+        <div className="section-shell flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <p className="type-landing-lead text-zinc-300">
+            Open the web studio or run the CLI from this repository.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link href="/dashboard" className="btn-primary btn-interactive !min-h-11 !px-6">
+              Open studio
+            </Link>
+            <a
+              href="https://github.com/kwakhare5/git-for-prompts"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary tab-interactive !min-h-11 !px-5"
+            >
+              <GithubIcon className="w-4 h-4 text-zinc-300 shrink-0" />
+              <span>GitHub</span>
+            </a>
           </div>
         </div>
       </section>
 
-      <footer className="bg-bg-page py-12">
-        <div className="section-shell flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <footer className="bg-bg-page py-10">
+        <div className="section-shell flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-small">
-            <span className="inline-flex items-center gap-2 font-semibold text-zinc-100">
-              <span className="w-2 h-2 rounded-full bg-emerald-400/80" aria-hidden="true" />
-              Git for Prompts
-            </span>
+            <span className="font-semibold text-zinc-100">Git for Prompts</span>
             <span className="text-zinc-600">·</span>
-            <span className="inline-flex items-center gap-1.5 text-zinc-400">
-              <span>Built by</span>
-              <a
-                href="https://github.com/kwakhare5"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-zinc-200 hover:text-white underline-offset-4 hover:underline min-h-11 md:min-h-8 transition-colors"
-              >
-                <GithubIcon className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
-                <span>Karan Wakhare</span>
-              </a>
-            </span>
+            <a
+              href="https://github.com/kwakhare5"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-zinc-400 hover:text-zinc-100 underline-offset-4 hover:underline min-h-11 sm:min-h-8 inline-flex items-center transition-colors"
+            >
+              Karan Wakhare
+            </a>
             <span className="text-zinc-600">·</span>
             <span className="text-zinc-400">MIT License</span>
           </div>
 
-          <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-5 gap-y-2 type-small">
-            <Link
-              href="/#features"
-              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
-            >
-              Features
-            </Link>
-            <Link
-              href="/#how-it-works"
-              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
-            >
-              How it works
-            </Link>
-            <Link
-              href="/#cli"
-              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
-            >
-              CLI
-            </Link>
-            <Link
-              href="/#faq"
-              className="text-zinc-400 hover:text-zinc-100 inline-flex items-center min-h-11 md:min-h-8"
-            >
-              FAQ
-            </Link>
-          </nav>
+          <a
+            href="https://github.com/kwakhare5/git-for-prompts"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-zinc-100 type-small min-h-11 sm:min-h-8 transition-colors"
+          >
+            <GithubIcon className="w-4 h-4 shrink-0" />
+            <span>Source on GitHub</span>
+          </a>
         </div>
       </footer>
     </main>

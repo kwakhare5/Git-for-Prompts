@@ -73,9 +73,14 @@ function NavbarShell({ showSignIn, showUserAvatar }: { showSignIn: boolean; show
               </Link>
             )}
 
-            <Link href="/dashboard" className="btn-primary btn-interactive whitespace-nowrap">
-              Open studio
-            </Link>
+            {showUserAvatar && (
+              <Link
+                href="/dashboard"
+                className="btn-secondary tab-interactive whitespace-nowrap hidden sm:inline-flex"
+              >
+                Dashboard
+              </Link>
+            )}
 
             {showUserAvatar && (
               <div className="hidden sm:inline-flex items-center pl-1">

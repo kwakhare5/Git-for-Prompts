@@ -37,7 +37,7 @@ export function AuthCardShell({ heading, subtitle, children, footer }: AuthCardS
 export async function renderAuthFallbackCard(): Promise<ReactNode | null> {
   if (!isClerkConfigured()) {
     return (
-      <AuthCardShell heading="Local dev mode" subtitle="Local dev mode — Clerk keys not configured">
+      <AuthCardShell heading="Local dev mode" subtitle="Clerk keys are not configured.">
         <Link href="/dashboard" className="btn-primary w-full">
           Open studio
         </Link>

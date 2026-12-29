@@ -49,9 +49,9 @@ export function CliCopyButton({ command }: { command: string }) {
       type="button"
       onClick={handleCopy}
       aria-label={`Copy command: ${command}`}
-      className="group bg-bg-card hover:bg-bg-panel text-zinc-200 border border-white/10 px-4 min-h-11 rounded-lg inline-flex items-center justify-between gap-3 transition-colors hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 cursor-pointer max-w-full overflow-hidden btn-interactive"
+      className="group bg-bg-card hover:bg-bg-panel text-zinc-200 border border-white/10 px-3 sm:px-4 min-h-11 rounded-lg inline-flex items-center justify-between gap-2.5 sm:gap-3 transition-colors hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 cursor-pointer max-w-full overflow-hidden btn-interactive"
     >
-      <span className="font-mono text-[13px] whitespace-nowrap overflow-x-auto">
+      <span className="font-mono text-xs sm:text-[13px] whitespace-nowrap overflow-x-auto">
         <span className="text-zinc-500 select-none">$ </span>
         <span className="text-zinc-200">{command}</span>
       </span>

@@ -1,7 +1,7 @@
 # Landing & auth
 
 ## Sub-features
-- Static marketing landing page (`/`) with hero lens wave, inert dashboard preview (`HeroEvalPreview`), feature bento grid (`BentoGrid`), workflow steps, CLI copy button, and FAQ.
+- Static marketing landing page (`/`) on a flat canvas with a tabbed `inert` studio preview (`HeroEvalPreview`: Overview, Compare, Judge check, Bisect), asymmetrical 6-card feature grid (`BentoGrid`), 2-column ruled workflow list, real CLI diff example, and plain-English FAQ.
 - Clerk sign-in (`/sign-in`) and sign-up (`/sign-up`) routes inside `AuthCardShell`.
 - Auth middleware (`src/proxy.ts`) protecting `/dashboard/*` and `/api/evals/*`.
 

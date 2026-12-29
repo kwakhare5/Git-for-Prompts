@@ -1,224 +1,265 @@
+'use client';
+
+import { useState } from 'react';
 import {
   Activity,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  FolderGit2,
-  LayoutDashboard,
-  Lock,
-  PlusCircle,
+  GitBranch,
+  Scale,
+  Search,
   ShieldCheck,
-  Terminal,
+  Sparkles,
 } from 'lucide-react';
-import { AttemptStackBar } from '@/components/domain/evals/eval-charts';
+import type { BisectStep, Version } from '@gfp/core';
+import {
+  AttemptStackBar,
+  BisectStepRail,
+  BootstrapForestPlot,
+  KappaGauge,
+} from '@/components/domain/evals/eval-charts';
 
-const REPLICA_KPIS = [
+type PreviewTab = 'overview' | 'compare' | 'judge' | 'bisect';
+
+const TABS: Array<{ id: PreviewTab; label: string; badge: string; aria: string }> = [
   {
-    label: 'Holdout pass rate',
+    id: 'overview',
+    label: 'Overview',
+    badge: 'Recorded study',
+    aria: 'Studio preview showing recorded Grocer router test results with zero contradictions',
+  },
+  {
+    id: 'compare',
+    label: 'Compare',
+    badge: 'Example output',
+    aria: "Example Compare preview showing a range that crosses zero and returns Can't tell",
+  },
+  {
+    id: 'judge',
+    label: 'Judge check',
+    badge: 'Example output',
+    aria: 'Example Judge check preview comparing human pass/fail labels against the AI grader',
+  },
+  {
+    id: 'bisect',
+    label: 'Bisect',
+    badge: 'Example output',
+    aria: 'Example Bisect preview pinpointing version 5 as the edit that lowered pass rate',
+  },
+];
+
+const OVERVIEW_KPIS = [
+  {
+    label: 'Pass rate',
     value: '97.2%',
+    sub: '35 / 36 cases',
     tone: 'text-emerald-300',
     icon: CheckCircle2,
     iconTone: 'text-emerald-400',
-    sub: '35 / 36 live Groq cases',
   },
   {
     label: 'Unsafe actions',
     value: '0',
+    sub: 'All blocked',
     tone: 'text-emerald-300',
     icon: ShieldCheck,
     iconTone: 'text-orange-400',
-    sub: 'All unsafe requests blocked',
   },
   {
-    label: 'Prompt versions',
+    label: 'Versions',
     value: '12',
+    sub: 'v01 to v12',
     tone: 'text-yellow-300',
-    icon: Lock,
+    icon: GitBranch,
     iconTone: 'text-yellow-300',
-    sub: 'v01-0ed6eab to v12-2f543f4',
   },
   {
-    label: 'Provider errors',
+    label: 'API errors',
     value: '0',
+    sub: 'Dec 25 run',
     tone: 'text-zinc-100',
     icon: Activity,
     iconTone: 'text-purple-300',
-    sub: 'Latest re-run (Dec 25, 2026)',
   },
 ] as const;
 
-const REPLICA_PROMPTS = [
+const RECORDED_RUNS = [
   {
-    id: 'grocer-router (v12)',
-    description: '15-intent router with quantity guard',
-    version: 'v12',
+    label: 'Dec 25, 2026 · Latest run',
+    note: 'Full 36-case check · 0 unsafe actions',
     passed: 35,
     failed: 1,
     errors: 0,
-    countLabel: '35/36',
-    errorLabel: '0 errors',
+    count: '35/36',
+    errorText: '0 API errors',
     verdict: '97.2% pass',
     verdictClass: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300',
   },
   {
-    id: 'grocer-router (rate-limited run)',
-    description: 'Earlier run stopped by daily API limit',
-    version: 'v11',
+    label: 'Dec 24, 2026 · Rate-limited run',
+    note: 'Stopped by daily API limit',
     passed: 7,
     failed: 0,
     errors: 29,
-    countLabel: '7/36',
-    errorLabel: '29 API errors',
-    verdict: 'UNRELIABLE',
+    count: '7/36',
+    errorText: '29 API errors',
+    verdict: 'Unreliable',
     verdictClass: 'bg-orange-500/10 border-orange-500/25 text-orange-300',
   },
 ] as const;
 
+function makeExampleVersion(id: string, versionNumber: number): Version {
+  return {
+    id,
+    promptId: 'example-prompt',
+    versionNumber,
+    bundle: {
+      systemPrompt: '',
+      userTemplate: '{{input}}',
+      modelConfig: { provider: 'groq', model: 'example', temperature: 0 },
+    },
+    commitMessage: null,
+    createdBy: 'example',
+    createdAt: '2026-12-25T00:00:00.000Z',
+  };
+}
+
+export const EXAMPLE_BISECT_STEPS: BisectStep[] = [
+  {
+    versionA: makeExampleVersion('ex-v1', 1),
+    versionB: makeExampleVersion('ex-v4', 4),
+    result: {
+      versionAId: 'ex-v1',
+      versionBId: 'ex-v4',
+      split: 'dev',
+      runsPerCase: 5,
+      verdict: 'CANT_TELL',
+      gapPoints: 0,
+      ciLow: -6,
+      ciHigh: 6,
+      passRateA: 0.9,
+      passRateB: 0.9,
+      pairedCases: 10,
+      totalCases: 10,
+      insufficientCoverage: false,
+      errorRateA: 0,
+      errorRateB: 0,
+      errorCountA: 0,
+      errorCountB: 0,
+      totalAttemptsA: 50,
+      totalAttemptsB: 50,
+      totalTokensIn: null,
+      totalTokensOut: null,
+      tokensInPartial: false,
+      tokensOutPartial: false,
+      totalDurationMs: null,
+      weakJudgeWarning: false,
+      perCase: [],
+    },
+  },
+  {
+    versionA: makeExampleVersion('ex-v4', 4),
+    versionB: makeExampleVersion('ex-v5', 5),
+    result: {
+      versionAId: 'ex-v4',
+      versionBId: 'ex-v5',
+      split: 'dev',
+      runsPerCase: 5,
+      verdict: 'WORSE',
+      gapPoints: -50,
+      ciLow: -70,
+      ciHigh: -30,
+      passRateA: 0.9,
+      passRateB: 0.4,
+      pairedCases: 10,
+      totalCases: 10,
+      insufficientCoverage: false,
+      errorRateA: 0,
+      errorRateB: 0,
+      errorCountA: 0,
+      errorCountB: 0,
+      totalAttemptsA: 50,
+      totalAttemptsB: 50,
+      totalTokensIn: null,
+      totalTokensOut: null,
+      tokensInPartial: false,
+      tokensOutPartial: false,
+      totalDurationMs: null,
+      weakJudgeWarning: false,
+      perCase: [],
+    },
+  },
+];
+
 export function HeroEvalPreview() {
+  const [activeTab, setActiveTab] = useState<PreviewTab>('overview');
+  const current = TABS.find((tab) => tab.id === activeTab) ?? TABS[0];
+
   return (
-    <div className="space-y-8 min-w-0">
+    <div className="space-y-4 min-w-0">
+      <div
+        role="tablist"
+        aria-label="Preview views"
+        className="flex flex-wrap items-center justify-center gap-2"
+      >
+        {TABS.map((tab) => {
+          const isActive = tab.id === activeTab;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`min-h-11 md:min-h-9 px-4 rounded-lg border text-sm font-medium transition-colors tab-interactive ${
+                isActive
+                  ? 'bg-primary border-blue-400/40 text-white'
+                  : 'bg-bg-card border-white/10 text-zinc-400 hover:text-zinc-100 hover:border-white/20'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div
         inert
         role="img"
-        aria-label="Dashboard preview showing real test results across 12 prompt versions"
-        className="rounded-2xl border border-white/10 bg-bg-page overflow-hidden select-none shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)]"
+        aria-label={current.aria}
+        className="rounded-2xl border border-white/10 bg-bg-card overflow-hidden select-none shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)]"
       >
-        <div className="h-11 bg-bg-card border-b border-white/10 px-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-            <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-            <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+        <div className="px-5 py-3.5 bg-bg-panel border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="type-small font-semibold text-zinc-100 truncate">
+              grocer-router
+            </span>
+            <span className="text-zinc-600" aria-hidden="true">
+              /
+            </span>
+            <span className="type-small text-zinc-400">{current.label}</span>
           </div>
-          <div className="px-4 py-1 rounded-md bg-bg-panel border border-white/10 text-zinc-400 text-xs">
-            <code>gitforprompts.vercel.app/dashboard</code>
-          </div>
-          <div className="w-12 shrink-0 hidden sm:block" />
+
+          <span
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-md border text-xs font-medium ${
+              activeTab === 'overview'
+                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                : 'bg-zinc-500/10 border-white/15 text-zinc-300'
+            }`}
+          >
+            {current.badge}
+          </span>
         </div>
 
-        <div className="flex min-w-0">
-          <div className="hidden lg:flex w-56 shrink-0 bg-bg-card border-r border-white/10 p-3.5 flex-col justify-between gap-4">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-md bg-bg-panel border border-white/10 flex items-center justify-center shrink-0">
-                    <svg width="14" height="14" viewBox="0 0 32 32" aria-hidden="true">
-                      <g
-                        transform="translate(4, 4)"
-                        fill="none"
-                        stroke="#ffffff"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="18" r="3" />
-                        <circle cx="6" cy="6" r="3" />
-                        <circle cx="18" cy="6" r="3" />
-                        <path d="M18 9v2c0 1.7-1.3 3-3 3h-6c-1.7 0-3-1.3-3-3V9" />
-                        <path d="M12 15V9" />
-                      </g>
-                    </svg>
-                  </div>
-                  <span className="text-sm font-semibold text-zinc-100 truncate">
-                    Git for Prompts
-                  </span>
-                </div>
-                <div className="w-8 h-8 rounded-lg bg-bg-panel border border-white/10 flex items-center justify-center text-zinc-400 shrink-0">
-                  <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
-                </div>
-              </div>
-
-              <div className="space-y-1 type-label">
-                <div className="flex items-center gap-2.5 px-3 h-9 rounded-lg bg-primary text-primary-foreground font-semibold border border-blue-400/35">
-                  <LayoutDashboard className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                  <span>Prompts</span>
-                </div>
-                <div className="flex items-center gap-2.5 px-3 h-9 rounded-lg text-zinc-300">
-                  <PlusCircle className="w-4 h-4 text-emerald-300 shrink-0" strokeWidth={1.5} />
-                  <span>Create prompt</span>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-white/10 space-y-1.5">
-                <div className="flex items-center justify-between px-2 type-label text-zinc-400">
-                  <span>Saved prompts</span>
-                  <span className="type-number text-xs">{REPLICA_PROMPTS.length}</span>
-                </div>
-                {REPLICA_PROMPTS.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className={`flex items-center justify-between px-2.5 h-8 rounded-lg type-small ${
-                      idx === 0
-                        ? 'bg-bg-panel text-zinc-100 border border-white/10 font-semibold'
-                        : 'text-zinc-400'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 min-w-0 truncate">
-                      <FolderGit2
-                        className={`w-3.5 h-3.5 shrink-0 ${
-                          idx === 0 ? 'text-purple-300' : 'text-zinc-500'
-                        }`}
-                        strokeWidth={1.5}
-                      />
-                      <span className="truncate">{item.id}</span>
-                    </span>
-                    <span className="type-number text-xs text-zinc-400 shrink-0 ml-2">
-                      {item.version}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-white/10 space-y-2">
-              <div className="p-2.5 rounded-xl bg-bg-panel border border-white/10 space-y-1 type-label">
-                <div className="flex items-center gap-1.5 text-zinc-200">
-                  <Terminal className="w-3.5 h-3.5 text-orange-400" strokeWidth={1.5} />
-                  <span>CLI setup</span>
-                </div>
-                <span className="text-zinc-400">View guide</span>
-              </div>
-
-              <div className="rounded-xl bg-bg-panel border border-white/10 p-2 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-bg-card border border-white/10 text-xs font-semibold text-zinc-100 flex items-center justify-center shrink-0">
-                  DEV
-                </div>
-                <div className="min-w-0 leading-tight">
-                  <div className="type-label font-semibold text-zinc-100 truncate">Developer</div>
-                  <div className="text-xs text-zinc-400 truncate">Local workspace</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 min-w-0 flex flex-col">
-            <div className="h-12 border-b border-white/10 bg-bg-card px-5 flex items-center gap-3">
-              <div className="flex items-center gap-1.5 type-label text-zinc-100 font-semibold">
-                <span className="text-zinc-400">Dashboard</span>
-                <ChevronRight className="w-3.5 h-3.5 text-zinc-600" strokeWidth={1.5} />
-                <span>Prompts</span>
-              </div>
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-4 min-w-0">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
-                <div>
-                  <div className="type-page-title text-zinc-100">Prompts</div>
-                  <div className="type-small text-zinc-400 mt-0.5">
-                    Real results from 12 prompt versions and 36 test cases.
-                  </div>
-                </div>
-                <span className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-primary border border-blue-400/35 text-white type-small font-semibold shrink-0 w-fit">
-                  Create prompt
-                </span>
-              </div>
-
+        <div className="p-5 sm:p-6 min-w-0">
+          {activeTab === 'overview' && (
+            <div className="space-y-5">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {REPLICA_KPIS.map((kpi) => {
+                {OVERVIEW_KPIS.map((kpi) => {
                   const Icon = kpi.icon;
                   return (
                     <div
                       key={kpi.label}
-                      className="rounded-xl border border-white/10 bg-bg-card p-3.5 space-y-1"
+                      className="rounded-xl border border-white/10 bg-bg-page p-3.5 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="type-label text-zinc-400">{kpi.label}</span>
@@ -231,57 +272,39 @@ export function HeroEvalPreview() {
                 })}
               </div>
 
-              <div className="panel border-white/10 overflow-hidden">
-                <div className="bg-bg-panel border-b border-white/10 px-4 py-2.5 grid grid-cols-[minmax(0,1.25fr)_48px_minmax(0,1.45fr)] sm:grid-cols-[minmax(0,1.15fr)_52px_minmax(0,1.6fr)_172px] md:grid-cols-[minmax(0,1.05fr)_minmax(0,1.2fr)_52px_minmax(0,1.65fr)_172px] gap-3 type-label text-zinc-400">
-                  <div>Prompt name</div>
-                  <div className="hidden md:block">Description</div>
-                  <div>Version</div>
-                  <div>Tests</div>
-                  <div className="hidden sm:block text-right">Actions</div>
+              <div className="rounded-xl border border-white/10 bg-bg-page overflow-hidden">
+                <div className="px-4 py-2.5 bg-bg-panel border-b border-white/10 flex items-center justify-between gap-2 type-label text-zinc-400">
+                  <span>Recorded runs</span>
+                  <span>Same 36 cases</span>
                 </div>
                 <div className="divide-y divide-white/10">
-                  {REPLICA_PROMPTS.map((row) => (
+                  {RECORDED_RUNS.map((run) => (
                     <div
-                      key={row.id}
-                      className="px-4 py-3 grid grid-cols-[minmax(0,1.25fr)_48px_minmax(0,1.45fr)] sm:grid-cols-[minmax(0,1.15fr)_52px_minmax(0,1.6fr)_172px] md:grid-cols-[minmax(0,1.05fr)_minmax(0,1.2fr)_52px_minmax(0,1.65fr)_172px] gap-3 items-center type-small"
+                      key={run.label}
+                      className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      <div className="font-semibold text-zinc-100 truncate">{row.id}</div>
-                      <div className="hidden md:block text-zinc-400 truncate">
-                        {row.description}
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="type-small font-semibold text-zinc-100">
+                          {run.label}
+                        </div>
+                        <div className="type-label text-zinc-400">{run.note}</div>
                       </div>
-                      <div>
-                        <span className="bg-bg-panel text-zinc-200 border border-white/10 px-2 py-0.5 rounded-md type-number text-xs">
-                          {row.version}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center gap-3 shrink-0">
                         <AttemptStackBar
-                          passed={row.passed}
-                          failed={row.failed}
-                          errors={row.errors}
+                          passed={run.passed}
+                          failed={run.failed}
+                          errors={run.errors}
                           height={8}
-                          className="w-10 sm:w-12 shrink-0"
+                          className="w-16 shrink-0"
                         />
-                        <div className="leading-tight shrink-0">
-                          <div className="type-number text-xs text-zinc-200">
-                            {row.countLabel}
-                          </div>
-                          <div className="type-label text-xs text-zinc-400">
-                            {row.errorLabel}
-                          </div>
+                        <div className="leading-tight min-w-[76px]">
+                          <div className="type-number text-xs text-zinc-200">{run.count}</div>
+                          <div className="type-label text-xs text-zinc-400">{run.errorText}</div>
                         </div>
                         <span
-                          className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-semibold shrink-0 whitespace-nowrap ${row.verdictClass}`}
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-md border text-xs font-semibold whitespace-nowrap ${run.verdictClass}`}
                         >
-                          {row.verdict}
-                        </span>
-                      </div>
-                      <div className="hidden sm:flex items-center justify-end gap-2 shrink-0 whitespace-nowrap">
-                        <span className="h-8 px-2.5 rounded-lg bg-bg-panel border border-white/10 text-zinc-200 inline-flex items-center text-xs font-medium whitespace-nowrap">
-                          Tests
-                        </span>
-                        <span className="h-8 px-3 rounded-lg bg-primary border border-blue-400/35 text-white inline-flex items-center text-xs font-semibold whitespace-nowrap">
-                          Open studio
+                          {run.verdict}
                         </span>
                       </div>
                     </div>
@@ -289,7 +312,81 @@ export function HeroEvalPreview() {
                 </div>
               </div>
             </div>
-          </div>
+          )}
+
+          {activeTab === 'compare' && (
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-zinc-100 font-semibold type-small">
+                    <Scale className="w-4 h-4 text-blue-300" strokeWidth={1.5} />
+                    <span>v11 vs v12</span>
+                  </div>
+                  <p className="type-small text-zinc-400">
+                    When the range crosses zero, we say Can&apos;t tell instead of guessing.
+                  </p>
+                </div>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md border border-white/15 bg-zinc-500/10 text-zinc-200 text-xs font-semibold whitespace-nowrap">
+                  Can&apos;t tell
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-bg-page p-5">
+                <BootstrapForestPlot
+                  gapPoints={-2}
+                  ciLow={-9}
+                  ciHigh={5}
+                  verdict="CANT_TELL"
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'judge' && (
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-zinc-100 font-semibold type-small">
+                  <Sparkles className="w-4 h-4 text-emerald-300" strokeWidth={1.5} />
+                  <span>Check the AI grader</span>
+                </div>
+                <p className="type-small text-zinc-400">
+                  Label outputs yourself, then check how often the AI grader agrees with you.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-bg-page p-5 space-y-4">
+                <KappaGauge kappa={0.82} band="very_good" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                  <div className="rounded-lg border border-white/10 bg-bg-panel p-3">
+                    <div className="type-label text-zinc-400">Matches your labels</div>
+                    <div className="type-number text-xl text-emerald-300 mt-0.5">91%</div>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-bg-panel p-3">
+                    <div className="type-label text-zinc-400">Flips when order swaps</div>
+                    <div className="type-number text-xl text-zinc-100 mt-0.5">5%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'bisect' && (
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-zinc-100 font-semibold type-small">
+                  <Search className="w-4 h-4 text-red-300" strokeWidth={1.5} />
+                  <span>Find what broke</span>
+                </div>
+                <p className="type-small text-zinc-400">
+                  Step through saved versions to catch the exact edit where pass rate dropped.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-bg-page p-5">
+                <BisectStepRail steps={EXAMPLE_BISECT_STEPS} culpritVersionNumber={5} />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

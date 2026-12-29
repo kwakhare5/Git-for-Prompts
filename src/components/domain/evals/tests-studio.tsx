@@ -320,7 +320,7 @@ export function TestsStudio({
               <Alert className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-4 text-orange-200">
                 <AlertTriangle className="w-5 h-5 text-orange-300" strokeWidth={1.5} />
                 <AlertTitle className="type-small font-semibold text-orange-200">
-                  UNRELIABLE — more than 10% of runs errored
+                  Unreliable: over 10% of runs had API errors
                 </AlertTitle>
                 <AlertDescription className="type-small text-orange-300/90 mt-1">
                   {displayedSummary.errorCount} of {displayedSummary.totalAttempts} runs errored (

@@ -130,8 +130,8 @@ export function BisectResults({
             {result.status === 'no_single_bad_edit'
               ? 'No single bad edit found'
               : result.status === 'stopped_unreliable'
-                ? `Stopped at v${result.stoppedAtVersion.versionNumber} — UNRELIABLE (>10% errors)`
-                : `Stopped at v${result.stoppedAtVersion.versionNumber} — CAN'T TELL`}
+                ? `Stopped at v${result.stoppedAtVersion.versionNumber}: unreliable (over 10% errors)`
+                : `Stopped at v${result.stoppedAtVersion.versionNumber}: can't tell`}
           </AlertTitle>
           <AlertDescription className="type-small text-yellow-300/90 mt-1">
             {result.status === 'no_single_bad_edit'

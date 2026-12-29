@@ -49,7 +49,7 @@ flowchart LR
 
 ## Case study
 
-The [Grocer router study](docs/f8-study.md) tracks 12 real prompt commits (`v01-0ed6eab`–`v12-2f543f4`) across 36 test cases in [studies/grocer/cases.json](studies/grocer/cases.json) (`35/36` passing, `0` unsafe actions).
+The [Grocer router study](docs/f8-study.md) tracks 12 real prompt commits (`v01-0ed6eab` to `v12-2f543f4`) across 36 test cases in [studies/grocer/cases.json](studies/grocer/cases.json) (`35/36` passing, `0` unsafe actions).
 
 ## Docs
 
