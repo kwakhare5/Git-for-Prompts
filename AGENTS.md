@@ -24,7 +24,6 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
   - [2026-08-10] Direct DB mutations bypassed Clerk user context -> Always assert `getAuthUserId()` before querying Drizzle.
   - [2026-09-04] Prototype function leakage in variable interpolation -> Enforce `Object.hasOwn()` + `typeof === 'string'`.
   - [2026-12-06] Duplicated page titles -> Pages set the bare title in metadata; the root layout template appends "· Git for Prompts". Never hardcode the brand suffix in page titles.
-  - [2026-12-06] Landing hero replica must stay inert -> The framed preview (`hero-eval-preview.tsx`) is `inert` with one image role; never let links or controls inside it navigate or take focus.
   - Zero DB mocking: Integration tests run directly against local PostgreSQL container on port 5432.
 - Strict types: No `any` or loose casts.
 - Never commit secrets, passwords or API keys. Keep them in an untracked `.env` or environment variables.
@@ -38,7 +37,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Handle loading, empty and error states for every async call.
 
 ## 5. Surfaces and verification
-- Screen or endpoint map: `/#features`, `/#how-it-works`, `/#cli`, `/#faq`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/prompts/[id]` (`edit`, `diff`, `tests`, `compare`, `judge-check`, `bisect`), `/api/evals/*`.
+- Screen or endpoint map: `/` (redirects to `/dashboard`), `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/prompts/[id]` (`edit`, `diff`, `tests`, `compare`, `judge-check`, `bisect`), `/api/evals/*`.
 - Verification skills (project-only): `.agents/skills/full-verify` (test → lint → tsc → build → production E2E on :3100, local Postgres only) and `.agents/skills/visual-verify` (Playwright screenshots at 1440/390 with measured h1/overflow/44px/font checks).
 - Done check: passing unit, integration & security tests (`pnpm test`), `pnpm lint`, `pnpm exec tsc --noEmit`, and successful build (`pnpm build`); E2E via `playwright.prod.config.ts` after a build.
 
@@ -49,7 +48,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - `src/db/`: Drizzle ORM schema, queries, and migrations (`src/db/schema.ts`, `src/db/queries.ts`).
 - `src/lib/actions/`: Server actions for prompt mutations, versions, test cases, and labels (`prompts.ts`, `versions.ts`, `test-cases.ts`, `labels.ts`).
 - `src/lib/`: Auth (`auth.ts`), eval server orchestration (`eval-server.ts`, `eval-lease.ts`, `ai-provider.ts`), in-memory eval rate limiting (`rate-limit.ts`), validation (`validations.ts`).
-- `src/components/`: UI components (`domain/dashboard`, `domain/prompts`, `domain/evals`, `domain/diff`, `layout`, `website` incl. `hero-eval-preview.tsx`, `auth`).
+- `src/components/`: UI components (`domain/dashboard`, `domain/prompts`, `domain/evals`, `domain/diff`, `layout`, `website/Navbar.tsx`, `auth`).
 - `packages/core/`: `@gfp/core` shared logic.
 - `packages/cli/`: `gitforprompts` CLI tool.
 - `.agents/skills/`: Project-only verification skills (`full-verify`, `visual-verify`, `verify-gfp`).

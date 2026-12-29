@@ -91,4 +91,4 @@ No hover lift on data cards; hover changes border color only (`hover:border-whit
 - **Dashboard & Studio Surfaces**:
   - **Dashboard Overview** (`src/components/domain/dashboard/dashboard-overview.tsx`): 4-card Eval Health Strip above the repository list.
   - **Prompt Studio Navigation** (`src/components/domain/prompts/prompt-subnav.tsx`): 7 sequential tabs (`1. Overview`, `2. Editor`, `3. Diff`, `4. Tests`, `5. Compare`, `6. Judge Check`, `7. Bisect`) with active muted blue highlight (`bg-primary`).
-- **Landing page** uses a flat `#09090b` canvas, a transparent-at-top navbar, and a masked hero dot wave behind the inert studio preview. Its sections cover features, the evaluation workflow, the CLI and web studio, and frequently asked questions. [Landing page source](<src/app/(landing)/page.tsx>)
+- **Root route** (`src/app/page.tsx`) redirects straight to `/dashboard` (Clerk sends signed-out visitors to `/sign-in`).

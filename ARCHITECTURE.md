@@ -24,7 +24,7 @@ git-for-prompts/
 │   ├── app/
 │   │   ├── (auth)/                  # sign-in, sign-up (Clerk prebuilt auth)
 │   │   ├── (dashboard)/dashboard/   # prompt list, new, prompts/[id] (overview, edit, diff, tests, compare, judge-check, bisect)
-│   │   ├── (landing)/page.tsx       # landing page and inert HeroEvalPreview
+│   │   ├── page.tsx                 # redirects / to /dashboard
 │   │   └── api/evals/               # NDJSON streams: run, compare, judge-check, bisect
 │   ├── components/                  # auth/, domain/ (dashboard, prompts, diff, evals), layout/, ui/, website/
 │   ├── db/                          # Drizzle schema (schema.ts), queries (queries.ts), and migrations
