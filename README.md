@@ -4,7 +4,7 @@
 
 <h1 align="center">Git for Prompts</h1>
 
-<p align="center"><b>Prompt version control, repeat evaluations, judge calibration, and regression bisect.</b></p>
+<p align="center"><b>Save prompt versions, repeat tests, compare changes, check the AI grader, and find what broke.</b></p>
 
 <p align="center">
   <a href="https://gitforprompts.vercel.app"><img src="https://img.shields.io/badge/Demo-gitforprompts.vercel.app-000?style=flat-square" alt="Demo"></a>
@@ -28,18 +28,24 @@
 
 ## Architecture
 
-<p align="center">
-  <img src="docs/architecture.svg?v=1" alt="Git for Prompts architecture flow" width="100%">
-</p>
+```mermaid
+flowchart LR
+  P["Prompt + Tests"] --> W["Web Studio (Next.js)"]
+  P --> C["CLI (SQLite)"]
+  W --> E["@gfp/core"]
+  C --> E
+  E --> R["Run · Compare · Grade · Bisect"]
+  R --> D["Postgres / SQLite"]
+```
 
 ## What it does
 
-- **Immutable prompt bundles:** Stores system prompt, user template, model config, and output format together with word-level and side-by-side diffs.
-- **Repeat-N evaluations:** Runs each case multiple times, isolates provider errors from failures, and marks runs above 10% errors as `UNRELIABLE`.
-- **Statistical comparisons:** Paired bootstrap (2,000 resamples, 95% CI) returning `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`.
-- **Judge calibration:** Raw agreement, Cohen's kappa, and order-swap flip rates on blind-labelled outputs, with a 50/50 `held_out` split.
-- **Regression bisect:** Binary-searches `dev` history with the same bootstrap verdict and prints the culprit word diff.
-- **Cost & latency tracking:** Logs token counts and elapsed duration on every attempt.
+- **Saved versions & diffs:** Keeps prompt text, variables, model settings, and output format together with word-level diffs.
+- **Repeat tests:** Runs each test multiple times, separates API errors from real failures, and flags runs with over 10% errors as `UNRELIABLE`.
+- **Fair comparisons:** Compares two versions on the same tests and returns `BETTER`, `WORSE`, `CAN'T TELL`, or `UNRELIABLE`.
+- **Grader check:** Checks if the AI grader agrees with your blind labels and stays consistent when answer order swaps, with a 50/50 dev / final split.
+- **Find what broke:** Searches version history to spot the exact edit that hurt pass rate and shows the word diff.
+- **Tokens & speed:** Saves token counts and run time on every test attempt.
 
 ## Case study
 

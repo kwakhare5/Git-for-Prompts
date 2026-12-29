@@ -18,7 +18,7 @@ Never point tests or local verification servers at a hosted/Neon database. `vite
 
 ```powershell
 docker compose up -d postgres
-docker exec gfp-postgres pg_isready -U gfp_user -d gfp_db
+docker exec gfp-postgres pg_isready -U postgres -d git_for_prompts
 ```
 
 Ready means `git_for_prompts` exists for role `postgres:postgres` and schema is pushed:

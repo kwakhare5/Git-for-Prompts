@@ -17,5 +17,5 @@
 
 ## Gotchas
 - The hero preview (`src/components/website/hero-eval-preview.tsx`) must remain `inert` with `role="img"` — controls inside it are decorative, not clickable.
-- Landing metrics come from recorded `D:\Swiggy/docs/test-log.md` results; never invent ungrounded numbers.
+- Landing metrics come from recorded results in `docs/f8-study.md`; never invent ungrounded numbers.
 - Missing `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` causes auth specs to skip rather than pass.

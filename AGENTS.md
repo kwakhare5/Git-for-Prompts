@@ -3,7 +3,7 @@
 Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds project-specific rules. It can make global limits stricter, never looser. Do not repeat global rules here.
 
 ## 1. What this is
-- One-line promise: Honest AI prompt engineering studio: version control, repeat-N evaluations, bootstrap comparisons, judge calibration, and regression bisect.
+- One-line promise: Honest AI prompt tool: save versions, run repeat tests, compare changes, check the AI grader, and find what broke.
 - What is out of scope: Mock databases in integration runs; ungrounded UI/product claims without stored attempts.
 
 ## 2. Stack and commands
@@ -22,9 +22,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Invariants and gotchas:
   - Strict Auth & Isolation Guards: Server-action DB mutations assert `getAuthUserId()` (`src/lib/auth.ts`) and scope queries by `ownerId`. Evaluations use fixed Groq/OpenRouter endpoints or the configured Ollama endpoint.
   - [2026-08-10] Direct DB mutations bypassed Clerk user context -> Always assert `getAuthUserId()` before querying Drizzle.
-  - [2026-08-13] Monaco editor theme flicker on initial load -> Synchronize theme initialization with `next-themes` mount state.
   - [2026-09-04] Prototype function leakage in variable interpolation -> Enforce `Object.hasOwn()` + `typeof === 'string'`.
-  - [2026-09-06] Dummy Redis environment variables in CI -> Upstash rate limiter failed closed on expensive actions. Rely on in-process fallback in CI.
   - [2026-12-06] Duplicated page titles -> Pages set the bare title in metadata; the root layout template appends "· Git for Prompts". Never hardcode the brand suffix in page titles.
   - [2026-12-06] Landing hero replica must stay inert -> The framed preview (`hero-eval-preview.tsx`) is `inert` with one image role; never let links or controls inside it navigate or take focus.
   - Zero DB mocking: Integration tests run directly against local PostgreSQL container on port 5432.
@@ -38,7 +36,6 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - Monaco Editor Theme Sync: Monaco editor tokens must sync with `globals.css` and `DESIGN.md`.
 - Anti-AI Slop: High contrast typography, calibrated Lucide icons (`strokeWidth={1.5}`), clean spacing.
 - Handle loading, empty and error states for every async call.
-- Specialist skills: `C:\Users\kwakh\.agents\skills\neon-postgres` (Neon/Postgres), `library/stack/vercel-react-best-practices`, `library/ui-and-polish/` (`frontend-ui-engineering`, `accessibility-engineering`), and `library/verify-and-audit/security-audit`.
 
 ## 5. Surfaces and verification
 - Screen or endpoint map: `/#features`, `/#how-it-works`, `/#cli`, `/#faq`, `/sign-in`, `/sign-up`, `/dashboard`, `/dashboard/new`, `/dashboard/prompts/[id]` (`edit`, `diff`, `tests`, `compare`, `judge-check`, `bisect`), `/api/evals/*`.
@@ -55,7 +52,7 @@ Global rules: read C:\Users\kwakh\.agents\AGENTS.md first. This file adds projec
 - `src/components/`: UI components (`domain/dashboard`, `domain/prompts`, `domain/evals`, `domain/diff`, `layout`, `website` incl. `hero-eval-preview.tsx`, `auth`).
 - `packages/core/`: `@gfp/core` shared logic.
 - `packages/cli/`: `gitforprompts` CLI tool.
-- `.agents/skills/`: Project-only verification skills (`full-verify`, `visual-verify`).
+- `.agents/skills/`: Project-only verification skills (`full-verify`, `visual-verify`, `verify-gfp`).
 - `e2e/`: Playwright specs; `playwright.config.ts` (dev :3100) and `playwright.prod.config.ts` (production build :3100).
 
 ## 8. Open decisions
